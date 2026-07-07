@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sun, Moon, Sparkles, Loader2, ArrowLeft } from "lucide-react";
+import { Sun, Moon, Sparkles, Loader2, ArrowLeft, ShoppingBag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import RoutineStep from "@/components/routine/RoutineStep";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -48,10 +48,21 @@ export default function Routine() {
             <span className="text-sm font-heading font-semibold tracking-wide">DERMAFLOW</span>
           </div>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-heading font-semibold">Your Routine</h1>
-        <p className="text-muted-foreground text-sm mt-2">
-          Personalized blend of modern science & Korean herbal wisdom
-        </p>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-heading font-semibold">Your Routine</h1>
+            <p className="text-muted-foreground text-sm mt-2">
+              Personalized blend of modern science & Korean herbal wisdom
+            </p>
+          </div>
+          <button
+            onClick={() => navigate("/shop")}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium flex-shrink-0 mt-1 hover:bg-primary/90 transition-colors"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            Shop
+          </button>
+        </div>
       </div>
 
       <div className="px-6">

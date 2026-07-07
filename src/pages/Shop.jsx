@@ -1,0 +1,266 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, Sparkles, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import ShopProduct from "@/components/shop/ShopProduct";
+import WhatsAppButton from "@/components/WhatsAppButton";
+
+const TYPE_MAP = {
+  "niacinamide": { productType: "Serum", price: 28 },
+  "ascorbic acid": { productType: "Vitamin C Serum", price: 42 },
+  "retinol": { productType: "Night Treatment", price: 38 },
+  "hyaluronic acid": { productType: "Hydrating Serum", price: 24 },
+  "salicylic acid": { productType: "BHA Exfoliant", price: 32 },
+  "glycolic acid": { productType: "AHA Toner", price: 30 },
+  "peptides": { productType: "Firming Cream", price: 45 },
+  "azelaic acid": { productType: "Brightening Gel", price: 26 },
+  "centella asiatica": { productType: "Cica Cream", price: 22 },
+  "ginseng": { productType: "Herbal Essence", price: 36 },
+  "green tea": { productType: "Antioxidant Toner", price: 20 },
+  "licorice root": { productType: "Brightening Extract", price: 25 },
+  "mugwort": { productType: "Soothing Gel", price: 23 },
+  "panax ginseng": { productType: "Revitalizing Serum", price: 40 },
+};
+
+function buildProductList(routine) {
+  if (!routine) return [];
+  const allSteps = [...(routine.morning || []), ...(routine.night || [])];
+  const seen = new Set();
+  const products = [];
+
+  allSteps.forEach((step) => {
+    const ingredients = [
+      { name: step.active_ingredient, category: "active", step: step.step_name },
+      { name: step.korean_herb, category: "hanbang", step: step.step_name },
+    ];
+
+    ingredients.forEach(({ name, category, step: stepName }) => {
+      if (!name) return;
+      const key = name.toLowerCase().trim();
+      if (seen.has(key)) return;
+      seen.add(key);
+
+      const meta = TYPE_MAP[key] || (category === "hanbang"
+        ? { productType: "Herbal Extract", price: 28 }
+        : { productType: "Treatment", price: 30 });
+
+      const isHerb = category === "hanbang";
+      const brandPrefix = isHerb ? "Hanbang" : "DermaLab";
+      const productName = isHerb
+        ? `${name} ${meta.productType}`
+        : `${meta.productType} ${name}`;
+
+      products.push({
+        id: key,
+        name: productName,
+        ingredient: name,
+        category: isHerb ? "hanbang" : "active",
+        step: stepName,
+        price: meta.price,
+      });
+    });
+  });
+
+  return products;
+}
+
+export default function Shop() {
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [cart, setCart] = useState([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkingOut, setCheckingOut] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      const id = sessionStorage.getItem("profileId");
+      if (!id) { navigate("/"); return; }
+      const p = await base44.entities.SkinProfile.get(id);
+      if (!p.is_premium) { navigate("/results"); return; }
+      setProfile(p);
+      setLoading(false);
+    };
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const products = buildProductList(profile?.routine);
+  const cartTotal = cart.reduce((sum, p) => sum + p.price, 0);
+  const cartCount = cart.length;
+
+  const addToCart = (product) => {
+    setCart((prev) => prev.find((p) => p.id === product.id) ? prev : [...prev, product]);
+  };
+  const removeFromCart = (id) => setCart((prev) => prev.filter((p) => p.id !== id));
+
+  const checkout = () => {
+    setCheckingOut(true);
+    // Simulated Stripe checkout flow
+    setTimeout(() => {
+      setCheckingOut(false);
+      setCartOpen(false);
+      navigate("/routine");
+    }, 2000);
+  };
+
+  return (
+    <div className="min-h-screen bg-background pb-28">
+      {/* Header */}
+      <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8 sticky top-0 z-20 backdrop-blur-sm">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button onClick={() => navigate("/routine")} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" />
+              <span className="text-sm font-heading font-semibold tracking-wide">DERMAFLOW</span>
+            </div>
+          </div>
+          <button
+            onClick={() => setCartOpen(true)}
+            className="relative p-2 rounded-full bg-white border border-border"
+          >
+            <ShoppingBag className="w-5 h-5 text-foreground" />
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                {cartCount}
+              </span>
+            )}
+          </button>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-heading font-semibold mt-4">Your Skin Shop</h1>
+        <p className="text-muted-foreground text-sm mt-2">
+          Curated actives & Korean herbs from your personalized routine
+        </p>
+      </div>
+
+      <div className="px-6 mt-2">
+        {products.length === 0 ? (
+          <div className="text-center py-20">
+            <ShoppingBag className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
+            <p className="text-sm text-muted-foreground">No products available yet.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {products.map((product, i) => (
+              <ShopProduct
+                key={product.id}
+                product={product}
+                index={i}
+                onAdd={addToCart}
+                added={cart.some((p) => p.id === product.id)}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Trust badge */}
+        <div className="mt-8 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+          <Shield className="w-3 h-3" />
+          Secure checkout • Lab-tested ingredients
+        </div>
+      </div>
+
+      {/* Cart Drawer */}
+      <AnimatePresence>
+        {cartOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCartOpen(false)}
+              className="fixed inset-0 bg-black/40 z-40"
+            />
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 280 }}
+              className="fixed right-0 top-0 bottom-0 w-full max-w-sm bg-background z-50 flex flex-col"
+            >
+              <div className="flex items-center justify-between p-5 border-b border-border">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="w-5 h-5 text-primary" />
+                  <h2 className="text-base font-heading font-semibold">Your Cart</h2>
+                </div>
+                <button onClick={() => setCartOpen(false)} className="p-1.5 rounded-full hover:bg-accent">
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-3">
+                {cart.length === 0 ? (
+                  <div className="text-center py-16">
+                    <ShoppingBag className="w-8 h-8 text-muted-foreground/40 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground">Your cart is empty</p>
+                  </div>
+                ) : (
+                  cart.map((item) => (
+                    <div key={item.id} className="flex items-center gap-3 bg-white rounded-xl p-3 border border-border">
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                        item.category === "hanbang" ? "bg-green-50" : "bg-blue-50"
+                      }`}>
+                        {item.category === "hanbang"
+                          ? <Leaf className="w-4 h-4 text-green-500" />
+                          : <FlaskConical className="w-4 h-4 text-blue-500" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-foreground truncate">{item.name}</p>
+                        <p className="text-xs text-muted-foreground">${item.price}</p>
+                      </div>
+                      <button onClick={() => removeFromCart(item.id)} className="p-1 text-muted-foreground hover:text-destructive">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {cart.length > 0 && (
+                <div className="border-t border-border p-5 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm text-muted-foreground">Total</span>
+                    <span className="text-xl font-heading font-bold">${cartTotal}</span>
+                  </div>
+                  <Button
+                    onClick={checkout}
+                    disabled={checkingOut}
+                    className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
+                  >
+                    {checkingOut ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+                    ) : (
+                      <>Secure Checkout</>
+                    )}
+                  </Button>
+                  <a
+                    href={`https://wa.me/1234567890?text=I'd%20like%20to%20order%3A%20${encodeURIComponent(cart.map((p) => p.name).join(", "))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#25D366] text-white text-sm font-medium"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Order via WhatsApp
+                  </a>
+                </div>
+              )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+      <WhatsAppButton />
+    </div>
+  );
+}

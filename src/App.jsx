@@ -10,6 +10,7 @@ import Onboarding from '@/pages/Onboarding';
 import SkinScan from '@/pages/SkinScan';
 import Results from '@/pages/Results';
 import Routine from '@/pages/Routine';
+import Shop from '@/pages/Shop';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -40,6 +41,7 @@ const AuthenticatedApp = () => {
       <Route path="/scan" element={<SkinScan />} />
       <Route path="/results" element={<Results />} />
       <Route path="/routine" element={<Routine />} />
+      <Route path="/shop" element={<Shop />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
