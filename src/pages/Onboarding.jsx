@@ -61,7 +61,14 @@ export default function Onboarding() {
       <div className="flex-1 px-6 pb-8">
         <AnimatePresence mode="wait">
           {step === 0 && (
-            <AgeStep key="age" value={data.age_range} onChange={(v) => setData({ ...data, age_range: v })} />
+            <AgeStep
+              key="age"
+              value={data.age_range}
+              onChange={(v) => {
+                setData({ ...data, age_range: v });
+                setTimeout(() => setStep(1), 300);
+              }}
+            />
           )}
           {step === 1 && (
             <ConcernsStep key="concerns" value={data.concerns} onChange={(v) => setData({ ...data, concerns: v })} />
