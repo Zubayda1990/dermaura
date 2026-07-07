@@ -1,0 +1,64 @@
+{
+  "name": "SkinProfile",
+  "type": "object",
+  "properties": {
+    "age_range": {
+      "type": "string",
+      "enum": [
+        "18-24",
+        "25-30",
+        "31-40",
+        "41-50",
+        "50+"
+      ]
+    },
+    "skin_type": {
+      "type": "string",
+      "enum": [
+        "oily",
+        "dry",
+        "combination",
+        "sensitive",
+        "normal"
+      ]
+    },
+    "concerns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "location": {
+      "type": "string"
+    },
+    "latitude": {
+      "type": "number"
+    },
+    "longitude": {
+      "type": "number"
+    },
+    "scan_image_url": {
+      "type": "string"
+    },
+    "climate_data": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "analysis_result": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "routine": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "is_premium": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "age_range",
+    "concerns"
+  ]
+}

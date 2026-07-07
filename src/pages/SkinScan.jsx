@@ -1,0 +1,272 @@
+import React, { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { Camera, Upload, ArrowLeft, Loader2, Sparkles, ScanFace } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import WhatsAppButton from "@/components/WhatsAppButton";
+
+export default function SkinScan() {
+  const navigate = useNavigate();
+  const fileRef = useRef(null);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [imageUrl, setImageUrl] = useState(null);
+  const [previewSrc, setPreviewSrc] = useState(null);
+  const [scanning, setScanning] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPreviewSrc(URL.createObjectURL(file));
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    setImageUrl(file_url);
+  };
+
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        setCameraActive(true);
+      }
+    } catch {
+      // Camera not available
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (!video || !canvas) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    canvas.toBlob(async (blob) => {
+      setPreviewSrc(canvas.toDataURL());
+      video.srcObject?.getTracks().forEach((t) => t.stop());
+      setCameraActive(false);
+      const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setImageUrl(file_url);
+    }, "image/jpeg");
+  };
+
+  const analyzeSkin = async () => {
+    setScanning(true);
+    const profileData = JSON.parse(sessionStorage.getItem("skinProfile") || "{}");
+
+    // Fetch climate data
+    let climateData = null;
+    if (profileData.latitude && profileData.longitude) {
+      try {
+        const res = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${profileData.latitude}&longitude=${profileData.longitude}&current=temperature_2m,relative_humidity_2m,uv_index&daily=uv_index_max&timezone=auto&forecast_days=1`
+        );
+        climateData = await res.json();
+      } catch {}
+    }
+
+    // AI Analysis
+    const analysis = await base44.integrations.Core.InvokeLLM({
+      prompt: `You are a board-certified dermatologist AI. Analyze this person's skin based on their profile and photo.
+
+Profile:
+- Age range: ${profileData.age_range}
+- Concerns: ${profileData.concerns?.join(", ")}
+- Location: ${profileData.location}
+- Climate: ${climateData ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C` : "Not available"}
+
+Provide a comprehensive analysis including:
+1. Overall skin health score (0-100)
+2. Individual scores for: hydration, elasticity, clarity, texture, radiance (each 0-100)
+3. Detected conditions (list of strings)
+4. Key findings (2-3 sentences)
+5. A full personalized morning routine (5-7 steps) and night routine (5-7 steps). Each step: step name, product type, key active ingredient, a traditional Korean herbal ingredient to look for, and brief instruction. Blend modern cosmetic science with Korean herbal medicine (hanbang). Use actives like Niacinamide, Ascorbic Acid, Retinol, Hyaluronic Acid, and herbs like Ginseng (인삼), Centella Asiatica (병풀), Green Tea (녹차), Licorice Root (감초), Mugwort (쑥).`,
+      file_urls: imageUrl ? [imageUrl] : undefined,
+      response_json_schema: {
+        type: "object",
+        properties: {
+          overall_score: { type: "number" },
+          scores: {
+            type: "object",
+            properties: {
+              hydration: { type: "number" },
+              elasticity: { type: "number" },
+              clarity: { type: "number" },
+              texture: { type: "number" },
+              radiance: { type: "number" },
+            },
+          },
+          detected_conditions: { type: "array", items: { type: "string" } },
+          key_findings: { type: "string" },
+          morning_routine: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                step_name: { type: "string" },
+                product_type: { type: "string" },
+                active_ingredient: { type: "string" },
+                korean_herb: { type: "string" },
+                instruction: { type: "string" },
+              },
+            },
+          },
+          night_routine: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                step_name: { type: "string" },
+                product_type: { type: "string" },
+                active_ingredient: { type: "string" },
+                korean_herb: { type: "string" },
+                instruction: { type: "string" },
+              },
+            },
+          },
+        },
+      },
+      model: "claude_sonnet_4_6",
+    });
+
+    // Save to entity
+    const profile = await base44.entities.SkinProfile.create({
+      ...profileData,
+      scan_image_url: imageUrl,
+      climate_data: climateData?.current || {},
+      analysis_result: analysis,
+      routine: { morning: analysis.morning_routine, night: analysis.night_routine },
+    });
+
+    sessionStorage.setItem("profileId", profile.id);
+    navigate("/results");
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col">
+      <div className="px-6 pt-8 pb-4 flex items-center gap-4">
+        <button onClick={() => navigate("/")} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <div className="flex items-center gap-2">
+          <ScanFace className="w-5 h-5 text-primary" />
+          <span className="text-sm font-heading font-semibold tracking-wide">AI SKIN SCANNER</span>
+        </div>
+      </div>
+
+      <div className="flex-1 px-6 pb-8">
+        <AnimatePresence mode="wait">
+          {!previewSrc && !cameraActive && (
+            <motion.div
+              key="upload"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="space-y-6"
+            >
+              <div>
+                <h2 className="text-2xl font-heading font-semibold">Capture Your Skin</h2>
+                <p className="text-muted-foreground text-sm mt-2">
+                  Take a clear, well-lit photo of your face for our AI to analyze.
+                </p>
+              </div>
+
+              <div
+                onClick={() => fileRef.current?.click()}
+                className="aspect-square max-w-sm mx-auto rounded-2xl border-2 border-dashed border-primary/30 bg-accent/30 flex flex-col items-center justify-center gap-4 cursor-pointer hover:border-primary/50 transition-colors"
+              >
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Upload className="w-7 h-7 text-primary" />
+                </div>
+                <div className="text-center">
+                  <p className="text-sm font-medium text-foreground">Upload a Photo</p>
+                  <p className="text-xs text-muted-foreground mt-1">JPG, PNG — clear, front-facing</p>
+                </div>
+              </div>
+
+              <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+
+              <div className="flex items-center gap-3">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-xs text-muted-foreground">or</span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
+
+              <Button onClick={startCamera} variant="outline" className="w-full py-5 rounded-xl">
+                <Camera className="w-4 h-4 mr-2" />
+                Use Camera
+              </Button>
+            </motion.div>
+          )}
+
+          {cameraActive && (
+            <motion.div
+              key="camera"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="space-y-4"
+            >
+              <div className="relative aspect-square max-w-sm mx-auto rounded-2xl overflow-hidden bg-black">
+                <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                <div className="absolute inset-0 border-2 border-primary/30 rounded-2xl pointer-events-none" />
+                <div className="absolute left-1/2 -translate-x-1/2 w-48 h-64 border border-primary/40 rounded-[40%] top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+              <Button onClick={capturePhoto} className="w-full py-5 rounded-xl bg-primary text-primary-foreground">
+                <Camera className="w-4 h-4 mr-2" />
+                Capture
+              </Button>
+            </motion.div>
+          )}
+
+          {previewSrc && (
+            <motion.div
+              key="preview"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="space-y-6"
+            >
+              <div className="relative aspect-square max-w-sm mx-auto rounded-2xl overflow-hidden bg-muted">
+                <img src={previewSrc} alt="Skin scan" className="w-full h-full object-cover" />
+                {scanning && (
+                  <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center">
+                    <div className="absolute inset-x-0 h-0.5 bg-primary/80 scan-line" />
+                    <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                    <p className="text-white text-sm font-medium mt-3">Analyzing your skin...</p>
+                  </div>
+                )}
+              </div>
+
+              {!scanning && (
+                <div className="space-y-3">
+                  <Button
+                    onClick={analyzeSkin}
+                    disabled={!imageUrl}
+                    className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {imageUrl ? "Analyze My Skin" : "Uploading..."}
+                  </Button>
+                  <Button
+                    onClick={() => { setPreviewSrc(null); setImageUrl(null); }}
+                    variant="ghost"
+                    className="w-full text-muted-foreground"
+                  >
+                    Retake Photo
+                  </Button>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <canvas ref={canvasRef} className="hidden" />
+      <WhatsAppButton />
+    </div>
+  );
+}
