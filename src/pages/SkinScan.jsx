@@ -182,7 +182,7 @@ Provide a comprehensive analysis including:
                   <Upload className="w-7 h-7 text-primary" />
                 </div>
                 <div className="text-center">
-                  <p className="text-sm font-medium text-foreground">Upload a Photo</p>
+                  <p className="text-sm font-medium text-foreground">Upload Face Image</p>
                   <p className="text-xs text-muted-foreground mt-1">JPG, PNG — clear, front-facing</p>
                 </div>
               </div>

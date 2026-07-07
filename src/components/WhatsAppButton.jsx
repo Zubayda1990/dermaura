@@ -16,7 +16,7 @@ export default function WhatsAppButton() {
       whileTap={{ scale: 0.95 }}
     >
       <MessageCircle className="w-5 h-5" />
-      <span className="text-sm font-medium hidden sm:inline">Consult Now</span>
+      <span className="text-sm font-medium hidden sm:inline">Consult on WhatsApp</span>
     </motion.a>
   );
 }
