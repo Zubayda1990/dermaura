@@ -1,13 +1,16 @@
 import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Camera, Upload, ArrowLeft, Loader2, Sparkles, ScanFace } from "lucide-react";
+import { Camera, Upload, ArrowLeft, ArrowRight, Loader2, Sparkles, ScanFace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 export default function SkinScan() {
   const navigate = useNavigate();
+  const { t, isRTL } = useLanguage();
   const fileRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -15,6 +18,8 @@ export default function SkinScan() {
   const [previewSrc, setPreviewSrc] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
+
+  const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -45,7 +50,7 @@ export default function SkinScan() {
     canvas.getContext("2d").drawImage(video, 0, 0);
     canvas.toBlob(async (blob) => {
       setPreviewSrc(canvas.toDataURL());
-      video.srcObject?.getTracks().forEach((t) => t.stop());
+      video.srcObject?.getTracks().forEach((tk) => tk.stop());
       setCameraActive(false);
       const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
@@ -57,7 +62,6 @@ export default function SkinScan() {
     setScanning(true);
     const profileData = JSON.parse(sessionStorage.getItem("skinProfile") || "{}");
 
-    // Fetch climate data
     let climateData = null;
     if (profileData.latitude && profileData.longitude) {
       try {
@@ -68,7 +72,6 @@ export default function SkinScan() {
       } catch {}
     }
 
-    // AI Analysis
     const analysis = await base44.integrations.Core.InvokeLLM({
       prompt: `You are a board-certified dermatologist AI. Analyze this person's skin based on their profile and photo.
 
@@ -132,7 +135,6 @@ Provide a comprehensive analysis including:
       model: "claude_sonnet_4_6",
     });
 
-    // Save to entity
     const profile = await base44.entities.SkinProfile.create({
       ...profileData,
       scan_image_url: imageUrl,
@@ -148,12 +150,15 @@ Provide a comprehensive analysis including:
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <div className="px-6 pt-8 pb-4 flex items-center gap-4">
-        <button onClick={() => navigate("/")} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="w-5 h-5" />
+        <button onClick={() => navigate("/")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+          <BackIcon className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
           <ScanFace className="w-5 h-5 text-primary" />
-          <span className="text-sm font-heading font-semibold tracking-wide">AI SKIN SCANNER</span>
+          <span className="text-sm font-heading font-semibold tracking-wide">{t("scan.title")}</span>
+        </div>
+        <div className="ms-auto">
+          <LanguageSwitcher />
         </div>
       </div>
 
@@ -168,9 +173,9 @@ Provide a comprehensive analysis including:
               className="space-y-6"
             >
               <div>
-                <h2 className="text-2xl font-heading font-semibold">Capture Your Skin</h2>
+                <h2 className="text-2xl font-heading font-semibold">{t("scan.heading")}</h2>
                 <p className="text-muted-foreground text-sm mt-2">
-                  Take a clear, well-lit photo of your face for our AI to analyze.
+                  {t("scan.subtitle")}
                 </p>
               </div>
 
@@ -182,8 +187,8 @@ Provide a comprehensive analysis including:
                   <Upload className="w-7 h-7 text-primary" />
                 </div>
                 <div className="text-center">
-                  <p className="text-sm font-medium text-foreground">Upload Face Image</p>
-                  <p className="text-xs text-muted-foreground mt-1">JPG, PNG — clear, front-facing</p>
+                  <p className="text-sm font-medium text-foreground">{t("scan.upload")}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t("scan.formats")}</p>
                 </div>
               </div>
 
@@ -191,13 +196,13 @@ Provide a comprehensive analysis including:
 
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
-                <span className="text-xs text-muted-foreground">or</span>
+                <span className="text-xs text-muted-foreground">{t("scan.or")}</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
 
               <Button onClick={startCamera} variant="outline" className="w-full py-5 rounded-xl">
-                <Camera className="w-4 h-4 mr-2" />
-                Use Camera
+                <Camera className="w-4 h-4 me-2" />
+                {t("scan.camera")}
               </Button>
             </motion.div>
           )}
@@ -216,8 +221,8 @@ Provide a comprehensive analysis including:
                 <div className="absolute left-1/2 -translate-x-1/2 w-48 h-64 border border-primary/40 rounded-[40%] top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <Button onClick={capturePhoto} className="w-full py-5 rounded-xl bg-primary text-primary-foreground">
-                <Camera className="w-4 h-4 mr-2" />
-                Capture
+                <Camera className="w-4 h-4 me-2" />
+                {t("scan.capture")}
               </Button>
             </motion.div>
           )}
@@ -236,7 +241,7 @@ Provide a comprehensive analysis including:
                   <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center">
                     <div className="absolute inset-x-0 h-0.5 bg-primary/80 scan-line" />
                     <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                    <p className="text-white text-sm font-medium mt-3">Analyzing your skin...</p>
+                    <p className="text-white text-sm font-medium mt-3">{t("scan.analyzing")}</p>
                   </div>
                 )}
               </div>
@@ -248,15 +253,15 @@ Provide a comprehensive analysis including:
                     disabled={!imageUrl}
                     className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
                   >
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    {imageUrl ? "Analyze My Skin" : "Uploading..."}
+                    <Sparkles className="w-4 h-4 me-2" />
+                    {imageUrl ? t("scan.analyze") : "..."}
                   </Button>
                   <Button
                     onClick={() => { setPreviewSrc(null); setImageUrl(null); }}
                     variant="ghost"
                     className="w-full text-muted-foreground"
                   >
-                    Retake Photo
+                    {t("scan.retake")}
                   </Button>
                 </div>
               )}

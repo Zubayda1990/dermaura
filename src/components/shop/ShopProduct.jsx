@@ -1,8 +1,10 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { Leaf, FlaskConical, Plus, Check } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ShopProduct({ product, index, onAdd, added }) {
+  const { t } = useLanguage();
   const [addedLocal, setAddedLocal] = useState(false);
   const isHerb = product.category === "hanbang";
 
@@ -17,9 +19,8 @@ export default function ShopProduct({ product, index, onAdd, added }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06 }}
-      className="bg-white rounded-2xl border border-border overflow-hidden shadow-sm flex flex-col"
+      className="bg-card rounded-2xl border border-border overflow-hidden pearl-glow flex flex-col"
     >
-      {/* Visual */}
       <div className={`aspect-square relative ${isHerb ? "bg-gradient-to-br from-green-50 to-green-100" : "bg-gradient-to-br from-blue-50 to-blue-100"}`}>
         <div className="absolute inset-0 flex items-center justify-center">
           {isHerb ? (
@@ -28,14 +29,13 @@ export default function ShopProduct({ product, index, onAdd, added }) {
             <FlaskConical className="w-12 h-12 text-blue-500/60" />
           )}
         </div>
-        <span className={`absolute top-3 left-3 text-[9px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full ${
+        <span className={`absolute top-3 start-3 text-[9px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full ${
           isHerb ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"
         }`}>
-          {isHerb ? "Hanbang" : "Active"}
+          {isHerb ? t("routine.hanbang") : t("routine.active")}
         </span>
       </div>
 
-      {/* Info */}
       <div className="p-4 flex-1 flex flex-col">
         <h3 className="text-sm font-heading font-semibold text-foreground leading-snug">{product.name}</h3>
         <p className="text-xs text-muted-foreground mt-1">{product.ingredient}</p>
@@ -52,9 +52,9 @@ export default function ShopProduct({ product, index, onAdd, added }) {
             }`}
           >
             {addedLocal || added ? (
-              <><Check className="w-3 h-3" /> Added</>
+              <><Check className="w-3 h-3" /> {t("shop.added")}</>
             ) : (
-              <><Plus className="w-3 h-3" /> Add</>
+              <><Plus className="w-3 h-3" /> {t("shop.add")}</>
             )}
           </button>
         </div>

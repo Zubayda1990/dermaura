@@ -11,7 +11,7 @@ export default function StepIndicator({ currentStep, totalSteps }) {
           initial={false}
           animate={{
             width: i === currentStep ? 32 : 8,
-            backgroundColor: i <= currentStep ? "hsl(45, 60%, 58%)" : "hsl(40, 10%, 88%)",
+            backgroundColor: i <= currentStep ? "hsl(220, 42%, 15%)" : "hsl(210, 16%, 88%)",
           }}
           transition={{ duration: 0.3 }}
         />

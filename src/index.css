@@ -2,30 +2,30 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap');
 
 @layer base {
   :root {
-    --background: 0 0% 99%;
-    --foreground: 0 0% 8%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 8%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 8%;
-    --primary: 45 60% 58%;
-    --primary-foreground: 0 0% 8%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 8%;
-    --muted: 40 10% 96%;
-    --muted-foreground: 0 0% 40%;
-    --accent: 40 20% 95%;
-    --accent-foreground: 0 0% 8%;
+    --background: 210 20% 97%;
+    --foreground: 220 40% 12%;
+    --card: 210 30% 99%;
+    --card-foreground: 220 40% 12%;
+    --popover: 210 30% 99%;
+    --popover-foreground: 220 40% 12%;
+    --primary: 220 42% 15%;
+    --primary-foreground: 210 20% 98%;
+    --secondary: 210 18% 93%;
+    --secondary-foreground: 220 40% 15%;
+    --muted: 210 18% 94%;
+    --muted-foreground: 220 14% 42%;
+    --accent: 205 30% 94%;
+    --accent-foreground: 220 40% 15%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 40 10% 90%;
-    --input: 40 10% 90%;
-    --ring: 45 60% 58%;
-    --chart-1: 45 60% 58%;
+    --border: 210 16% 90%;
+    --input: 210 16% 90%;
+    --ring: 220 42% 15%;
+    --chart-1: 220 50% 35%;
     --chart-2: 160 40% 50%;
     --chart-3: 200 30% 40%;
     --chart-4: 30 60% 60%;
@@ -35,14 +35,55 @@
     --font-body: 'Inter', sans-serif;
     --font-display: 'Playfair Display', serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 210 20% 97%;
+    --sidebar-foreground: 220 40% 12%;
+    --sidebar-primary: 220 42% 15%;
+    --sidebar-primary-foreground: 210 20% 98%;
+    --sidebar-accent: 205 30% 94%;
+    --sidebar-accent-foreground: 220 40% 15%;
+    --sidebar-border: 210 16% 90%;
+    --sidebar-ring: 220 42% 15%;
+  }
+
+  .dark {
+    --background: 220 42% 8%;
+    --foreground: 210 20% 95%;
+    --card: 220 40% 11%;
+    --card-foreground: 210 20% 95%;
+    --popover: 220 40% 11%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 205 35% 88%;
+    --primary-foreground: 220 42% 12%;
+    --secondary: 220 30% 18%;
+    --secondary-foreground: 210 20% 95%;
+    --muted: 220 30% 16%;
+    --muted-foreground: 210 12% 60%;
+    --accent: 220 30% 18%;
+    --accent-foreground: 210 20% 95%;
+    --destructive: 0 62.8% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 220 24% 18%;
+    --input: 220 24% 18%;
+    --ring: 205 35% 88%;
+    --chart-1: 220 50% 45%;
+    --chart-2: 160 50% 45%;
+    --chart-3: 30 70% 55%;
+    --chart-4: 280 55% 60%;
+    --chart-5: 340 65% 55%;
+    --sidebar-background: 220 42% 10%;
+    --sidebar-foreground: 210 20% 90%;
+    --sidebar-primary: 205 35% 80%;
+    --sidebar-primary-foreground: 220 42% 12%;
+    --sidebar-accent: 220 30% 16%;
+    --sidebar-accent-foreground: 210 20% 90%;
+    --sidebar-border: 220 24% 18%;
+    --sidebar-ring: 205 35% 88%;
+  }
+
+  html[dir="rtl"] {
+    --font-heading: 'Cairo', sans-serif;
+    --font-body: 'Cairo', sans-serif;
+    --font-display: 'Cairo', sans-serif;
   }
 }
 
@@ -58,7 +99,6 @@
   }
 }
 
-/* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
 }
@@ -66,11 +106,10 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(40, 10%, 85%);
+  background: hsl(210, 16%, 85%);
   border-radius: 10px;
 }
 
-/* Scan animation */
 @keyframes scan-line {
   0% { top: 0%; }
   100% { top: 100%; }
@@ -79,11 +118,15 @@
   animation: scan-line 2s ease-in-out infinite;
 }
 
-/* Pulse glow */
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 hsla(45, 60%, 58%, 0.4); }
-  50% { box-shadow: 0 0 0 12px hsla(45, 60%, 58%, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 hsla(220, 42%, 15%, 0.2); }
+  50% { box-shadow: 0 0 0 12px hsla(220, 42%, 15%, 0); }
 }
 .pulse-glow {
   animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* Pearl glow effect for cards */
+.pearl-glow {
+  box-shadow: 0 1px 3px hsla(220, 42%, 15%, 0.06), 0 1px 2px hsla(205, 30%, 94%, 0.4);
 }

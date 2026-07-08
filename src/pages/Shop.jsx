@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Sparkles, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ShopProduct from "@/components/shop/ShopProduct";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
@@ -47,7 +49,6 @@ function buildProductList(routine) {
         : { productType: "Treatment", price: 30 });
 
       const isHerb = category === "hanbang";
-      const brandPrefix = isHerb ? "Hanbang" : "DermaLab";
       const productName = isHerb
         ? `${name} ${meta.productType}`
         : `${meta.productType} ${name}`;
@@ -68,6 +69,7 @@ function buildProductList(routine) {
 
 export default function Shop() {
   const navigate = useNavigate();
+  const { t, isRTL } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState([]);
@@ -97,6 +99,7 @@ export default function Shop() {
   const products = buildProductList(profile?.routine);
   const cartTotal = cart.reduce((sum, p) => sum + p.price, 0);
   const cartCount = cart.length;
+  const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const addToCart = (product) => {
     setCart((prev) => prev.find((p) => p.id === product.id) ? prev : [...prev, product]);
@@ -105,7 +108,6 @@ export default function Shop() {
 
   const checkout = () => {
     setCheckingOut(true);
-    // Simulated Stripe checkout flow
     setTimeout(() => {
       setCheckingOut(false);
       setCartOpen(false);
@@ -119,29 +121,32 @@ export default function Shop() {
       <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8 sticky top-0 z-20 backdrop-blur-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/routine")} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
-              <ArrowLeft className="w-5 h-5" />
+            <button onClick={() => navigate("/routine")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+              <BackIcon className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-primary" />
-              <span className="text-sm font-heading font-semibold tracking-wide">DERMAFLOW</span>
+              <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
             </div>
           </div>
-          <button
-            onClick={() => setCartOpen(true)}
-            className="relative p-2 rounded-full bg-white border border-border"
-          >
-            <ShoppingBag className="w-5 h-5 text-foreground" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                {cartCount}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
+            <button
+              onClick={() => setCartOpen(true)}
+              className="relative p-2 rounded-full bg-card border border-border"
+            >
+              <ShoppingBag className="w-5 h-5 text-foreground" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -end-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                  {cartCount}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-heading font-semibold mt-4">Your Skin Shop</h1>
+        <h1 className="text-2xl sm:text-3xl font-heading font-semibold mt-4">{t("shop.title")}</h1>
         <p className="text-muted-foreground text-sm mt-2">
-          Curated actives & Korean herbs from your personalized routine
+          {t("shop.subtitle")}
         </p>
       </div>
 
@@ -149,7 +154,7 @@ export default function Shop() {
         {products.length === 0 ? (
           <div className="text-center py-20">
             <ShoppingBag className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="text-sm text-muted-foreground">No products available yet.</p>
+            <p className="text-sm text-muted-foreground">{t("shop.emptyProducts")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -165,10 +170,9 @@ export default function Shop() {
           </div>
         )}
 
-        {/* Trust badge */}
         <div className="mt-8 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
           <Shield className="w-3 h-3" />
-          Secure checkout • Lab-tested ingredients
+          {t("shop.trust")}
         </div>
       </div>
 
@@ -184,16 +188,16 @@ export default function Shop() {
               className="fixed inset-0 bg-black/40 z-40"
             />
             <motion.div
-              initial={{ x: "100%" }}
+              initial={{ x: isRTL ? "-100%" : "100%" }}
               animate={{ x: 0 }}
-              exit={{ x: "100%" }}
+              exit={{ x: isRTL ? "-100%" : "100%" }}
               transition={{ type: "spring", damping: 28, stiffness: 280 }}
-              className="fixed right-0 top-0 bottom-0 w-full max-w-sm bg-background z-50 flex flex-col"
+              className={`fixed top-0 bottom-0 w-full max-w-sm bg-background z-50 flex flex-col ${isRTL ? "left-0" : "right-0"}`}
             >
               <div className="flex items-center justify-between p-5 border-b border-border">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="w-5 h-5 text-primary" />
-                  <h2 className="text-base font-heading font-semibold">Your Cart</h2>
+                  <h2 className="text-base font-heading font-semibold">{t("shop.cart")}</h2>
                 </div>
                 <button onClick={() => setCartOpen(false)} className="p-1.5 rounded-full hover:bg-accent">
                   <X className="w-4 h-4 text-muted-foreground" />
@@ -204,11 +208,11 @@ export default function Shop() {
                 {cart.length === 0 ? (
                   <div className="text-center py-16">
                     <ShoppingBag className="w-8 h-8 text-muted-foreground/40 mx-auto mb-3" />
-                    <p className="text-sm text-muted-foreground">Your cart is empty</p>
+                    <p className="text-sm text-muted-foreground">{t("shop.empty")}</p>
                   </div>
                 ) : (
                   cart.map((item) => (
-                    <div key={item.id} className="flex items-center gap-3 bg-white rounded-xl p-3 border border-border">
+                    <div key={item.id} className="flex items-center gap-3 bg-card rounded-xl p-3 border border-border">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
                         item.category === "hanbang" ? "bg-green-50" : "bg-blue-50"
                       }`}>
@@ -231,7 +235,7 @@ export default function Shop() {
               {cart.length > 0 && (
                 <div className="border-t border-border p-5 space-y-4">
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Total</span>
+                    <span className="text-sm text-muted-foreground">{t("shop.total")}</span>
                     <span className="text-xl font-heading font-bold">${cartTotal}</span>
                   </div>
                   <Button
@@ -240,9 +244,9 @@ export default function Shop() {
                     className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
                   >
                     {checkingOut ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing...</>
+                      <><Loader2 className="w-4 h-4 me-2 animate-spin" /> {t("shop.processing")}</>
                     ) : (
-                      <>Secure Checkout</>
+                      t("shop.checkout")
                     )}
                   </Button>
                   <a
@@ -252,7 +256,7 @@ export default function Shop() {
                     className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#25D366] text-white text-sm font-medium"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    Order via WhatsApp
+                    {t("shop.whatsapp")}
                   </a>
                 </div>
               )}
