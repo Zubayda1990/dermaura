@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 
 const translations = {
   en: {
-    "brand": "DERMAFLOW",
+    "brand": "Zabella Global",
     "age.title": "What's your age range?",
     "age.subtitle": "Your skin's needs change with age. This helps us tailor your routine.",
     "age.18-24": "18-24 years",
@@ -85,7 +85,7 @@ const translations = {
     "whatsapp.consult": "Consult on WhatsApp",
   },
   ar: {
-    "brand": "ديرما فلو",
+    "brand": "زابيلا جلوبال",
     "age.title": "ما الفئة العمرية لديك؟",
     "age.subtitle": "تتغير احتياجات بشرتك مع العمر. يساعدنا هذا في تخصيص روتينك.",
     "age.18-24": "18-24 سنة",
