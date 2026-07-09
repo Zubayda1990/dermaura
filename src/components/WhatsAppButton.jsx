@@ -7,7 +7,7 @@ export default function WhatsAppButton() {
   const { t } = useLanguage();
   return (
     <motion.a
-      href="https://wa.me/1234567890?text=Hi%2C%20I%27d%20like%20a%20skincare%20consultation"
+      href="https://wa.me/962787965033?text=Hi%2C%20I%27d%20like%20a%20skincare%20consultation"
       target="_blank"
       rel="noopener noreferrer"
       className="fixed bottom-6 end-6 z-50 flex items-center gap-2 bg-[#25D366] text-white pl-4 pe-5 py-3 rounded-full shadow-lg hover:shadow-xl transition-shadow"

@@ -250,7 +250,7 @@ export default function Shop() {
                     )}
                   </Button>
                   <a
-                    href={`https://wa.me/1234567890?text=I'd%20like%20to%20order%3A%20${encodeURIComponent(cart.map((p) => p.name).join(", "))}`}
+                    href={`https://wa.me/962787965033?text=I'd%20like%20to%20order%3A%20${encodeURIComponent(cart.map((p) => p.name).join(", "))}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#25D366] text-white text-sm font-medium"
