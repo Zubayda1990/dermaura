@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown, Leaf, FlaskConical } from "lucide-react";
+import { ChevronDown, Leaf, FlaskConical, Lightbulb, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function RoutineStep({ step, index, delay = 0 }) {
@@ -51,6 +51,24 @@ export default function RoutineStep({ step, index, delay = 0 }) {
               <p className="text-xs font-medium text-green-900">{step.korean_herb}</p>
             </div>
           </div>
+          {step.lifestyle_tip && (
+            <div className="flex items-start gap-2 bg-amber-50 rounded-lg p-3">
+              <Lightbulb className="w-3 h-3 text-amber-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-600">{t("routine.lifestyle")}</span>
+                <p className="text-xs text-amber-900 mt-0.5">{step.lifestyle_tip}</p>
+              </div>
+            </div>
+          )}
+          {step.contraindications && (
+            <div className="flex items-start gap-2 bg-red-50 rounded-lg p-3">
+              <AlertTriangle className="w-3 h-3 text-red-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-red-600">{t("routine.contraindications")}</span>
+                <p className="text-xs text-red-900 mt-0.5">{step.contraindications}</p>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
     </motion.div>

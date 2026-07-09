@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Lock, Sparkles, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind } from "lucide-react";
+import { Lock, Sparkles, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, FlaskConical, Leaf, Lightbulb, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -138,6 +138,57 @@ export default function Results() {
                 </span>
               ))}
             </div>
+          </motion.div>
+        )}
+
+        {/* Clinical Database Matches */}
+        {analysis?.clinical_matches?.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="space-y-3"
+          >
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{t("results.clinicalDb")}</h3>
+              <p className="text-[11px] text-muted-foreground/70 mb-3">{t("results.clinicalSubtitle")}</p>
+            </div>
+            {analysis.clinical_matches.map((match, i) => (
+              <div key={i} className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-3">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+                  <span className="text-sm font-heading font-semibold text-primary">{match.skin_concern}</span>
+                  <span className="text-[10px] px-2 py-1 rounded-full bg-accent text-muted-foreground font-medium text-center">{match.climate_type}</span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <FlaskConical className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-600">{t("clinical.active")}</p>
+                    <p className="text-xs text-foreground mt-0.5">{match.cosmetic_active_ingredient}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Leaf className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-green-600">{t("clinical.herb")}</p>
+                    <p className="text-xs text-foreground mt-0.5">{match.korean_herbal_extract}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <Lightbulb className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600">{t("clinical.lifestyle")}</p>
+                    <p className="text-xs text-foreground mt-0.5">{match.lifestyle_recommendation}</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 bg-red-50 -mx-1 px-3 py-2 rounded-lg">
+                  <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-red-600">{t("clinical.contraindications")}</p>
+                    <p className="text-xs text-red-900 mt-0.5">{match.contraindications}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
           </motion.div>
         )}
 

@@ -72,8 +72,13 @@ export default function SkinScan() {
       } catch {}
     }
 
+    const clinicalEntries = await base44.entities.ClinicalEntry.list();
+    const clinicalDatabase = clinicalEntries.map(e =>
+      `[${e.skin_concern} | ${e.climate_type}] Active: ${e.cosmetic_active_ingredient} | Herb: ${e.korean_herbal_extract} | Lifestyle: ${e.lifestyle_recommendation} | Contraindications: ${e.contraindications}`
+    ).join('\n');
+
     const analysis = await base44.integrations.Core.InvokeLLM({
-      prompt: `You are a board-certified dermatologist AI. Analyze this person's skin based on their profile and photo.
+      prompt: `You are a board-certified dermatologist AI powered by a clinical database. Analyze this person's skin from their profile and photo, then match their inputs to the clinical database to generate a precision routine.
 
 Profile:
 - Age range: ${profileData.age_range}
@@ -81,12 +86,13 @@ Profile:
 - Location: ${profileData.location}
 - Climate: ${climateData ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C` : "Not available"}
 
-Provide a comprehensive analysis including:
-1. Overall skin health score (0-100)
-2. Individual scores for: hydration, elasticity, clarity, texture, radiance (each 0-100)
-3. Detected conditions (list of strings)
-4. Key findings (2-3 sentences)
-5. A full personalized morning routine (5-7 steps) and night routine (5-7 steps). Each step: step name, product type, key active ingredient, a traditional Korean herbal ingredient to look for, and brief instruction. Blend modern cosmetic science with Korean herbal medicine (hanbang). Use actives like Niacinamide, Ascorbic Acid, Retinol, Hyaluronic Acid, and herbs like Ginseng (인삼), Centella Asiatica (병풀), Green Tea (녹차), Licorice Root (감초), Mugwort (쑥).`,
+CLINICAL DATABASE (authoritative source — match the user's concerns and climate to these entries):
+${clinicalDatabase}
+
+INSTRUCTIONS:
+1. Analyze the photo and profile: overall skin health score (0-100), individual scores (hydration, elasticity, clarity, texture, radiance — each 0-100), detected conditions (list of strings), and key findings (2-3 sentences).
+2. Match the user's detected concerns AND climate to the MOST RELEVANT entries in the CLINICAL DATABASE above. Return them as clinical_matches — copy skin_concern, climate_type, cosmetic_active_ingredient, korean_herbal_extract, lifestyle_recommendation, and contraindications EXACTLY from the matched database entries.
+3. Build a personalized morning routine (5-7 steps) and night routine (5-7 steps). Each step MUST use the active_ingredient and korean_herb from the matched clinical database entries. Each step needs: step_name, product_type, active_ingredient, korean_herb, instruction, lifestyle_tip, and contraindications (from the database). Blend modern cosmetic science with Korean herbal medicine (hanbang).`,
       file_urls: imageUrl ? [imageUrl] : undefined,
       response_json_schema: {
         type: "object",
@@ -104,6 +110,20 @@ Provide a comprehensive analysis including:
           },
           detected_conditions: { type: "array", items: { type: "string" } },
           key_findings: { type: "string" },
+          clinical_matches: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                skin_concern: { type: "string" },
+                climate_type: { type: "string" },
+                cosmetic_active_ingredient: { type: "string" },
+                korean_herbal_extract: { type: "string" },
+                lifestyle_recommendation: { type: "string" },
+                contraindications: { type: "string" },
+              },
+            },
+          },
           morning_routine: {
             type: "array",
             items: {
@@ -114,6 +134,8 @@ Provide a comprehensive analysis including:
                 active_ingredient: { type: "string" },
                 korean_herb: { type: "string" },
                 instruction: { type: "string" },
+                lifestyle_tip: { type: "string" },
+                contraindications: { type: "string" },
               },
             },
           },
@@ -127,6 +149,8 @@ Provide a comprehensive analysis including:
                 active_ingredient: { type: "string" },
                 korean_herb: { type: "string" },
                 instruction: { type: "string" },
+                lifestyle_tip: { type: "string" },
+                contraindications: { type: "string" },
               },
             },
           },

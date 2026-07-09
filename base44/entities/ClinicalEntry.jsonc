@@ -1,0 +1,35 @@
+{
+  "name": "ClinicalEntry",
+  "type": "object",
+  "properties": {
+    "skin_concern": {
+      "type": "string",
+      "description": "The skin concern or condition (e.g. Hyperpigmentation, Hormonal Acne)"
+    },
+    "climate_type": {
+      "type": "string",
+      "description": "The climate condition this entry applies to (e.g. High UV Index, Cold & Dry)"
+    },
+    "cosmetic_active_ingredient": {
+      "type": "string",
+      "description": "The recommended cosmetic active ingredient and concentration"
+    },
+    "korean_herbal_extract": {
+      "type": "string",
+      "description": "The traditional Korean herbal extract (hanbang) to pair with the active"
+    },
+    "lifestyle_recommendation": {
+      "type": "string",
+      "description": "Lifestyle and environmental adjustment recommendation"
+    },
+    "contraindications": {
+      "type": "string",
+      "description": "What to avoid / contraindications for this combination"
+    }
+  },
+  "required": [
+    "skin_concern",
+    "climate_type",
+    "cosmetic_active_ingredient"
+  ]
+}
