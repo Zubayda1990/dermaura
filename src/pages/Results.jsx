@@ -150,41 +150,41 @@ export default function Results() {
             className="space-y-3"
           >
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">{t("results.clinicalDb")}</h3>
-              <p className="text-[11px] text-muted-foreground/70 mb-3">{t("results.clinicalSubtitle")}</p>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-primary mb-1">{t("results.clinicalDb")}</h3>
+              <p className="text-xs text-muted-foreground mb-4">{t("results.clinicalSubtitle")}</p>
             </div>
             {analysis.clinical_matches.map((match, i) => (
-              <div key={i} className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-3">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
-                  <span className="text-sm font-heading font-semibold text-primary">{match.skin_concern}</span>
-                  <span className="text-[10px] px-2 py-1 rounded-full bg-accent text-muted-foreground font-medium text-center">{match.climate_type}</span>
+              <div key={i} className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+                  <span className="text-base font-heading font-semibold text-primary">{match.skin_concern}</span>
+                  <span className="text-[11px] px-2.5 py-1 rounded-full bg-accent text-muted-foreground font-medium text-center max-w-[50%]">{match.climate_type}</span>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <FlaskConical className="w-4 h-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3">
+                  <FlaskConical className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-600">{t("clinical.active")}</p>
-                    <p className="text-xs text-foreground mt-0.5">{match.cosmetic_active_ingredient}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">{t("clinical.active")}</p>
+                    <p className="text-sm text-foreground mt-1 leading-relaxed">{match.cosmetic_active_ingredient}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <Leaf className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3">
+                  <Leaf className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-green-600">{t("clinical.herb")}</p>
-                    <p className="text-xs text-foreground mt-0.5">{match.korean_herbal_extract}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-green-600">{t("clinical.herb")}</p>
+                    <p className="text-sm text-foreground mt-1 leading-relaxed">{match.korean_herbal_extract}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <Lightbulb className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3">
+                  <Lightbulb className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-600">{t("clinical.lifestyle")}</p>
-                    <p className="text-xs text-foreground mt-0.5">{match.lifestyle_recommendation}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-600">{t("clinical.lifestyle")}</p>
+                    <p className="text-sm text-foreground mt-1 leading-relaxed">{match.lifestyle_recommendation}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 bg-red-50 -mx-1 px-3 py-2 rounded-lg">
-                  <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3 bg-red-50 -mx-1 px-3 py-3 rounded-lg">
+                  <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-red-600">{t("clinical.contraindications")}</p>
-                    <p className="text-xs text-red-900 mt-0.5">{match.contraindications}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-red-600">{t("clinical.contraindications")}</p>
+                    <p className="text-sm text-red-900 mt-1 leading-relaxed">{match.contraindications}</p>
                   </div>
                 </div>
               </div>
