@@ -102,6 +102,12 @@ const translations = {
     "dashboard.noData": "No data yet",
     "share.button": "Share",
     "share.copied": "Copied!",
+    "dashboard.completionFunnel": "Routine Completion Funnel",
+    "dashboard.funnelScans": "Scans Completed",
+    "dashboard.funnelRoutines": "Routines Generated",
+    "dashboard.funnelPremium": "Premium Unlocked",
+    "dashboard.scansOverTime": "Scans Over Last 14 Days",
+    "dashboard.concernSplit": "Concern Breakdown",
   },
   ar: {
     "brand": "زابيلا جلوبال",
@@ -204,6 +210,12 @@ const translations = {
     "dashboard.noData": "لا توجد بيانات بعد",
     "share.button": "مشاركة",
     "share.copied": "تم النسخ!",
+    "dashboard.completionFunnel": "مسار إكمال الروتين",
+    "dashboard.funnelScans": "الفحوصات المكتملة",
+    "dashboard.funnelRoutines": "الروتينات المُولَّدة",
+    "dashboard.funnelPremium": "البريميوم المُفعَّل",
+    "dashboard.scansOverTime": "الفحوصات خلال آخر 14 يوم",
+    "dashboard.concernSplit": "توزيع المخاوف",
   },
 };
 

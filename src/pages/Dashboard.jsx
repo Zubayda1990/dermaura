@@ -6,6 +6,9 @@ import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import CompletionFunnel from "@/components/dashboard/CompletionFunnel";
+import ScansOverTime from "@/components/dashboard/ScansOverTime";
+import ConcernDonut from "@/components/dashboard/ConcernDonut";
 
 const CHART_COLORS = [
   "hsl(220 100% 20%)",
@@ -101,6 +104,16 @@ export default function Dashboard() {
           ))}
         </div>
 
+        {/* Completion Funnel */}
+        <CompletionFunnel
+          totalScans={totalScans}
+          routinesGenerated={routinesGenerated}
+          premiumUsers={premiumUsers}
+        />
+
+        {/* Scans Over Time */}
+        <ScansOverTime profiles={profiles} />
+
         {/* Concern Distribution Chart */}
         <div className="bg-card rounded-2xl p-5 border border-border pearl-glow">
           <h3 className="text-sm font-semibold mb-4">{t("dashboard.concernDistribution")}</h3>
@@ -149,6 +162,9 @@ export default function Dashboard() {
             <p className="text-sm text-muted-foreground text-center py-8">{t("dashboard.noData")}</p>
           )}
         </div>
+
+        {/* Concern Breakdown Donut */}
+        <ConcernDonut data={concernData} />
 
         {/* Recent Activity */}
         {profiles.length > 0 && (
