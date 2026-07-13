@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowLeft, Sparkles, BarChart3 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/LanguageContext";
 import StepIndicator from "@/components/onboarding/StepIndicator";
@@ -52,7 +53,12 @@ export default function Onboarding() {
           <div className="w-9" />
         )}
         <StepIndicator currentStep={step} totalSteps={3} />
-        <LanguageSwitcher />
+        <div className="flex items-center gap-1">
+          <Link to="/dashboard" className="p-2 text-muted-foreground hover:text-foreground transition-colors" title="Dashboard">
+            <BarChart3 className="w-4 h-4" />
+          </Link>
+          <LanguageSwitcher />
+        </div>
       </div>
 
       {/* Brand */}

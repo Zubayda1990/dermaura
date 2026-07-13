@@ -1,0 +1,184 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
+import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, BarChart3, Loader2, TrendingUp } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import WhatsAppButton from "@/components/WhatsAppButton";
+
+const CHART_COLORS = [
+  "hsl(220 100% 20%)",
+  "hsl(220 85% 30%)",
+  "hsl(220 70% 40%)",
+  "hsl(205 60% 48%)",
+  "hsl(195 50% 52%)",
+  "hsl(180 45% 48%)",
+];
+
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const { t, isRTL } = useLanguage();
+  const [profiles, setProfiles] = useState(null);
+
+  useEffect(() => {
+    base44.entities.SkinProfile.list("-created_date", 500)
+      .then(setProfiles)
+      .catch(() => setProfiles([]));
+  }, []);
+
+  if (!profiles) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const totalScans = profiles.length;
+  const routinesGenerated = profiles.filter(
+    (p) => p.routine?.morning || p.routine?.night
+  ).length;
+  const premiumUsers = profiles.filter((p) => p.is_premium).length;
+  const conversionRate =
+    routinesGenerated > 0 ? Math.round((premiumUsers / routinesGenerated) * 100) : 0;
+
+  const concernCounts = {};
+  profiles.forEach((p) => {
+    (p.concerns || []).forEach((c) => {
+      concernCounts[c] = (concernCounts[c] || 0) + 1;
+    });
+  });
+
+  const concernLabel = (key) => {
+    const translated = t(`concern.${key}`);
+    return translated !== `concern.${key}`
+      ? translated
+      : key.charAt(0).toUpperCase() + key.slice(1);
+  };
+
+  const concernData = Object.entries(concernCounts)
+    .map(([key, count]) => ({ key, label: concernLabel(key), count }))
+    .sort((a, b) => b.count - a.count);
+
+  const BackIcon = isRTL ? ArrowRight : ArrowLeft;
+
+  const stats = [
+    { icon: Users, label: t("dashboard.totalScans"), value: totalScans, color: "text-blue-500" },
+    { icon: Sparkles, label: t("dashboard.routines"), value: routinesGenerated, color: "text-primary" },
+    { icon: Crown, label: t("dashboard.premium"), value: premiumUsers, color: "text-amber-500" },
+    { icon: TrendingUp, label: t("dashboard.conversion"), value: `${conversionRate}%`, color: "text-green-500" },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      {/* Header */}
+      <div className="px-6 pt-8 pb-4 flex items-center justify-between">
+        <button onClick={() => navigate("/")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+          <BackIcon className="w-5 h-5" />
+        </button>
+        <div className="flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-primary" />
+          <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
+        </div>
+        <LanguageSwitcher />
+      </div>
+
+      <div className="px-6 space-y-6">
+        <div>
+          <h1 className="text-2xl font-heading font-semibold">{t("dashboard.title")}</h1>
+          <p className="text-muted-foreground text-sm mt-1">{t("dashboard.subtitle")}</p>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 gap-3">
+          {stats.map((stat, i) => (
+            <div key={i} className="bg-card rounded-2xl p-4 border border-border pearl-glow">
+              <stat.icon className={`w-5 h-5 ${stat.color} mb-2`} />
+              <p className="text-2xl font-heading font-bold">{stat.value}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Concern Distribution Chart */}
+        <div className="bg-card rounded-2xl p-5 border border-border pearl-glow">
+          <h3 className="text-sm font-semibold mb-4">{t("dashboard.concernDistribution")}</h3>
+          {concernData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={concernData.length * 44 + 20}>
+              <BarChart
+                data={concernData}
+                layout="vertical"
+                margin={{ left: 0, right: 20, top: 5, bottom: 5 }}
+              >
+                <CartesianGrid horizontal={false} stroke="hsl(var(--border))" />
+                <XAxis
+                  type="number"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  allowDecimals={false}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="label"
+                  stroke="hsl(var(--muted-foreground))"
+                  fontSize={11}
+                  width={100}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    background: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "0.5rem",
+                    fontSize: "12px",
+                  }}
+                  cursor={{ fill: "hsl(var(--accent))" }}
+                />
+                <Bar dataKey="count" radius={[0, 6, 6, 0]}>
+                  {concernData.map((_, i) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center py-8">{t("dashboard.noData")}</p>
+          )}
+        </div>
+
+        {/* Recent Activity */}
+        {profiles.length > 0 && (
+          <div className="bg-card rounded-2xl p-5 border border-border pearl-glow">
+            <h3 className="text-sm font-semibold mb-3">{t("dashboard.recent")}</h3>
+            <div className="space-y-1">
+              {profiles.slice(0, 10).map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-2 text-xs py-2.5 border-b border-border last:border-0"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-muted-foreground flex-shrink-0">
+                      {new Date(p.created_date).toLocaleDateString()}
+                    </span>
+                    <span className="text-foreground font-medium flex-shrink-0">{p.age_range || "—"}</span>
+                  </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="text-muted-foreground truncate">
+                      {(p.concerns || []).map(concernLabel).join(", ")}
+                    </span>
+                    {p.is_premium && <Crown className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      <WhatsAppButton />
+    </div>
+  );
+}

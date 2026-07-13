@@ -19,21 +19,15 @@ export default function SkinScan() {
   const [previewSrc, setPreviewSrc] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
-  const [error, setError] = useState(null);
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setError(null);
     setPreviewSrc(URL.createObjectURL(file));
-    try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setImageUrl(file_url);
-    } catch (err) {
-      setError("upload");
-    }
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    setImageUrl(file_url);
   };
 
   const startCamera = async () => {
@@ -59,21 +53,14 @@ export default function SkinScan() {
       setPreviewSrc(canvas.toDataURL());
       video.srcObject?.getTracks().forEach((tk) => tk.stop());
       setCameraActive(false);
-      setError(null);
       const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
-      try {
-        const { file_url } = await base44.integrations.Core.UploadFile({ file });
-        setImageUrl(file_url);
-      } catch (err) {
-        setError("upload");
-      }
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setImageUrl(file_url);
     }, "image/jpeg");
   };
 
   const analyzeSkin = async () => {
     setScanning(true);
-    setError(null);
-    try {
     const profileData = JSON.parse(sessionStorage.getItem("skinProfile") || "{}");
 
     let climateData = null;
@@ -176,11 +163,14 @@ INSTRUCTIONS:
     });
 
     sessionStorage.setItem("profileId", profile.id);
+    base44.analytics.track({
+      eventName: "routine_generated",
+      properties: {
+        concern_count: (profileData.concerns || []).length,
+        age_range: profileData.age_range || "",
+      },
+    });
     navigate("/results");
-    } catch (err) {
-      setScanning(false);
-      setError("analysis");
-    }
   };
 
   return (
@@ -284,14 +274,6 @@ INSTRUCTIONS:
 
               {!scanning && (
                 <div className="space-y-3">
-                  {error && (
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-center">
-                      <p className="text-sm font-semibold text-red-800">{t("scan.errorTitle")}</p>
-                      <p className="text-xs text-red-600 mt-1 leading-relaxed">
-                        {error === "analysis" ? t("scan.errorAnalysis") : t("scan.errorUpload")}
-                      </p>
-                    </div>
-                  )}
                   <Button
                     onClick={analyzeSkin}
                     disabled={!imageUrl}

@@ -12,6 +12,7 @@ import SkinScan from '@/pages/SkinScan';
 import Results from '@/pages/Results';
 import Routine from '@/pages/Routine';
 import Shop from '@/pages/Shop';
+import Dashboard from '@/pages/Dashboard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -43,6 +44,7 @@ const AuthenticatedApp = () => {
       <Route path="/results" element={<Results />} />
       <Route path="/routine" element={<Routine />} />
       <Route path="/shop" element={<Shop />} />
+      <Route path="/dashboard" element={<Dashboard />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
