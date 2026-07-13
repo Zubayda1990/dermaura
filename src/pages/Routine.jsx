@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import RoutineStep from "@/components/routine/RoutineStep";
+import ShareButton from "@/components/ShareButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 export default function Routine() {
@@ -62,13 +63,16 @@ export default function Routine() {
               {t("routine.subtitle")}
             </p>
           </div>
-          <button
-            onClick={() => navigate("/shop")}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium flex-shrink-0 mt-1 hover:bg-primary/90 transition-colors"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            {t("routine.shop")}
-          </button>
+          <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+            <ShareButton profile={profile} />
+            <button
+              onClick={() => navigate("/shop")}
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              {t("routine.shop")}
+            </button>
+          </div>
         </div>
       </div>
 

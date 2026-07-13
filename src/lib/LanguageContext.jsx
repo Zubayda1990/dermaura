@@ -100,6 +100,8 @@ const translations = {
     "dashboard.concernDistribution": "Most Common Concerns",
     "dashboard.recent": "Recent Activity",
     "dashboard.noData": "No data yet",
+    "share.button": "Share",
+    "share.copied": "Copied!",
   },
   ar: {
     "brand": "زابيلا جلوبال",
@@ -200,6 +202,8 @@ const translations = {
     "dashboard.concernDistribution": "أكثر المخاوف شيوعاً",
     "dashboard.recent": "النشاط الأخير",
     "dashboard.noData": "لا توجد بيانات بعد",
+    "share.button": "مشاركة",
+    "share.copied": "تم النسخ!",
   },
 };
 
