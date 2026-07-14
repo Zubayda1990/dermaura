@@ -12,6 +12,15 @@
         "50+"
       ]
     },
+    "gender": {
+      "type": "string",
+      "enum": [
+        "female",
+        "male",
+        "nonbinary",
+        "prefer_not"
+      ]
+    },
     "skin_type": {
       "type": "string",
       "enum": [
@@ -23,6 +32,27 @@
       ]
     },
     "concerns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "lifestyle_factors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "medical_history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "medications": {
+      "type": "string"
+    },
+    "allergies": {
       "type": "array",
       "items": {
         "type": "string"
