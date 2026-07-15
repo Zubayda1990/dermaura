@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import RoutineStep from "@/components/routine/RoutineStep";
 import ShareButton from "@/components/ShareButton";
+import DownloadPDFButton from "@/components/routine/DownloadPDFButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 export default function Routine() {
@@ -64,6 +65,7 @@ export default function Routine() {
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+            <DownloadPDFButton profile={profile} />
             <ShareButton profile={profile} />
             <button
               onClick={() => navigate("/shop")}
