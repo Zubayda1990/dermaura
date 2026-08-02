@@ -9,6 +9,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ScoreRing from "@/components/results/ScoreRing";
 import MetricBar from "@/components/results/MetricBar";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import ResultsPDFButton from "@/components/results/ResultsPDFButton";
 
 export default function Results() {
   const navigate = useNavigate();
@@ -53,7 +54,10 @@ export default function Results() {
             <Sparkles className="w-5 h-5 text-primary" />
             <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
           </div>
-          <LanguageSwitcher />
+          <div className="flex items-center gap-2">
+            <ResultsPDFButton profile={profile} />
+            <LanguageSwitcher />
+          </div>
         </div>
         <h1 className="text-2xl sm:text-3xl font-heading font-semibold">{t("results.title")}</h1>
         <p className="text-muted-foreground text-sm mt-2">{t("results.subtitle")}</p>
