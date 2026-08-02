@@ -2,29 +2,81 @@
   "name": "ClinicalEntry",
   "type": "object",
   "properties": {
+    "record_id": {
+      "type": "string",
+      "description": "Unique record identifier from the clinical database (e.g. AI-DERM-001)"
+    },
     "skin_concern": {
       "type": "string",
-      "description": "The skin concern or condition (e.g. Hyperpigmentation, Hormonal Acne)"
+      "description": "The skin concern or condition"
+    },
+    "symptoms": {
+      "type": "string",
+      "description": "Associated clinical symptoms"
+    },
+    "severity_level": {
+      "type": "string",
+      "description": "Severity of the condition (Mild, Moderate, Severe, etc.)"
     },
     "climate_type": {
       "type": "string",
-      "description": "The climate condition this entry applies to (e.g. High UV Index, Cold & Dry)"
+      "description": "The climate condition this entry applies to"
+    },
+    "fitzpatrick_suitability": {
+      "type": "string",
+      "description": "Fitzpatrick skin type suitability"
+    },
+    "pregnancy_safe": {
+      "type": "string",
+      "description": "Whether the regimen is safe during pregnancy & lactation"
     },
     "cosmetic_active_ingredient": {
       "type": "string",
       "description": "The recommended cosmetic active ingredient and concentration"
     },
+    "medical_treatment": {
+      "type": "string",
+      "description": "Medical treatment, if applicable"
+    },
+    "mechanism_of_action": {
+      "type": "string",
+      "description": "Mechanism of action (hanbang + modern cosmetic science)"
+    },
+    "expected_timeframe": {
+      "type": "string",
+      "description": "Expected timeframe for visible results"
+    },
     "korean_herbal_extract": {
       "type": "string",
       "description": "The traditional Korean herbal extract (hanbang) to pair with the active"
     },
-    "lifestyle_recommendation": {
+    "hanbang_pathogen": {
       "type": "string",
-      "description": "Lifestyle and environmental adjustment recommendation"
+      "description": "Hanuihak (hanbang) pathogen pattern"
+    },
+    "visceral_system": {
+      "type": "string",
+      "description": "Visceral organ system involved"
+    },
+    "classical_formula": {
+      "type": "string",
+      "description": "Classical hanbang formula"
+    },
+    "acupoint_meridian": {
+      "type": "string",
+      "description": "Acupoint / meridian recommendation"
     },
     "contraindications": {
       "type": "string",
-      "description": "What to avoid / contraindications for this combination"
+      "description": "Contraindications / what to avoid"
+    },
+    "conflicting_ingredients": {
+      "type": "string",
+      "description": "Ingredients that conflict with this regimen"
+    },
+    "lifestyle_recommendation": {
+      "type": "string",
+      "description": "Lifestyle and environmental adjustment recommendation"
     }
   },
   "required": [
