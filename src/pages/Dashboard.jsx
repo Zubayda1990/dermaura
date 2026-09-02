@@ -9,6 +9,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import CompletionFunnel from "@/components/dashboard/CompletionFunnel";
 import ScansOverTime from "@/components/dashboard/ScansOverTime";
 import ConcernDonut from "@/components/dashboard/ConcernDonut";
+import ProgressTimeline from "@/components/dashboard/ProgressTimeline";
 
 const CHART_COLORS = [
   "hsl(220 100% 20%)",
@@ -103,6 +104,9 @@ export default function Dashboard() {
             </div>
           ))}
         </div>
+
+        {/* Progress Timeline */}
+        <ProgressTimeline profiles={profiles} />
 
         {/* Completion Funnel */}
         <CompletionFunnel

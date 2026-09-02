@@ -1,0 +1,213 @@
+import React, { useMemo } from "react";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  CartesianGrid,
+  Legend,
+} from "recharts";
+import { TrendingUp, CalendarClock } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
+
+const METRIC_KEYS = ["hydration", "elasticity", "clarity", "texture", "radiance"];
+
+const METRIC_CONCERNS = {
+  hydration: ["dry", "dehydration", "tewl", "dehydrated"],
+  elasticity: ["elastic", "aging", "wrinkle", "sagging", "atrophy", "collagen"],
+  clarity: ["pigment", "acne", "erythema", "pih", "pie", "spot", "melasma"],
+  texture: ["acne", "dull", "texture", "rough", "keratosis"],
+  radiance: ["dull", "radiance", "glow", "pigment"],
+};
+
+const METRIC_COLORS = {
+  hydration: "hsl(205 70% 50%)",
+  elasticity: "hsl(280 55% 55%)",
+  clarity: "hsl(160 55% 45%)",
+  texture: "hsl(30 70% 55%)",
+  radiance: "hsl(340 60% 58%)",
+};
+
+const WEEKS = [0, 2, 4, 6, 8, 10, 12];
+
+const parseWeeks = (timeframe) => {
+  if (!timeframe) return 8;
+  const m = timeframe.match(/(\d+)\s*(?:to|-)\s*(\d+)/i);
+  if (m) return parseInt(m[2], 10);
+  const single = timeframe.match(/(\d+)\s*week/i);
+  if (single) return parseInt(single[1], 10);
+  if (/immediate/i.test(timeframe)) return 1;
+  return 8;
+};
+
+export default function ProgressTimeline({ profiles }) {
+  const { t } = useLanguage();
+
+  const data = useMemo(() => {
+    const withScores = (profiles || []).filter(
+      (p) => p.analysis_result?.scores && Object.keys(p.analysis_result.scores).length > 0
+    );
+    if (withScores.length === 0) return null;
+
+    const profile = withScores[0];
+    const scores = profile.analysis_result.scores;
+    const matches = profile.analysis_result.clinical_matches || [];
+    const concerns = profile.concerns || [];
+
+    const metricProjection = METRIC_KEYS.map((key) => {
+      const baseline = typeof scores[key] === "number" ? scores[key] : 60;
+      const keywords = METRIC_CONCERNS[key] || [];
+      const related = matches.filter((m) =>
+        keywords.some((kw) => (m.skin_concern || "").toLowerCase().includes(kw))
+      );
+      const targetWeek =
+        related.length > 0
+          ? Math.max(...related.map((m) => parseWeeks(m.expected_timeframe)))
+          : 8;
+      const targetScore = Math.min(95, Math.round(baseline + (95 - baseline) * 0.45));
+      const series = WEEKS.map((w) => {
+        let val;
+        if (w >= targetWeek) {
+          val = targetScore + (95 - targetScore) * Math.min(1, (w - targetWeek) / 8);
+        } else {
+          val = baseline + (targetScore - baseline) * (w / targetWeek);
+        }
+        return Math.round(val);
+      });
+      return { key, baseline, targetScore, targetWeek, series };
+    });
+
+    const chartData = WEEKS.map((w, i) => {
+      const point = { name: `${t("dashboard.weekShort")} ${w}` };
+      metricProjection.forEach((m) => {
+        point[m.key] = m.series[i];
+      });
+      return point;
+    });
+
+    const concernTimeline = concerns.map((c) => {
+      const label =
+        t(`concern.${c}`) !== `concern.${c}` ? t(`concern.${c}`) : c;
+      const cLower = c.toLowerCase();
+      const related = matches.filter((m) => {
+        const sc = (m.skin_concern || "").toLowerCase();
+        return sc.includes(cLower) || cLower.includes(sc.split(" ")[0]);
+      });
+      const week =
+        related.length > 0
+          ? Math.max(...related.map((m) => parseWeeks(m.expected_timeframe)))
+          : 8;
+      return { key: c, label, week };
+    });
+
+    return { chartData, metricProjection, concernTimeline };
+  }, [profiles, t]);
+
+  const metricLabel = (key) => {
+    const translated = t(`metric.${key}`);
+    return translated !== `metric.${key}`
+      ? translated
+      : key.charAt(0).toUpperCase() + key.slice(1);
+  };
+
+  if (!data) {
+    return (
+      <div className="bg-card rounded-2xl p-5 border border-border pearl-glow">
+        <div className="flex items-center gap-2 mb-2">
+          <TrendingUp className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold">{t("dashboard.progressTimeline")}</h3>
+        </div>
+        <p className="text-sm text-muted-foreground text-center py-8">
+          {t("dashboard.noScores")}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-5">
+      <div>
+        <div className="flex items-center gap-2 mb-1">
+          <TrendingUp className="w-4 h-4 text-primary" />
+          <h3 className="text-sm font-semibold">{t("dashboard.progressTimeline")}</h3>
+        </div>
+        <p className="text-xs text-muted-foreground">{t("dashboard.progressSubtitle")}</p>
+      </div>
+
+      {/* Score evolution chart */}
+      <ResponsiveContainer width="100%" height={230}>
+        <LineChart data={data.chartData} margin={{ left: -20, right: 8, top: 8, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+          <XAxis
+            dataKey="name"
+            stroke="hsl(var(--muted-foreground))"
+            fontSize={10}
+            tickLine={false}
+            axisLine={false}
+            interval={0}
+          />
+          <YAxis
+            domain={[0, 100]}
+            stroke="hsl(var(--muted-foreground))"
+            fontSize={10}
+            tickLine={false}
+            axisLine={false}
+          />
+          <Tooltip
+            contentStyle={{
+              background: "hsl(var(--card))",
+              border: "1px solid hsl(var(--border))",
+              borderRadius: "0.5rem",
+              fontSize: "12px",
+            }}
+          />
+          <Legend wrapperStyle={{ fontSize: 10 }} iconType="circle" />
+          {METRIC_KEYS.map((key) => (
+            <Line
+              key={key}
+              type="monotone"
+              dataKey={key}
+              name={metricLabel(key)}
+              stroke={METRIC_COLORS[key]}
+              strokeWidth={2}
+              dot={{ r: 2 }}
+              activeDot={{ r: 4 }}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+
+      {/* Concern resolution timeline */}
+      {data.concernTimeline.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <CalendarClock className="w-4 h-4 text-primary" />
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("dashboard.concernResolution")}
+            </h4>
+          </div>
+          <div className="space-y-2.5">
+            {data.concernTimeline.map((c) => (
+              <div key={c.key} className="flex items-center gap-3">
+                <span className="text-xs font-medium w-24 flex-shrink-0 truncate">
+                  {c.label}
+                </span>
+                <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary rounded-full transition-all"
+                    style={{ width: `${(c.week / 12) * 100}%` }}
+                  />
+                </div>
+                <span className="text-[10px] text-muted-foreground flex-shrink-0 w-20 text-end">
+                  {t("dashboard.resolvesBy")} {c.week}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
