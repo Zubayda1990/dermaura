@@ -18,6 +18,7 @@ import StepIndicator from "@/components/onboarding/StepIndicator";
 import OptionStep from "@/components/onboarding/OptionStep";
 import LocationStep from "@/components/onboarding/LocationStep";
 import ClimateSnapshot from "@/components/intake/ClimateSnapshot";
+import { ensureProfile } from "@/lib/profileSession";
 
 const SKIN_TYPE_OPTIONS = [
   { id: "oily", key: "skinType.oily", icon: Droplets },
@@ -46,13 +47,25 @@ export default function ClinicalIntake() {
   const current = STEPS[stepIdx];
   const canProceed = current.id === "skinType" ? !!data.skin_type : !!data.location;
 
-  const next = () => {
+  const next = async () => {
     if (stepIdx < STEPS.length - 1) {
       setStepIdx(stepIdx + 1);
-    } else {
-      sessionStorage.setItem("clinicalIntake", JSON.stringify(data));
-      navigate("/conditions");
+      return;
     }
+    sessionStorage.setItem("clinicalIntake", JSON.stringify(data));
+    try {
+      await ensureProfile({
+        skin_type: data.skin_type,
+        location: data.location,
+        latitude: data.latitude,
+        longitude: data.longitude,
+        climate_data: data.climate_data || {},
+        concerns: [],
+      });
+    } catch (e) {
+      // proceed even if persistence fails — the flow can recover on the next step
+    }
+    navigate("/conditions");
   };
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;

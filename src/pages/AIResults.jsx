@@ -5,6 +5,8 @@ import { Sparkles, Loader2, ArrowLeft, ArrowRight, AlertCircle } from "lucide-re
 import ResultRoutine from "@/components/ai-results/ResultRoutine";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
+import { generateAnalysis } from "@/lib/generateAnalysis";
+import { ensureProfile } from "@/lib/profileSession";
 
 const SHEETDB_URL = "https://sheetdb.io/api/v1/10mnhhunhafu6";
 const CONCERN_COL = "مشاكل البشرة";
@@ -13,10 +15,12 @@ export default function AIResults() {
   const navigate = useNavigate();
   const { t, isRTL } = useLanguage();
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
+  const NextIcon = isRTL ? ArrowLeft : ArrowRight;
   const [loading, setLoading] = useState(true);
   const [matches, setMatches] = useState([]);
   const [selections, setSelections] = useState(null);
   const [noInput, setNoInput] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("assessmentSelections");
@@ -50,6 +54,46 @@ export default function AIResults() {
       }
     })();
   }, []);
+
+  const viewFullResults = async () => {
+    setGenerating(true);
+    try {
+      const intake = JSON.parse(sessionStorage.getItem("clinicalIntake") || "{}");
+      const sel = selections || {};
+      const concerns = sel.concern ? [sel.concern] : [];
+
+      const { analysis, routine, safetyAlerts, matchedEntries, climateData } =
+        await generateAnalysis({
+          profileData: {
+            skin_type: intake.skin_type,
+            location: intake.location,
+            latitude: intake.latitude,
+            longitude: intake.longitude,
+            concerns,
+          },
+          imageUrl: null,
+        });
+
+      await ensureProfile({
+        skin_type: intake.skin_type,
+        location: intake.location,
+        latitude: intake.latitude,
+        longitude: intake.longitude,
+        climate_data: climateData?.current || intake.climate_data || {},
+        concerns,
+        analysis_result: {
+          ...analysis,
+          clinical_matches: matchedEntries,
+          safety_alerts: safetyAlerts,
+        },
+        routine,
+      });
+
+      navigate("/results");
+    } catch (e) {
+      setGenerating(false);
+    }
+  };
 
   if (noInput)
     return (
@@ -100,11 +144,33 @@ export default function AIResults() {
           cta={() => navigate("/conditions")}
         />
       ) : (
-        <main className="px-6 pb-12 space-y-8">
+        <main className="px-6 pb-36 space-y-8">
           {matches.map((row, i) => (
             <ResultRoutine key={row["Record ID"] || i} row={row} index={i} />
           ))}
         </main>
+      )}
+
+      {!loading && matches.length > 0 && (
+        <footer className="fixed bottom-0 inset-x-0 bg-[#F4F9FF]/90 backdrop-blur border-t border-[#001A4D]/10 px-6 py-4">
+          <button
+            onClick={viewFullResults}
+            disabled={generating}
+            className="w-full h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-opacity premium-shadow"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {t("clinic.generatingFull")}
+              </>
+            ) : (
+              <>
+                {t("clinic.viewFullResults")}
+                <NextIcon className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </footer>
       )}
     </div>
   );

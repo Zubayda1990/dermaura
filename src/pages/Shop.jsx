@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Sparkles, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
+import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ShopProduct from "@/components/shop/ShopProduct";
@@ -81,9 +81,8 @@ export default function Shop() {
 
   useEffect(() => {
     const load = async () => {
-      const id = sessionStorage.getItem("profileId");
-      if (!id) { navigate("/"); return; }
-      const p = await base44.entities.SkinProfile.get(id);
+      const p = await loadCurrentProfile();
+      if (!p) { navigate("/intake"); return; }
       if (!p.is_premium) { navigate("/results"); return; }
       setProfile(p);
       setLoading(false);

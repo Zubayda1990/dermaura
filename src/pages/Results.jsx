@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Lock, Sparkles, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, FlaskConical, Leaf, Lightbulb, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
+import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ScoreRing from "@/components/results/ScoreRing";
@@ -19,9 +19,8 @@ export default function Results() {
 
   useEffect(() => {
     const loadProfile = async () => {
-      const id = sessionStorage.getItem("profileId");
-      if (!id) { navigate("/"); return; }
-      const p = await base44.entities.SkinProfile.get(id);
+      const p = await loadCurrentProfile();
+      if (!p) { navigate("/intake"); return; }
       setProfile(p);
       setLoading(false);
     };

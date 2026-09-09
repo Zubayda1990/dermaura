@@ -1,0 +1,217 @@
+// Shared AI analysis engine — used by both the unified clinical flow
+// (AIResults → Results) and the legacy scan flow (SkinScan). Produces the
+// full analysis_result + routine + safety alerts from the user's profile and
+// the clinical database, so downstream pages render real data.
+
+import { base44 } from "@/api/base44Client";
+import { matchClinicalEntries } from "@/lib/clinicalMatcher";
+import { runSafetyCheck } from "@/lib/safetyEngine";
+
+const buildPrompt = (profileData, climateStr, matchedDatabase) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
+
+USER PROFILE:
+- Age range: ${profileData.age_range || "unknown"}
+- Gender: ${profileData.gender || "not specified"}
+- Self-reported skin type: ${profileData.skin_type || "unknown"}
+- Skin goals / concerns: ${(profileData.concerns || []).join(", ") || "none specified"}
+- Lifestyle factors: ${(profileData.lifestyle_factors || []).join(", ") || "none reported"}
+- Medical history: ${(profileData.medical_history || []).join(", ") || "none reported"}
+- Current medications / supplements: ${profileData.medications || "none reported"}
+- Known allergies: ${(profileData.allergies || []).join(", ") || "none reported"}
+- Location: ${profileData.location || "unknown"}
+- Climate: ${climateStr}
+
+CLINICAL DATABASE MATCHES (pre-matched to the user's concerns and climate — use these as the authoritative source for actives and herbs):
+${matchedDatabase}
+
+SAFETY RULES (NON-NEGOTIABLE):
+1. NEVER recommend any ingredient the user is allergic to. Respect the allergies list strictly.
+2. NEVER combine harmful ingredients in the same routine phase (AM or PM). Avoid: retinol + AHAs/BHAs, retinol + benzoyl peroxide (it oxidizes retinol), retinol + vitamin C in the same application, high-strength AHA + BHA in one step.
+3. If the user is pregnant or nursing, AVOID retinoids, hydroquinone, high-concentration salicylic acid (>2%), phthalates, oxybenzone, and formaldehyde-releasers.
+4. Respect photosensitizing medications: if the user takes them, do not recommend strong exfoliants for morning use without SPF 50+ guidance.
+5. If you detect DANGEROUS symptoms — e.g. a changing/irregular mole (suspected melanoma), severe nodulocystic acne, signs of infection (pus, spreading redness, warmth), severe rosacea flare, severe eczema, or angioedema — add them to "safety_alerts" with severity "critical" and advise visiting a licensed dermatologist IMMEDIATELY. Do not attempt to treat these with skincare alone.
+
+INSTRUCTIONS:
+1. Estimate the user's biological "skin_age" (a number) and an "overall_score" (0-100).
+2. Provide a "confidence_score" (0-100) reflecting confidence in the overall analysis given the available data.
+3. Score each 0-100 in "scores": hydration, elasticity, clarity, texture, radiance.
+4. Also score 0-100: barrier_health, oil_level, acne_severity, pigmentation_score, wrinkle_analysis, sensitivity_score, uv_risk.
+5. List "detected_conditions" (array of strings) and write "key_findings" (2-3 sentences — easy to understand but scientifically grounded).
+6. Build "morning_routine" (5-7 steps) and "night_routine" (5-7 steps). Each step should use an active_ingredient and korean_herb from the clinical database matches where possible. For EACH step provide: step_name, product_type, active_ingredient, korean_herb, instruction, lifestyle_tip, contraindications, ingredient_rationale (a concise scientific explanation of WHY this ingredient is recommended for THIS user — mechanism + evidence), and confidence (0-100 for this specific recommendation).
+7. Provide "ingredients_to_use": key ingredients, each with a "reason" (scientific rationale) and "confidence" (0-100).
+8. Provide "ingredients_to_avoid": ingredients this user should avoid, each with a "reason" (including allergy, pregnancy, or medication conflicts).
+9. Provide "lifestyle_recommendations": each with a "recommendation" and a "reason" tied to the user's lifestyle, sleep, stress, and climate.
+10. Provide a "weekly_plan": 7 entries with "day" (e.g. "Monday") and "focus" (a daily theme such as "Hydration focus", "Exfoliation (PM only)", "Barrier repair", "Skin reset").
+11. If any dangerous symptoms are detected, populate "safety_alerts" with symptom, severity ("moderate" | "high" | "critical"), and advice.
+
+Keep all explanations evidence-based, personalized, safe, and easy to understand.`;
+
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    overall_score: { type: "number" },
+    skin_age: { type: "number" },
+    confidence_score: { type: "number" },
+    scores: {
+      type: "object",
+      properties: {
+        hydration: { type: "number" },
+        elasticity: { type: "number" },
+        clarity: { type: "number" },
+        texture: { type: "number" },
+        radiance: { type: "number" },
+      },
+    },
+    barrier_health: { type: "number" },
+    oil_level: { type: "number" },
+    acne_severity: { type: "number" },
+    pigmentation_score: { type: "number" },
+    wrinkle_analysis: { type: "number" },
+    sensitivity_score: { type: "number" },
+    uv_risk: { type: "number" },
+    detected_conditions: { type: "array", items: { type: "string" } },
+    key_findings: { type: "string" },
+    safety_alerts: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          symptom: { type: "string" },
+          severity: { type: "string", enum: ["moderate", "high", "critical"] },
+          advice: { type: "string" },
+        },
+      },
+    },
+    ingredients_to_use: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          ingredient: { type: "string" },
+          reason: { type: "string" },
+          confidence: { type: "number" },
+        },
+      },
+    },
+    ingredients_to_avoid: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          ingredient: { type: "string" },
+          reason: { type: "string" },
+        },
+      },
+    },
+    lifestyle_recommendations: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          recommendation: { type: "string" },
+          reason: { type: "string" },
+        },
+      },
+    },
+    weekly_plan: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          day: { type: "string" },
+          focus: { type: "string" },
+        },
+      },
+    },
+    morning_routine: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          step_name: { type: "string" },
+          product_type: { type: "string" },
+          active_ingredient: { type: "string" },
+          korean_herb: { type: "string" },
+          instruction: { type: "string" },
+          lifestyle_tip: { type: "string" },
+          contraindications: { type: "string" },
+          ingredient_rationale: { type: "string" },
+          confidence: { type: "number" },
+        },
+      },
+    },
+    night_routine: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          step_name: { type: "string" },
+          product_type: { type: "string" },
+          active_ingredient: { type: "string" },
+          korean_herb: { type: "string" },
+          instruction: { type: "string" },
+          lifestyle_tip: { type: "string" },
+          contraindications: { type: "string" },
+          ingredient_rationale: { type: "string" },
+          confidence: { type: "number" },
+        },
+      },
+    },
+  },
+};
+
+async function fetchClimate(profileData) {
+  if (!profileData.latitude || !profileData.longitude) return null;
+  try {
+    const res = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${profileData.latitude}&longitude=${profileData.longitude}&current=temperature_2m,relative_humidity_2m,uv_index&daily=uv_index_max&timezone=auto&forecast_days=1`
+    );
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Runs the full AI clinical analysis for a user profile.
+ * @param {object} profileData - onboarding/intake profile fields
+ * @param {string|null} imageUrl - optional uploaded face image url
+ * @returns {Promise<{analysis, routine, safetyAlerts, matchedEntries, climateData}>}
+ */
+export async function generateAnalysis({ profileData, imageUrl = null } = {}) {
+  const climateData = await fetchClimate(profileData);
+
+  const clinicalEntries = await base44.entities.ClinicalEntry.list();
+  const matchedEntries = matchClinicalEntries(
+    profileData.concerns || [],
+    climateData?.current || {},
+    clinicalEntries
+  );
+
+  const matchedDatabase = (matchedEntries.length > 0
+    ? matchedEntries
+    : clinicalEntries.slice(0, 6)
+  )
+    .map(
+      (e) =>
+        `[${e.skin_concern} | ${e.climate_type}] Active: ${e.cosmetic_active_ingredient} | Herb: ${e.korean_herbal_extract} | Lifestyle: ${e.lifestyle_recommendation} | Contraindications: ${e.contraindications}`
+    )
+    .join("\n");
+
+  const climateStr = climateData
+    ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C`
+    : "Not available";
+
+  const analysis = await base44.integrations.Core.InvokeLLM({
+    prompt: buildPrompt(profileData, climateStr, matchedDatabase),
+    file_urls: imageUrl ? [imageUrl] : undefined,
+    response_json_schema: RESPONSE_SCHEMA,
+    model: "claude_sonnet_4_6",
+  });
+
+  const routine = { morning: analysis.morning_routine, night: analysis.night_routine };
+  const deterministicAlerts = runSafetyCheck(routine, profileData);
+  const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts];
+
+  return { analysis, routine, safetyAlerts, matchedEntries, climateData };
+}

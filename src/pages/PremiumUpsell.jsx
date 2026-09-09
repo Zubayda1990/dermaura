@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -29,12 +30,11 @@ export default function PremiumUpsell() {
 
   useEffect(() => {
     const load = async () => {
-      const id = sessionStorage.getItem("profileId");
-      if (!id) {
-        navigate("/");
+      const p = await loadCurrentProfile();
+      if (!p) {
+        navigate("/intake");
         return;
       }
-      const p = await base44.entities.SkinProfile.get(id);
       setProfile(p);
       setLoading(false);
     };

@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import ConditionCard from "@/components/assessment/ConditionCard";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
+import { ensureProfile } from "@/lib/profileSession";
 
 export default function ConditionSelect() {
   const { t, isRTL } = useLanguage();
@@ -52,11 +53,16 @@ export default function ConditionSelect() {
 
   const canGenerate = concern && climate && symptoms.length > 0;
 
-  const generate = () => {
+  const generate = async () => {
     sessionStorage.setItem(
       "assessmentSelections",
       JSON.stringify({ concern, climate, symptoms })
     );
+    try {
+      await ensureProfile({ concerns: concern ? [concern] : [] });
+    } catch (e) {
+      // non-blocking — AIResults will still read selections from sessionStorage
+    }
     navigate("/ai-results");
   };
 
