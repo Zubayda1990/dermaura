@@ -11,6 +11,7 @@ import ScansOverTime from "@/components/dashboard/ScansOverTime";
 import ConcernDonut from "@/components/dashboard/ConcernDonut";
 import ProgressTimeline from "@/components/dashboard/ProgressTimeline";
 import DailyStreak from "@/components/dashboard/DailyStreak";
+import SymptomProgress from "@/components/dashboard/SymptomProgress";
 
 const CHART_COLORS = [
   "hsl(220 100% 20%)",
@@ -111,6 +112,9 @@ export default function Dashboard() {
 
         {/* Progress Timeline */}
         <ProgressTimeline profiles={profiles} />
+
+        {/* Symptom Progress Chart */}
+        <SymptomProgress />
 
         {/* Completion Funnel */}
         <CompletionFunnel

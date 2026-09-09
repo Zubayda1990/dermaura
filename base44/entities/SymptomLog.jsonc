@@ -1,0 +1,30 @@
+{
+  "name": "SymptomLog",
+  "type": "object",
+  "properties": {
+    "symptom": {
+      "type": "string",
+      "description": "The skin symptom or concern being tracked (e.g. Redness, Acne, Dryness)"
+    },
+    "severity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "description": "Severity level from 1 (mild) to 5 (severe)"
+    },
+    "logged_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the symptom was logged"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional notes about the logged symptom"
+    }
+  },
+  "required": [
+    "symptom",
+    "severity",
+    "logged_date"
+  ]
+}
