@@ -99,6 +99,12 @@
   }
 }
 
+/* Arabic is a cursive script — letter-spacing breaks its letter joins.
+   Reset all tracking utilities in RTL for clean, correct typography. */
+html[dir="rtl"] * {
+  letter-spacing: 0;
+}
+
 ::-webkit-scrollbar {
   width: 4px;
 }
