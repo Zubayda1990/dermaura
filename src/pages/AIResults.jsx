@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sparkles, Loader2, ArrowLeft, AlertCircle } from "lucide-react";
 import ResultRoutine from "@/components/ai-results/ResultRoutine";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 const SHEETDB_URL = "https://sheetdb.io/api/v1/10mnhhunhafu6";
 const CONCERN_COL = "مشاكل البشرة";
@@ -51,13 +52,16 @@ export default function AIResults() {
 
   return (
     <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D]">
-      <header className="px-6 pt-8 pb-6 sticky top-0 bg-[#F4F9FF] z-10">
-        <button
-          onClick={() => navigate("/conditions")}
-          className="flex items-center gap-1.5 text-[#001A4D]/60 mb-3 text-sm hover:text-[#001A4D] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back
-        </button>
+      <header className="px-6 pt-8 pb-6 sticky top-0 bg-[#F4F9FF]/90 backdrop-blur z-10">
+        <div className="flex items-center justify-between mb-3">
+          <button
+            onClick={() => navigate("/conditions")}
+            className="flex items-center gap-1.5 text-[#001A4D]/60 text-sm hover:text-[#001A4D] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+          <LanguageSwitcher />
+        </div>
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-4 h-4 text-[#001A4D]" />
           <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">

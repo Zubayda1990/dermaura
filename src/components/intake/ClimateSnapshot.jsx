@@ -1,0 +1,92 @@
+import React, { useState, useEffect, useMemo } from "react";
+import { motion } from "framer-motion";
+import { Sun, Droplets, Thermometer, CloudSun, Loader2 } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
+
+export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
+  const { lang } = useLanguage();
+  const tr = (en, ar) => (lang === "ar" ? ar : en);
+  const [raw, setRaw] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const res = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,uv_index`
+        );
+        const json = await res.json();
+        const cur = json.current || {};
+        if (alive)
+          setRaw({
+            temp: cur.temperature_2m,
+            humidity: cur.relative_humidity_2m,
+            uv: cur.uv_index,
+          });
+      } catch {
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [latitude, longitude]);
+
+  const label = useMemo(() => {
+    if (!raw || typeof raw.temp !== "number") return tr("Temperate", "معتدل");
+    if (raw.temp >= 30) return tr("Hot", "حار");
+    if (raw.temp <= 10) return tr("Cold", "بارد");
+    if (raw.humidity >= 70) return tr("Humid", "رطب");
+    if (raw.humidity <= 35) return tr("Dry", "جاف");
+    return tr("Temperate", "معتدل");
+  }, [raw, lang]);
+
+  useEffect(() => {
+    if (raw) onClimate?.({ data: raw, label });
+  }, [raw, label]);
+
+  if (loading)
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground pt-1">
+        <Loader2 className="w-4 h-4 animate-spin" />
+        {tr("Detecting climate...", "جارٍ اكتشاف المناخ...")}
+      </div>
+    );
+
+  if (!raw) return null;
+
+  const stats = [
+    { icon: Thermometer, label: tr("Temp", "الحرارة"), value: raw.temp != null ? `${Math.round(raw.temp)}°C` : "—" },
+    { icon: Droplets, label: tr("Humidity", "الرطوبة"), value: raw.humidity != null ? `${Math.round(raw.humidity)}%` : "—" },
+    { icon: Sun, label: "UV", value: raw.uv != null ? `${raw.uv.toFixed(1)}` : "—" },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="rounded-2xl border border-primary/10 bg-card p-4 pearl-glow"
+    >
+      <div className="flex items-center gap-2 mb-3">
+        <CloudSun className="w-4 h-4 text-primary" />
+        <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-primary/70">
+          {tr("Detected Climate", "المناخ المكتشف")}
+        </span>
+        <span className="ms-auto text-xs font-medium text-foreground bg-primary/5 px-2.5 py-1 rounded-full">
+          {label}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {stats.map(({ icon: Icon, label: l, value }) => (
+          <div key={l} className="flex flex-col items-center gap-1 rounded-xl bg-background/60 py-3">
+            <Icon className="w-4 h-4 text-primary/60" />
+            <span className="text-sm font-semibold text-foreground">{value}</span>
+            <span className="text-[10px] text-muted-foreground">{l}</span>
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}

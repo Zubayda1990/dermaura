@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { Sparkles, Loader2, Search } from "lucide-react";
+import { Sparkles, Loader2, Search, ArrowLeft, CloudSun } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import ConditionCard from "@/components/assessment/ConditionCard";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function ConditionSelect() {
   const [options, setOptions] = useState({ concerns: [], climates: [], symptoms: [] });
@@ -12,6 +13,7 @@ export default function ConditionSelect() {
   const [symptoms, setSymptoms] = useState([]);
   const [qConcern, setQConcern] = useState("");
   const [qClimate, setQClimate] = useState("");
+  const [intake, setIntake] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -35,6 +37,9 @@ export default function ConditionSelect() {
         setLoading(false);
       }
     })();
+    try {
+      setIntake(JSON.parse(sessionStorage.getItem("clinicalIntake") || "null"));
+    } catch {}
   }, []);
 
   const toggleSymptom = (s) =>
@@ -61,7 +66,16 @@ export default function ConditionSelect() {
 
   return (
     <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D] flex flex-col">
-      <header className="px-6 pt-8 pb-4 sticky top-0 bg-[#F4F9FF] z-10">
+      <header className="px-6 pt-8 pb-4 sticky top-0 bg-[#F4F9FF]/90 backdrop-blur z-10">
+        <div className="flex items-center justify-between mb-3">
+          <button
+            onClick={() => navigate("/intake")}
+            className="flex items-center gap-1.5 text-[#001A4D]/60 text-sm hover:text-[#001A4D] transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back
+          </button>
+          <LanguageSwitcher />
+        </div>
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-4 h-4 text-[#001A4D]" />
           <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">
@@ -80,6 +94,16 @@ export default function ConditionSelect() {
         </div>
       ) : (
         <main className="px-6 pb-32 space-y-8">
+          {intake?.climate_label && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#001A4D]/10 bg-white px-4 py-3 pearl-glow">
+              <CloudSun className="w-4 h-4 text-[#001A4D]/60 flex-shrink-0" />
+              <span className="text-xs text-[#001A4D]/70">
+                Detected climate:{" "}
+                <span className="font-semibold text-[#001A4D]">{intake.climate_label}</span>
+                {intake.location ? ` · ${intake.location}` : ""}
+              </span>
+            </div>
+          )}
           <Section title="Primary Concern" subtitle="مشاكل البشرة">
             <SearchInput value={qConcern} onChange={setQConcern} placeholder="Search concerns..." />
             <div className="grid grid-cols-1 gap-2">
