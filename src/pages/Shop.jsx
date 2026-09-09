@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ShopProduct from "@/components/shop/ShopProduct";
+import DiscountModal from "@/components/shop/DiscountModal";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 const TYPE_MAP = {
@@ -75,6 +76,8 @@ export default function Shop() {
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkingOut, setCheckingOut] = useState(false);
+  const [discountOpen, setDiscountOpen] = useState(false);
+  const [discountIngredient, setDiscountIngredient] = useState("");
 
   useEffect(() => {
     const load = async () => {
@@ -84,6 +87,14 @@ export default function Shop() {
       if (!p.is_premium) { navigate("/results"); return; }
       setProfile(p);
       setLoading(false);
+      try {
+        const pending = sessionStorage.getItem("pendingDiscount");
+        if (pending) {
+          setDiscountIngredient(pending);
+          setDiscountOpen(true);
+          sessionStorage.removeItem("pendingDiscount");
+        }
+      } catch {}
     };
     load();
   }, []);
@@ -264,6 +275,12 @@ export default function Shop() {
           </>
         )}
       </AnimatePresence>
+
+      <DiscountModal
+        open={discountOpen}
+        onClose={() => setDiscountOpen(false)}
+        ingredient={discountIngredient}
+      />
       <WhatsAppButton />
     </div>
   );

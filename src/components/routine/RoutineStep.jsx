@@ -1,11 +1,20 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ChevronDown, Leaf, FlaskConical, Lightbulb, AlertTriangle } from "lucide-react";
+import { ChevronDown, Leaf, FlaskConical, Lightbulb, AlertTriangle, ShoppingBag } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function RoutineStep({ step, index, delay = 0 }) {
   const { t, isRTL } = useLanguage();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+
+  const handleShop = (ingredient) => {
+    try {
+      sessionStorage.setItem("pendingDiscount", ingredient || "1");
+    } catch {}
+    navigate("/shop");
+  };
 
   return (
     <motion.div
@@ -42,6 +51,13 @@ export default function RoutineStep({ step, index, delay = 0 }) {
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-600">{t("routine.active")}</span>
               </div>
               <p className="text-xs font-medium text-blue-900">{step.active_ingredient}</p>
+              <button
+                onClick={() => handleShop(step.active_ingredient)}
+                className="mt-2 w-full flex items-center justify-center gap-1 text-[10px] font-semibold text-white bg-blue-500 hover:bg-blue-600 rounded-md py-1.5 transition-colors"
+              >
+                <ShoppingBag className="w-3 h-3" />
+                {t("routine.shopNow")}
+              </button>
             </div>
             <div className="flex-1 bg-green-50 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-1">
@@ -49,6 +65,13 @@ export default function RoutineStep({ step, index, delay = 0 }) {
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-green-600">{t("routine.hanbang")}</span>
               </div>
               <p className="text-xs font-medium text-green-900">{step.korean_herb}</p>
+              <button
+                onClick={() => handleShop(step.korean_herb)}
+                className="mt-2 w-full flex items-center justify-center gap-1 text-[10px] font-semibold text-white bg-green-600 hover:bg-green-700 rounded-md py-1.5 transition-colors"
+              >
+                <ShoppingBag className="w-3 h-3" />
+                {t("routine.shopNow")}
+              </button>
             </div>
           </div>
           {step.lifestyle_tip && (
