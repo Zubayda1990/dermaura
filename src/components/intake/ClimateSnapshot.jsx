@@ -35,11 +35,14 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
 
   const label = useMemo(() => {
     if (!raw || typeof raw.temp !== "number") return t("clinic.climateTemperate");
-    if (raw.temp >= 30) return t("clinic.climateHot");
-    if (raw.temp <= 10) return t("clinic.climateCold");
-    if (raw.humidity >= 70) return t("clinic.climateHumid");
-    if (raw.humidity <= 35) return t("clinic.climateDry");
-    return t("clinic.climateTemperate");
+    // Combine temperature + humidity tags so conditions like Hot + Humid or
+    // Cold + Dry are expressed together instead of reduced to a single label.
+    const parts = [];
+    if (raw.temp >= 25) parts.push(t("clinic.climateHot"));
+    else if (raw.temp <= 10) parts.push(t("clinic.climateCold"));
+    if (raw.humidity >= 70) parts.push(t("clinic.climateHumid"));
+    else if (raw.humidity <= 35) parts.push(t("clinic.climateDry"));
+    return parts.length > 0 ? parts.join(" + ") : t("clinic.climateTemperate");
   }, [raw, t]);
 
   useEffect(() => {

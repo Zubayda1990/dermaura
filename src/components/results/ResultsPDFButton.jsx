@@ -41,6 +41,11 @@ export default function ResultsPDFButton({ profile }) {
         import("jspdf"),
         import("html2canvas"),
       ]);
+      // Ensure web fonts (Cairo for Arabic, Inter for English) are loaded before
+      // capture, so html2canvas renders real glyphs instead of tofu boxes.
+      if (document.fonts?.ready) {
+        try { await document.fonts.ready; } catch {}
+      }
       const canvas = await html2canvas(nodeRef.current, {
         scale: 2,
         backgroundColor: "#ffffff",
@@ -98,7 +103,7 @@ export default function ResultsPDFButton({ profile }) {
       </button>
 
       {/* Hidden printable node for PDF capture */}
-      <div ref={nodeRef} dir={isRTL ? "rtl" : "ltr"} style={{ position: "fixed", left: "-9999px", top: 0, width: "800px", background: "#fff" }} className="p-10">
+      <div ref={nodeRef} dir={isRTL ? "rtl" : "ltr"} style={{ position: "fixed", left: "-9999px", top: 0, width: "800px", background: "#fff", fontFamily: lang === "ar" ? "Cairo, sans-serif" : "Inter, sans-serif" }} className="p-10">
         {/* Header */}
         <div style={{ borderBottom: "2px solid #001A4D", paddingBottom: 14, marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>

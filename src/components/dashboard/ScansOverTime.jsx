@@ -1,21 +1,25 @@
 import React from "react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { useLanguage } from "@/lib/LanguageContext";
+import { getLocalDateStr } from "@/lib/streakUtils";
 
 export default function ScansOverTime({ profiles }) {
   const { t } = useLanguage();
 
+  // Use local-calendar date strings consistently (matches streakUtils) so the
+  // chart's "today" and each profile's bucket stay on the same day regardless
+  // of timezone — no UTC/local mixing that shifts days near midnight.
   const days = [];
   const today = new Date();
   for (let i = 13; i >= 0; i--) {
     const d = new Date(today);
     d.setDate(d.getDate() - i);
-    days.push(d.toISOString().split("T")[0]);
+    days.push(getLocalDateStr(d));
   }
 
   const counts = {};
   profiles.forEach((p) => {
-    const d = new Date(p.created_date).toISOString().split("T")[0];
+    const d = getLocalDateStr(new Date(p.created_date));
     counts[d] = (counts[d] || 0) + 1;
   });
 

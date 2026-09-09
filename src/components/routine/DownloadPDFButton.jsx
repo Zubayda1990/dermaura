@@ -29,6 +29,11 @@ export default function DownloadPDFButton({ profile }) {
         import("html2canvas"),
       ]);
 
+      // Ensure web fonts are loaded before capture to avoid Arabic tofu boxes.
+      if (document.fonts?.ready) {
+        try { await document.fonts.ready; } catch {}
+      }
+
       const node = nodeRef.current;
       const canvas = await html2canvas(node, {
         scale: 2,
@@ -110,7 +115,7 @@ export default function DownloadPDFButton({ profile }) {
       </button>
 
       {/* Hidden printable node for PDF capture */}
-      <div ref={nodeRef} dir={isRTL ? "rtl" : "ltr"} style={{ position: "fixed", left: "-9999px", top: 0, width: "800px", background: "#fff" }} className="p-10">
+      <div ref={nodeRef} dir={isRTL ? "rtl" : "ltr"} style={{ position: "fixed", left: "-9999px", top: 0, width: "800px", background: "#fff", fontFamily: lang === "ar" ? "Cairo, sans-serif" : "Inter, sans-serif" }} className="p-10">
         <div style={{ borderBottom: "2px solid #001A4D", paddingBottom: 14, marginBottom: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
             <span style={{ width: 28, height: 28, borderRadius: 8, background: "#001A4D", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>Z</span>

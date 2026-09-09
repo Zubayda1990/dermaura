@@ -19,6 +19,10 @@ import ClinicalAssessment from '@/pages/ClinicalAssessment';
 import ConditionSelect from '@/pages/ConditionSelect';
 import AIResults from '@/pages/AIResults';
 import ClinicalIntake from '@/pages/ClinicalIntake';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -45,6 +49,10 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<Welcome />} />
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/scan" element={<SkinScan />} />

@@ -9,6 +9,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ShopProduct from "@/components/shop/ShopProduct";
 import DiscountModal from "@/components/shop/DiscountModal";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { useToast } from "@/components/ui/use-toast";
 
 const TYPE_MAP = {
   "niacinamide": { productType: "Serum", price: 28 },
@@ -78,6 +79,7 @@ export default function Shop() {
   const [checkingOut, setCheckingOut] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [discountIngredient, setDiscountIngredient] = useState("");
+  const { toast } = useToast();
 
   useEffect(() => {
     const load = async () => {
@@ -117,12 +119,12 @@ export default function Shop() {
   const removeFromCart = (id) => setCart((prev) => prev.filter((p) => p.id !== id));
 
   const checkout = () => {
-    setCheckingOut(true);
-    setTimeout(() => {
-      setCheckingOut(false);
-      setCartOpen(false);
-      navigate("/routine");
-    }, 2000);
+    // No online payment integration is connected yet — do not fake a successful
+    // purchase. Surface a clear notice and point the user to WhatsApp ordering.
+    toast({
+      title: t("shop.checkoutSoonTitle"),
+      description: t("shop.checkoutSoonDesc"),
+    });
   };
 
   return (

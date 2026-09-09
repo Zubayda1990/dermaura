@@ -35,7 +35,7 @@ export default function Welcome() {
             <Sparkles className="w-4 h-4 text-white" />
           </div>
           <span className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#001A4D]/70">
-            DermAura
+            {t("brand")}
           </span>
         </div>
         <LanguageSwitcher />

@@ -19,6 +19,9 @@ export default function DailyStreak() {
   const { toast } = useToast();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [notifPerm, setNotifPerm] = useState(
+    typeof Notification !== "undefined" ? Notification.permission : "unsupported"
+  );
 
   useEffect(() => {
     const load = async () => {
@@ -75,10 +78,11 @@ export default function DailyStreak() {
 
   useRoutineReminder(profile, persistStreak, handleReminder);
 
-  const requestPerm = () => {
+  const requestPerm = async () => {
     try {
       if ("Notification" in window && Notification.permission === "default") {
-        Notification.requestPermission();
+        const res = await Notification.requestPermission();
+        setNotifPerm(res);
       }
     } catch {}
   };
@@ -139,7 +143,6 @@ export default function DailyStreak() {
     };
     setProfile({ ...profile, daily_streak: newDs });
     await persistStreak(newDs);
-    requestPerm();
   };
 
   const renderToggle = (which, Icon, label, done) => (
@@ -225,6 +228,15 @@ export default function DailyStreak() {
         {renderToggle("morning", Sun, t("streak.morning"), todayEntry.morning)}
         {renderToggle("night", Moon, t("streak.night"), todayEntry.night)}
       </div>
+
+      {notifPerm === "default" && (
+        <button
+          onClick={requestPerm}
+          className="mt-3 w-full text-[11px] text-muted-foreground bg-accent/60 rounded-lg py-2 px-3 hover:bg-accent transition-colors"
+        >
+          {t("streak.enableReminders")}
+        </button>
+      )}
 
       {longest > 0 && (
         <p className="text-[11px] text-muted-foreground text-center mt-3">

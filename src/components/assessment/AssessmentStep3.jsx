@@ -1,20 +1,22 @@
 import React from "react";
 import { Check, Circle, Palette, Clock, Grid } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 const OPTIONS = [
-  { value: "Acne", icon: Circle },
-  { value: "Pigmentation", icon: Palette },
-  { value: "Aging", icon: Clock },
-  { value: "Pores", icon: Grid },
+  { value: "Acne", icon: Circle, labelKey: "assess.concernAcne" },
+  { value: "Pigmentation", icon: Palette, labelKey: "assess.concernPigmentation" },
+  { value: "Aging", icon: Clock, labelKey: "assess.concernAging" },
+  { value: "Pores", icon: Grid, labelKey: "assess.concernPores" },
 ];
 
 export default function AssessmentStep3({ selected, onToggle }) {
+  const { t } = useLanguage();
   return (
     <div>
-      <h2 className="font-heading text-xl font-semibold mb-1">Main Skin Concerns</h2>
-      <p className="text-sm text-[#001A4D]/60 mb-6">Select all that apply.</p>
+      <h2 className="font-heading text-xl font-semibold mb-1">{t("assess.step3Title")}</h2>
+      <p className="text-sm text-[#001A4D]/60 mb-6">{t("assess.step3Sub")}</p>
       <div className="flex flex-wrap gap-3">
-        {OPTIONS.map(({ value, icon: Icon }) => {
+        {OPTIONS.map(({ value, icon: Icon, labelKey }) => {
           const active = selected.includes(value);
           return (
             <button
@@ -27,7 +29,7 @@ export default function AssessmentStep3({ selected, onToggle }) {
               }`}
             >
               <Icon className="w-4 h-4" />
-              {value}
+              {t(labelKey)}
               {active && <Check className="w-4 h-4" />}
             </button>
           );

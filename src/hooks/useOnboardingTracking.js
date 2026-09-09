@@ -58,13 +58,16 @@ export function useOnboardingTracking(stepIdx, stepId, totalSteps) {
         eventName: "onboarding_step_viewed",
         properties: { step: stepId, step_index: stepIdx, total_steps: totalSteps },
       });
-    } catch {}
+    } catch (e) {
+      // Don't let analytics break onboarding, but surface the failure to devs.
+      console.warn("[onboarding-tracking] analytics track failed", e);
+    }
     const rid = recordIdRef.current;
     if (rid) {
       base44.entities.OnboardingDropoff.update(rid, {
         last_step: stepId,
         last_step_index: stepIdx,
-      }).catch(() => {});
+      }).catch((e) => console.warn("[onboarding-tracking] dropoff update failed", e));
     }
   }, [stepIdx, stepId, totalSteps]);
 
@@ -75,7 +78,9 @@ export function useOnboardingTracking(stepIdx, stepId, totalSteps) {
         eventName: "onboarding_completed",
         properties: { total_steps: totalSteps },
       });
-    } catch {}
+    } catch (e) {
+      console.warn("[onboarding-tracking] analytics track failed", e);
+    }
     try {
       if (rid) {
         await base44.entities.OnboardingDropoff.update(rid, {
@@ -84,7 +89,9 @@ export function useOnboardingTracking(stepIdx, stepId, totalSteps) {
           last_step_index: stepIdx,
         });
       }
-    } catch {}
+    } catch (e) {
+      console.warn("[onboarding-tracking] dropoff complete failed", e);
+    }
     sessionStorage.removeItem("onboarding_session_id");
     sessionStorage.removeItem("onboarding_dropoff_id");
   };

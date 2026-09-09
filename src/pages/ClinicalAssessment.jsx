@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight, ArrowLeft, Loader2, Sparkles } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 import AssessmentProgress from "@/components/assessment/AssessmentProgress";
 import AssessmentStep1 from "@/components/assessment/AssessmentStep1";
 import AssessmentStep2 from "@/components/assessment/AssessmentStep2";
@@ -18,6 +19,9 @@ export default function ClinicalAssessment() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const { t, isRTL } = useLanguage();
+  const BackIcon = isRTL ? ChevronRight : ChevronLeft;
+  const NextIcon = isRTL ? ArrowLeft : ArrowRight;
 
   const update = (patch) => setData((d) => ({ ...d, ...patch }));
 
@@ -59,7 +63,7 @@ export default function ClinicalAssessment() {
       });
       setDone(true);
     } catch (e) {
-      setError("Something went wrong submitting your assessment. Please try again.");
+      setError(t("assess.submitError"));
     } finally {
       setSubmitting(false);
     }
@@ -73,10 +77,10 @@ export default function ClinicalAssessment() {
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-4 h-4 text-[#001A4D]" />
           <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">
-            Clinical Skin Assessment
+            {t("assess.brandTag")}
           </span>
         </div>
-        <h1 className="font-heading text-2xl font-semibold leading-tight">Your AI Skin Clinic</h1>
+        <h1 className="font-heading text-2xl font-semibold leading-tight">{t("assess.heroTitle")}</h1>
       </header>
 
       <div className="px-6">
@@ -112,7 +116,7 @@ export default function ClinicalAssessment() {
               disabled={submitting}
               className="shrink-0 h-12 px-5 rounded-full border border-[#001A4D]/20 text-[#001A4D] font-medium flex items-center gap-1 disabled:opacity-40 transition-opacity"
             >
-              <ChevronLeft className="w-4 h-4" /> Back
+              <BackIcon className="w-4 h-4" /> {t("assess.back")}
             </button>
           )}
           {step < 3 ? (
@@ -121,7 +125,7 @@ export default function ClinicalAssessment() {
               disabled={!canContinue()}
               className="flex-1 h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity"
             >
-              Continue <ArrowRight className="w-4 h-4" />
+              {t("assess.continue")} <NextIcon className="w-4 h-4" />
             </button>
           ) : (
             <button
@@ -131,11 +135,11 @@ export default function ClinicalAssessment() {
             >
               {submitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" /> Generating...
+                  <Loader2 className="w-4 h-4 animate-spin" /> {t("assess.generating")}
                 </>
               ) : (
                 <>
-                  Generate AI Routine <Sparkles className="w-4 h-4" />
+                  {t("assess.generateRoutine")} <Sparkles className="w-4 h-4" />
                 </>
               )}
             </button>

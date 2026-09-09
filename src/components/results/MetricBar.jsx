@@ -3,9 +3,9 @@ import { motion } from "framer-motion";
 
 export default function MetricBar({ label, value, delay = 0 }) {
   const getColor = (v) => {
-    if (v >= 80) return "bg-green-400";
+    if (v >= 80) return "bg-[hsl(var(--chart-2))]";
     if (v >= 60) return "bg-primary";
-    return "bg-red-400";
+    return "bg-[hsl(var(--destructive))]";
   };
 
   return (

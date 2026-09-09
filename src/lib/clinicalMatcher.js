@@ -133,6 +133,11 @@ export function matchClinicalEntries(concerns, climate, entries) {
         expected_timeframe: entry.expected_timeframe,
         lifestyle_recommendation: entry.lifestyle_recommendation,
         contraindications: entry.contraindications,
+        severity_level: entry.severity_level,
+        mechanism_of_action: entry.mechanism_of_action,
+        classical_formula: entry.classical_formula,
+        conflicting_ingredients: entry.conflicting_ingredients,
+        pregnancy_safe: entry.pregnancy_safe,
       });
     });
   });
