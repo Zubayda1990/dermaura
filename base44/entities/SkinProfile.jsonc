@@ -85,6 +85,11 @@
     "is_premium": {
       "type": "boolean",
       "default": false
+    },
+    "daily_streak": {
+      "type": "object",
+      "description": "Daily routine streak tracking data (current/longest streak, per-day completion history, last reminder date).",
+      "additionalProperties": true
     }
   },
   "required": [

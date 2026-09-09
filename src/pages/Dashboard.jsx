@@ -10,6 +10,7 @@ import CompletionFunnel from "@/components/dashboard/CompletionFunnel";
 import ScansOverTime from "@/components/dashboard/ScansOverTime";
 import ConcernDonut from "@/components/dashboard/ConcernDonut";
 import ProgressTimeline from "@/components/dashboard/ProgressTimeline";
+import DailyStreak from "@/components/dashboard/DailyStreak";
 
 const CHART_COLORS = [
   "hsl(220 100% 20%)",
@@ -93,6 +94,9 @@ export default function Dashboard() {
           <h1 className="text-2xl font-heading font-semibold">{t("dashboard.title")}</h1>
           <p className="text-muted-foreground text-sm mt-1">{t("dashboard.subtitle")}</p>
         </div>
+
+        {/* Daily Streak Tracker */}
+        <DailyStreak />
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-3">
