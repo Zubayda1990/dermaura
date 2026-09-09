@@ -5,11 +5,10 @@ import { Sparkles, Loader2, ArrowLeft, ArrowRight, AlertCircle } from "lucide-re
 import ResultRoutine from "@/components/ai-results/ResultRoutine";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
+import { base44 } from "@/api/base44Client";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
-
-const SHEETDB_URL = "https://sheetdb.io/api/v1/10mnhhunhafu6";
-const CONCERN_COL = "مشاكل البشرة";
+import { matchBySelection } from "@/lib/clinicalMatcher";
 
 export default function AIResults() {
   const navigate = useNavigate();
@@ -33,22 +32,8 @@ export default function AIResults() {
     setSelections(sel);
     (async () => {
       try {
-        const res = await fetch(SHEETDB_URL);
-        const rows = await res.json();
-        const concernClimate = rows.filter(
-          (r) => r[CONCERN_COL] === sel.concern && r["Climate Type"] === sel.climate
-        );
-        concernClimate.sort((a, b) => {
-          const aSym = sel.symptoms.includes(a["Symptoms"]) ? 0 : 1;
-          const bSym = sel.symptoms.includes(b["Symptoms"]) ? 0 : 1;
-          return aSym - bSym;
-        });
-        let final = concernClimate;
-        if (final.length === 0)
-          final = rows.filter((r) => r[CONCERN_COL] === sel.concern).slice(0, 3);
-        if (final.length === 0)
-          final = rows.filter((r) => r["Climate Type"] === sel.climate).slice(0, 3);
-        setMatches(final);
+        const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
+        setMatches(matchBySelection(sel, entries));
       } finally {
         setLoading(false);
       }

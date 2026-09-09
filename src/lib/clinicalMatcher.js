@@ -15,6 +15,34 @@ const CONCERN_KEYWORDS = {
   dullness: ["dull", "uneven texture", "keratinized", "roughness"],
 };
 
+/**
+ * Robust text normalization for comparing concerns/climates across sources.
+ * Handles: trimming, case, repeated whitespace, Arabic diacritics/tatweel,
+ * and common Arabic letter-form variants (أإآ→ا, ة→ه, ى→ي).
+ */
+export function normalizeText(s) {
+  if (!s) return "";
+  return String(s)
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, "") // tashkeel + tatweel
+    .replace(/[\u0622\u0623\u0625]/g, "\u0627") // آ أ إ → ا
+    .replace(/\u0629/g, "\u0647") // ة → ه
+    .replace(/\u0649/g, "\u064A") // ى → ي
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Canonical key for a concern — decouples matching from display labels. */
+export function concernKey(s) {
+  return normalizeText(s);
+}
+
+/** Canonical key for a climate. */
+export function climateKey(s) {
+  return normalizeText(s);
+}
+
 // Derives climate tags from Open-Meteo current weather data
 function deriveClimateTags(climate) {
   if (!climate) return ["moderate"];
@@ -109,4 +137,81 @@ export function matchClinicalEntries(concerns, climate, entries) {
   });
 
   return matches;
+}
+
+// Reverse-lookup: find the CONCERN_KEYWORDS list whose keywords appear in a
+// concern display string (fallback when exact normalized match fails).
+function findConcernKeywords(concernText) {
+  const t = normalizeText(concernText);
+  if (!t) return null;
+  for (const kws of Object.values(CONCERN_KEYWORDS)) {
+    if (kws.some((kw) => t.includes(kw.toLowerCase()))) return kws;
+  }
+  return null;
+}
+
+/**
+ * Unified selection-based matcher. Matches a user's {concern, climate, symptoms}
+ * selection (from ConditionSelect) against ClinicalEntry records using normalized
+ * canonical keys, with keyword fallbacks. Single matching logic for the AI
+ * Results screen — the selected concern resolves to a routine whenever one
+ * exists, regardless of minor display-label differences between sources.
+ *
+ * @param {object} selection - { concern, concernKey?, climate, climateKey?, symptoms? }
+ * @param {array} entries - ClinicalEntry records
+ * @returns {array} matched ClinicalEntry records (deduplicated, best-symptom first)
+ */
+export function matchBySelection(selection, entries) {
+  if (!entries || entries.length === 0) return [];
+  const sel = selection || {};
+  const cKey = sel.concernKey || concernKey(sel.concern);
+  if (!cKey) return [];
+
+  // 1. Exact normalized concern match.
+  let concernMatches = entries.filter(
+    (e) => concernKey(e.skin_concern) === cKey
+  );
+
+  // 2. Keyword fallback if no exact concern match.
+  if (concernMatches.length === 0) {
+    const kws = findConcernKeywords(sel.concern);
+    if (kws) {
+      concernMatches = entries.filter((e) =>
+        matchesKeywords(e.skin_concern, kws)
+      );
+    }
+  }
+  if (concernMatches.length === 0) return [];
+
+  // 3. Narrow by climate (normalized exact); fall back to concern-only matches.
+  const clKey = sel.climateKey || climateKey(sel.climate);
+  let climateMatches = [];
+  if (clKey) {
+    climateMatches = concernMatches.filter(
+      (e) => climateKey(e.climate_type) === clKey
+    );
+  }
+  const finalMatches =
+    climateMatches.length > 0 ? climateMatches : concernMatches;
+
+  // 4. Rank by symptom overlap so the most relevant routine surfaces first.
+  const selSymptoms = (sel.symptoms || []).map(normalizeText).filter(Boolean);
+  const scored = finalMatches.map((e) => {
+    const eSym = normalizeText(e.symptoms);
+    const score = selSymptoms.reduce(
+      (n, s) => n + (eSym.includes(s) ? 1 : 0),
+      0
+    );
+    return { entry: e, score };
+  });
+  scored.sort((a, b) => b.score - a.score);
+
+  const seen = new Set();
+  const out = [];
+  for (const { entry } of scored) {
+    if (seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    out.push(entry);
+  }
+  return out;
 }

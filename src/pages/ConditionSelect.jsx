@@ -6,6 +6,7 @@ import ConditionCard from "@/components/assessment/ConditionCard";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ensureProfile } from "@/lib/profileSession";
+import { concernKey, climateKey } from "@/lib/clinicalMatcher";
 
 export default function ConditionSelect() {
   const { t, isRTL } = useLanguage();
@@ -56,7 +57,13 @@ export default function ConditionSelect() {
   const generate = async () => {
     sessionStorage.setItem(
       "assessmentSelections",
-      JSON.stringify({ concern, climate, symptoms })
+      JSON.stringify({
+        concern,
+        concernKey: concernKey(concern),
+        climate,
+        climateKey: climateKey(climate),
+        symptoms,
+      })
     );
     try {
       await ensureProfile({ concerns: concern ? [concern] : [] });

@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ResultRoutine({ row, index }) {
   const { t } = useLanguage();
-  const hasSymptoms = row["Symptoms"] && String(row["Symptoms"]).trim();
+  const hasSymptoms = row.symptoms && String(row.symptoms).trim();
   return (
     <motion.section
       initial={{ opacity: 0, y: 16 }}
@@ -17,13 +17,13 @@ export default function ResultRoutine({ row, index }) {
       {hasSymptoms && (
         <div className="text-xs text-[#001A4D]/50 px-1 leading-relaxed">
           <span className="font-semibold text-[#001A4D]/70">{t("clinic.matchedSymptoms")}:</span>{" "}
-          {row["Symptoms"]}
+          {row.symptoms}
         </div>
       )}
-      <ResultCard icon={FlaskConical} label={t("clinic.activeTreatment")} value={row["Cosmetic Active Ingredient"]} />
-      <ResultCard icon={Leaf} label={t("clinic.botanicalSupport")} value={row["Korean Herbal Extract"]} />
-      <ResultCard icon={Clock} label={t("clinic.expectedTimeframe")} value={row["Expected Timeframe"]} />
-      <ResultCard icon={Stethoscope} label={t("clinic.doctorAdvice")} value={row["Lifestyle Recommendation"]} />
+      <ResultCard icon={FlaskConical} label={t("clinic.activeTreatment")} value={row.cosmetic_active_ingredient} />
+      <ResultCard icon={Leaf} label={t("clinic.botanicalSupport")} value={row.korean_herbal_extract} />
+      <ResultCard icon={Clock} label={t("clinic.expectedTimeframe")} value={row.expected_timeframe} />
+      <ResultCard icon={Stethoscope} label={t("clinic.doctorAdvice")} value={row.lifestyle_recommendation} />
     </motion.section>
   );
 }
