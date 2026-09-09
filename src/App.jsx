@@ -8,6 +8,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { LanguageProvider } from '@/lib/LanguageContext';
 import Onboarding from '@/pages/Onboarding';
+import Welcome from '@/pages/Welcome';
 import SkinScan from '@/pages/SkinScan';
 import Results from '@/pages/Results';
 import Routine from '@/pages/Routine';
@@ -43,7 +44,8 @@ const AuthenticatedApp = () => {
 
   return (
     <Routes>
-      <Route path="/" element={<Onboarding />} />
+      <Route path="/" element={<Welcome />} />
+      <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/scan" element={<SkinScan />} />
       <Route path="/results" element={<Results />} />
       <Route path="/premium" element={<PremiumUpsell />} />
