@@ -5,9 +5,9 @@ import ResultCard from "@/components/ai-results/ResultCard";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ResultRoutine({ row, index }) {
-  const { t, isRTL } = useLanguage();
-  const notSpecified = isRTL ? "غير محدد" : "Not specified";
+  const { t } = useLanguage();
   const hasSymptoms = row.symptoms && String(row.symptoms).trim();
+  const hasTimeframe = row.expected_timeframe && String(row.expected_timeframe).trim();
   return (
     <motion.section
       initial={{ opacity: 0, y: 16 }}
@@ -23,7 +23,9 @@ export default function ResultRoutine({ row, index }) {
       )}
       <ResultCard icon={FlaskConical} label={t("clinic.activeTreatment")} value={row.cosmetic_active_ingredient} />
       <ResultCard icon={Leaf} label={t("clinic.botanicalSupport")} value={row.korean_herbal_extract} />
-      <ResultCard icon={Clock} label={t("clinic.expectedTimeframe")} value={row.expected_timeframe} emptyLabel={notSpecified} />
+      {hasTimeframe && (
+        <ResultCard icon={Clock} label={t("clinic.expectedTimeframe")} value={row.expected_timeframe} />
+      )}
       <ResultCard icon={Stethoscope} label={t("clinic.doctorAdvice")} value={row.lifestyle_recommendation} />
     </motion.section>
   );
