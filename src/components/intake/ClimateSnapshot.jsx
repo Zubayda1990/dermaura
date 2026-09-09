@@ -4,8 +4,7 @@ import { Sun, Droplets, Thermometer, CloudSun, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
-  const { lang } = useLanguage();
-  const tr = (en, ar) => (lang === "ar" ? ar : en);
+  const { t } = useLanguage();
   const [raw, setRaw] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -35,13 +34,13 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
   }, [latitude, longitude]);
 
   const label = useMemo(() => {
-    if (!raw || typeof raw.temp !== "number") return tr("Temperate", "معتدل");
-    if (raw.temp >= 30) return tr("Hot", "حار");
-    if (raw.temp <= 10) return tr("Cold", "بارد");
-    if (raw.humidity >= 70) return tr("Humid", "رطب");
-    if (raw.humidity <= 35) return tr("Dry", "جاف");
-    return tr("Temperate", "معتدل");
-  }, [raw, lang]);
+    if (!raw || typeof raw.temp !== "number") return t("clinic.climateTemperate");
+    if (raw.temp >= 30) return t("clinic.climateHot");
+    if (raw.temp <= 10) return t("clinic.climateCold");
+    if (raw.humidity >= 70) return t("clinic.climateHumid");
+    if (raw.humidity <= 35) return t("clinic.climateDry");
+    return t("clinic.climateTemperate");
+  }, [raw, t]);
 
   useEffect(() => {
     if (raw) onClimate?.({ data: raw, label });
@@ -51,15 +50,15 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground pt-1">
         <Loader2 className="w-4 h-4 animate-spin" />
-        {tr("Detecting climate...", "جارٍ اكتشاف المناخ...")}
+        {t("clinic.climateDetecting")}
       </div>
     );
 
   if (!raw) return null;
 
   const stats = [
-    { icon: Thermometer, label: tr("Temp", "الحرارة"), value: raw.temp != null ? `${Math.round(raw.temp)}°C` : "—" },
-    { icon: Droplets, label: tr("Humidity", "الرطوبة"), value: raw.humidity != null ? `${Math.round(raw.humidity)}%` : "—" },
+    { icon: Thermometer, label: t("clinic.climateTemp"), value: raw.temp != null ? `${Math.round(raw.temp)}°C` : "—" },
+    { icon: Droplets, label: t("clinic.climateHumidity"), value: raw.humidity != null ? `${Math.round(raw.humidity)}%` : "—" },
     { icon: Sun, label: "UV", value: raw.uv != null ? `${raw.uv.toFixed(1)}` : "—" },
   ];
 
@@ -72,7 +71,7 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
       <div className="flex items-center gap-2 mb-3">
         <CloudSun className="w-4 h-4 text-primary" />
         <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-primary/70">
-          {tr("Detected Climate", "المناخ المكتشف")}
+          {t("clinic.detectedClimateLabel")}
         </span>
         <span className="ms-auto text-xs font-medium text-foreground bg-primary/5 px-2.5 py-1 rounded-full">
           {label}

@@ -5,12 +5,14 @@ import { Sparkles, ScanLine, ShieldCheck, BrainCircuit, FlaskConical } from "luc
 import TrustBadge from "@/components/TrustBadge";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Image } from "@/components/ui/image";
+import { useLanguage } from "@/lib/LanguageContext";
 
 const HERO_IMG =
   "https://media.base44.com/images/public/6a4d6b6799f917a5e0c8e6ac/bef393bde_generated_image.png";
 
 export default function Welcome() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   return (
     <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D] relative overflow-hidden flex flex-col">
@@ -56,7 +58,7 @@ export default function Welcome() {
           transition={{ delay: 0.15, duration: 0.5 }}
           className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#001A4D]/60 mb-3"
         >
-          Advanced AI Skincare Clinic
+          {t("clinic.brandTag")}
         </motion.span>
 
         <motion.h1
@@ -65,7 +67,7 @@ export default function Welcome() {
           transition={{ delay: 0.25, duration: 0.6, ease: "easeOut" }}
           className="font-heading text-3xl sm:text-4xl font-semibold leading-tight max-w-xs"
         >
-          Your Personalized Clinical Routine
+          {t("clinic.heroTitle")}
         </motion.h1>
 
         <motion.p
@@ -74,8 +76,7 @@ export default function Welcome() {
           transition={{ delay: 0.35, duration: 0.6 }}
           className="text-sm text-[#001A4D]/60 mt-3 max-w-xs leading-relaxed"
         >
-          Discover your personalized clinical routine powered by AI — tailored to your skin type,
-          local climate &amp; Korean herbal wisdom.
+          {t("clinic.heroDesc")}
         </motion.p>
 
         {/* CTA */}
@@ -93,7 +94,7 @@ export default function Welcome() {
             className="px-8 py-4 rounded-full bg-[#001A4D] text-white font-semibold flex items-center gap-2 premium-shadow"
           >
             <ScanLine className="w-5 h-5" />
-            Start Clinical Scan
+            {t("clinic.ctaScan")}
           </motion.button>
         </motion.div>
 
@@ -104,9 +105,9 @@ export default function Welcome() {
           transition={{ delay: 0.6, duration: 0.6 }}
           className="mt-14 flex items-center gap-7"
         >
-          <TrustBadge icon={FlaskConical} label="Evidence-Based" />
-          <TrustBadge icon={BrainCircuit} label="AI-Powered" />
-          <TrustBadge icon={ShieldCheck} label="Secure Data" />
+          <TrustBadge icon={FlaskConical} label={t("clinic.trustEvidence")} />
+          <TrustBadge icon={BrainCircuit} label={t("clinic.trustAI")} />
+          <TrustBadge icon={ShieldCheck} label={t("clinic.trustSecure")} />
         </motion.div>
       </div>
     </div>

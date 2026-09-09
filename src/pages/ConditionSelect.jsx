@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { Sparkles, Loader2, Search, ArrowLeft, CloudSun } from "lucide-react";
+import { Sparkles, Loader2, Search, ArrowLeft, ArrowRight, CloudSun } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import ConditionCard from "@/components/assessment/ConditionCard";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ConditionSelect() {
+  const { t, isRTL } = useLanguage();
   const [options, setOptions] = useState({ concerns: [], climates: [], symptoms: [] });
   const [loading, setLoading] = useState(true);
   const [concern, setConcern] = useState(null);
@@ -15,6 +17,7 @@ export default function ConditionSelect() {
   const [qClimate, setQClimate] = useState("");
   const [intake, setIntake] = useState(null);
   const navigate = useNavigate();
+  const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   useEffect(() => {
     (async () => {
@@ -72,20 +75,20 @@ export default function ConditionSelect() {
             onClick={() => navigate("/intake")}
             className="flex items-center gap-1.5 text-[#001A4D]/60 text-sm hover:text-[#001A4D] transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" /> Back
+            <BackIcon className="w-4 h-4" /> {t("clinic.back")}
           </button>
           <LanguageSwitcher />
         </div>
         <div className="flex items-center gap-2 mb-1">
           <Sparkles className="w-4 h-4 text-[#001A4D]" />
           <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">
-            Clinical Skin Assessment
+            {t("clinic.assessmentTag")}
           </span>
         </div>
-        <h1 className="font-heading text-2xl font-semibold leading-tight">Select Your Condition</h1>
-        <p className="text-sm text-[#001A4D]/60 mt-1">
-          Choose your primary concern, climate, and symptoms to generate your AI routine.
-        </p>
+        <h1 className="font-heading text-2xl font-semibold leading-tight">
+          {t("clinic.selectCondition")}
+        </h1>
+        <p className="text-sm text-[#001A4D]/60 mt-1">{t("clinic.selectConditionDesc")}</p>
       </header>
 
       {loading ? (
@@ -98,14 +101,14 @@ export default function ConditionSelect() {
             <div className="flex items-center gap-2 rounded-xl border border-[#001A4D]/10 bg-white px-4 py-3 pearl-glow">
               <CloudSun className="w-4 h-4 text-[#001A4D]/60 flex-shrink-0" />
               <span className="text-xs text-[#001A4D]/70">
-                Detected climate:{" "}
+                {t("clinic.detectedClimate")}:{" "}
                 <span className="font-semibold text-[#001A4D]">{intake.climate_label}</span>
                 {intake.location ? ` · ${intake.location}` : ""}
               </span>
             </div>
           )}
-          <Section title="Primary Concern" subtitle="مشاكل البشرة">
-            <SearchInput value={qConcern} onChange={setQConcern} placeholder="Search concerns..." />
+          <Section title={t("clinic.sectionConcern")} subtitle={t("clinic.sectionConcernSub")}>
+            <SearchInput value={qConcern} onChange={setQConcern} placeholder={t("clinic.searchConcerns")} />
             <div className="grid grid-cols-1 gap-2">
               {filteredConcerns.map((c) => (
                 <ConditionCard key={c} label={c} selected={concern === c} onClick={() => setConcern(c)} />
@@ -113,8 +116,8 @@ export default function ConditionSelect() {
             </div>
           </Section>
 
-          <Section title="Climate Environment" subtitle="Climate Type">
-            <SearchInput value={qClimate} onChange={setQClimate} placeholder="Search climates..." />
+          <Section title={t("clinic.sectionClimate")} subtitle={t("clinic.sectionClimateSub")}>
+            <SearchInput value={qClimate} onChange={setQClimate} placeholder={t("clinic.searchClimates")} />
             <div className="grid grid-cols-2 gap-2">
               {filteredClimates.map((c) => (
                 <ConditionCard key={c} label={c} selected={climate === c} onClick={() => setClimate(c)} />
@@ -122,7 +125,7 @@ export default function ConditionSelect() {
             </div>
           </Section>
 
-          <Section title="Symptoms" subtitle="Select all that apply">
+          <Section title={t("clinic.sectionSymptoms")} subtitle={t("clinic.symptomsHint")}>
             <div className="grid grid-cols-1 gap-2">
               {options.symptoms.map((s) => (
                 <ConditionCard key={s} label={s} selected={symptoms.includes(s)} onClick={() => toggleSymptom(s)} />
@@ -136,9 +139,9 @@ export default function ConditionSelect() {
         <button
           onClick={generate}
           disabled={!canGenerate}
-          className="w-full h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity"
+          className="w-full h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity premium-shadow"
         >
-          Generate AI Routine <Sparkles className="w-4 h-4" />
+          {t("clinic.generate")} <Sparkles className="w-4 h-4" />
         </button>
       </footer>
     </div>
@@ -158,12 +161,12 @@ function Section({ title, subtitle, children }) {
 function SearchInput({ value, onChange, placeholder }) {
   return (
     <div className="relative mb-3">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#001A4D]/40" />
+      <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#001A4D]/40" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-white border border-[#001A4D]/15 rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#001A4D] placeholder:text-[#001A4D]/30 focus:outline-none focus:border-[#001A4D] focus:ring-2 focus:ring-[#001A4D]/10 transition"
+        className="w-full bg-white border border-[#001A4D]/15 rounded-xl ps-10 pe-4 py-2.5 text-sm text-[#001A4D] placeholder:text-[#001A4D]/30 focus:outline-none focus:border-[#001A4D] focus:ring-2 focus:ring-[#001A4D]/10 transition"
       />
     </div>
   );

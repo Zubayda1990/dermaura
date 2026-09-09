@@ -31,8 +31,7 @@ const STEPS = [{ id: "skinType" }, { id: "location" }];
 
 export default function ClinicalIntake() {
   const navigate = useNavigate();
-  const { t, isRTL, lang } = useLanguage();
-  const tr = (en, ar) => (lang === "ar" ? ar : en);
+  const { t, isRTL } = useLanguage();
   const [stepIdx, setStepIdx] = useState(0);
   const [data, setData] = useState({
     skin_type: "",
@@ -116,7 +115,7 @@ export default function ClinicalIntake() {
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
           <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-primary/70">
-            {tr("Clinical Intake", "التقييم السريري")}
+            {t("clinic.intakeTitle")}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -142,7 +141,7 @@ export default function ClinicalIntake() {
           disabled={!canProceed}
           className="w-full py-4 rounded-2xl bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 disabled:opacity-40 transition-all flex items-center justify-center gap-2 premium-shadow"
         >
-          {stepIdx === STEPS.length - 1 ? tr("Continue to Assessment", "متابعة التقييم") : tr("Continue", "متابعة")}
+          {stepIdx === STEPS.length - 1 ? t("clinic.continueAssess") : t("nav.continue")}
           <NextIcon className="w-4 h-4" />
         </button>
       </div>

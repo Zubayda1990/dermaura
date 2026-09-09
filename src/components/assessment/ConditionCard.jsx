@@ -7,7 +7,7 @@ export default function ConditionCard({ label, selected, onClick }) {
     <motion.button
       onClick={onClick}
       whileTap={{ scale: 0.98 }}
-      className={`w-full text-left px-4 py-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
+      className={`w-full text-start px-4 py-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
         selected
           ? "border-[#001A4D] bg-[#001A4D] text-white shadow-md"
           : "border-[#001A4D]/15 bg-white text-[#001A4D] hover:border-[#001A4D]/40"
