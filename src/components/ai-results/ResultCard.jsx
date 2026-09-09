@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function ResultCard({ icon: Icon, label, value }) {
+export default function ResultCard({ icon: Icon, label, value, emptyLabel }) {
   return (
     <div className="bg-white rounded-2xl border border-[#001A4D]/10 p-5 pearl-glow">
       <div className="flex items-center gap-2 mb-2.5">
@@ -12,7 +12,7 @@ export default function ResultCard({ icon: Icon, label, value }) {
         </span>
       </div>
       <p className="text-sm font-medium leading-relaxed text-[#001A4D]">
-        {value && String(value).trim() ? value : "—"}
+        {value && String(value).trim() ? value : (emptyLabel || "—")}
       </p>
     </div>
   );
