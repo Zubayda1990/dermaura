@@ -28,9 +28,19 @@ export default function Dashboard() {
   const [profiles, setProfiles] = useState(null);
 
   useEffect(() => {
-    base44.entities.SkinProfile.list("-created_date", 500)
-      .then(setProfiles)
-      .catch(() => setProfiles([]));
+    (async () => {
+      try {
+        const me = await base44.auth.me();
+        const list = await base44.entities.SkinProfile.filter(
+          { created_by_id: me.id },
+          "-created_date",
+          500
+        );
+        setProfiles(list);
+      } catch {
+        setProfiles([]);
+      }
+    })();
   }, []);
 
   if (!profiles) {
