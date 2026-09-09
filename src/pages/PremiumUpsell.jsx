@@ -1,0 +1,258 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import {
+  Sparkles,
+  ArrowRight,
+  ArrowLeft,
+  Loader2,
+  Crown,
+  TrendingUp,
+  MessageCircle,
+  Shield,
+  Check,
+  Lock,
+  Star,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { base44 } from "@/api/base44Client";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import WhatsAppButton from "@/components/WhatsAppButton";
+
+export default function PremiumUpsell() {
+  const navigate = useNavigate();
+  const { t, isRTL } = useLanguage();
+  const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [subscribing, setSubscribing] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      const id = sessionStorage.getItem("profileId");
+      if (!id) {
+        navigate("/");
+        return;
+      }
+      const p = await base44.entities.SkinProfile.get(id);
+      setProfile(p);
+      setLoading(false);
+    };
+    load();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const NextIcon = isRTL ? ArrowLeft : ArrowRight;
+  const BackIcon = isRTL ? ArrowRight : ArrowLeft;
+
+  const handleSubscribe = async () => {
+    setSubscribing(true);
+    try {
+      await base44.entities.SkinProfile.update(profile.id, { is_premium: true });
+      navigate("/routine");
+    } catch (e) {
+      setSubscribing(false);
+    }
+  };
+
+  const exclusiveFeatures = [
+    {
+      icon: TrendingUp,
+      title: t("premium.feature.progress"),
+      desc: t("premium.feature.progressDesc"),
+      accent: "text-blue-600 bg-blue-50",
+    },
+    {
+      icon: MessageCircle,
+      title: t("premium.feature.whatsapp"),
+      desc: t("premium.feature.whatsappDesc"),
+      accent: "text-green-600 bg-green-50",
+    },
+  ];
+
+  const includedFeatures = [
+    t("results.feature1"),
+    t("results.feature2"),
+    t("results.feature3"),
+  ];
+
+  const trustSignals = [
+    { icon: Shield, label: t("premium.trust.secure") },
+    { icon: Lock, label: t("premium.trust.private") },
+    { icon: Star, label: t("premium.trust.grade") },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background pb-32">
+      {/* Header */}
+      <div className="px-6 pt-8 pb-4">
+        <div className="flex items-center justify-between mb-6">
+          <button
+            onClick={() => navigate("/results")}
+            className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <BackIcon className="w-4 h-4" />
+            <span className="text-sm">{t("premium.back")}</span>
+          </button>
+          <LanguageSwitcher />
+        </div>
+        <div className="flex items-center gap-2 mb-2">
+          <Sparkles className="w-5 h-5 text-primary" />
+          <span className="text-sm font-heading font-semibold tracking-wide">
+            {t("brand")}
+          </span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-heading font-semibold text-primary">
+          {t("premium.title")}
+        </h1>
+        <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+          {t("premium.subtitle")}
+        </p>
+      </div>
+
+      <div className="px-6 space-y-5">
+        {/* Premium Tier Hero Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-br from-primary to-slate-800 rounded-2xl p-6 text-primary-foreground relative overflow-hidden premium-shadow"
+        >
+          <div className="absolute top-0 end-0 w-40 h-40 bg-white/5 rounded-full -translate-y-12 translate-x-12" />
+          <div className="relative z-10">
+            <div className="flex items-center gap-2 mb-4">
+              <Crown className="w-4 h-4 text-amber-300" />
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">
+                {t("premium.tier")}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2 mb-1">
+              <span className="text-4xl font-heading font-bold">
+                {t("premium.price")}
+              </span>
+              <span className="text-sm text-primary-foreground/60">
+                {t("premium.priceNote")}
+              </span>
+            </div>
+            <p className="text-xs text-primary-foreground/50">
+              {t("premium.lifetime")}
+            </p>
+          </div>
+        </motion.div>
+
+        {/* Exclusive Features */}
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            {t("premium.exclusive")}
+          </h3>
+          <div className="space-y-3">
+            {exclusiveFeatures.map((f, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 + i * 0.1 }}
+                className="bg-card rounded-2xl p-5 border border-border pearl-glow flex items-start gap-4"
+              >
+                <div
+                  className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${f.accent}`}
+                >
+                  <f.icon className="w-5 h-5" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-heading font-semibold text-foreground">
+                    {f.title}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                    {f.desc}
+                  </p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Also Included */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          className="bg-card rounded-2xl p-5 border border-border pearl-glow"
+        >
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+            {t("premium.alsoIncluded")}
+          </h3>
+          <ul className="space-y-3">
+            {includedFeatures.map((item) => (
+              <li key={item} className="flex items-center gap-3">
+                <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                  <Check className="w-3 h-3 text-primary-foreground" />
+                </div>
+                <span className="text-sm text-foreground">{item}</span>
+              </li>
+            ))}
+          </ul>
+        </motion.div>
+
+        {/* Trust Signals */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="grid grid-cols-3 gap-3"
+        >
+          {trustSignals.map((tr, i) => (
+            <div
+              key={i}
+              className="bg-card rounded-xl p-3 border border-border text-center"
+            >
+              <tr.icon className="w-4 h-4 mx-auto text-primary mb-1.5" />
+              <p className="text-[10px] text-muted-foreground leading-tight">
+                {tr.label}
+              </p>
+            </div>
+          ))}
+        </motion.div>
+
+        {/* CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.45 }}
+          className="space-y-3"
+        >
+          <Button
+            onClick={handleSubscribe}
+            disabled={subscribing}
+            className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 text-base"
+          >
+            {subscribing ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <>
+                {t("premium.cta")}
+                <NextIcon className="w-4 h-4 ms-2" />
+              </>
+            )}
+          </Button>
+          <button
+            onClick={() => navigate("/results")}
+            className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors py-2"
+          >
+            {t("premium.later")}
+          </button>
+          <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
+            {t("premium.disclaimer")}
+          </p>
+        </motion.div>
+      </div>
+      <WhatsAppButton />
+    </div>
+  );
+}

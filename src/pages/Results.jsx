@@ -222,11 +222,7 @@ export default function Results() {
               ))}
             </ul>
             <Button
-              onClick={() => {
-                base44.entities.SkinProfile.update(profile.id, { is_premium: true }).then(() => {
-                  navigate("/routine");
-                });
-              }}
+              onClick={() => navigate("/premium")}
               className="w-full py-5 rounded-xl bg-primary-foreground text-primary font-medium hover:bg-primary-foreground/90"
             >
               {t("results.unlockBtn")}
