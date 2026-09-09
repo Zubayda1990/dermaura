@@ -26,7 +26,7 @@ export default function PremiumUpsell() {
   const { t, isRTL } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [subscribing, setSubscribing] = useState(false);
+  const [payStatus, setPayStatus] = useState("idle"); // idle | pending | verifying | success | failed | unavailable
 
   useEffect(() => {
     const load = async () => {
@@ -41,6 +41,41 @@ export default function PremiumUpsell() {
     load();
   }, []);
 
+  // Handle redirect back from Stripe Checkout — never trust the redirect alone;
+  // premium only activates after the webhook confirms payment server-side.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("status");
+    if (status === "success") setPayStatus("verifying");
+    else if (status === "cancel") setPayStatus("failed");
+    if (status) window.history.replaceState({}, "", "/premium");
+  }, []);
+
+  // Poll the profile: is_premium flips to true ONLY via the Stripe webhook.
+  useEffect(() => {
+    if (payStatus !== "verifying" || !profile) return;
+    let cancelled = false;
+    const start = Date.now();
+    const poll = async () => {
+      while (!cancelled && Date.now() - start < 45000) {
+        await new Promise((r) => setTimeout(r, 2000));
+        if (cancelled) return;
+        try {
+          const p = await loadCurrentProfile();
+          if (p?.is_premium) {
+            setPayStatus("success");
+            setTimeout(() => navigate("/routine"), 1500);
+            return;
+          }
+        } catch {}
+      }
+    };
+    poll();
+    return () => {
+      cancelled = true;
+    };
+  }, [payStatus, profile]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -53,12 +88,20 @@ export default function PremiumUpsell() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const handleSubscribe = async () => {
-    setSubscribing(true);
+    setPayStatus("pending");
     try {
-      await base44.entities.SkinProfile.update(profile.id, { is_premium: true });
-      navigate("/routine");
+      const res = await base44.functions.invoke("create-checkout-session", {
+        profileId: profile.id,
+        origin: window.location.origin,
+      });
+      const url = res?.data?.url;
+      if (!url) {
+        setPayStatus("unavailable");
+        return;
+      }
+      window.location.href = url;
     } catch (e) {
-      setSubscribing(false);
+      setPayStatus("unavailable");
     }
   };
 
@@ -227,12 +270,34 @@ export default function PremiumUpsell() {
           transition={{ delay: 0.45 }}
           className="space-y-3"
         >
+          {payStatus === "verifying" && (
+            <div className="flex items-center justify-center gap-2 text-sm text-primary py-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {t("premium.payStatusVerifying")}
+            </div>
+          )}
+          {payStatus === "success" && (
+            <div className="flex items-center justify-center gap-2 text-sm text-green-600 py-2">
+              <Check className="w-4 h-4" />
+              {t("premium.payStatusSuccess")}
+            </div>
+          )}
+          {payStatus === "failed" && (
+            <div className="text-center text-sm text-red-600 py-2">
+              {t("premium.payStatusFailed")}
+            </div>
+          )}
+          {payStatus === "unavailable" && (
+            <div className="text-center text-sm text-amber-600 py-2">
+              {t("premium.payUnavailable")}
+            </div>
+          )}
           <Button
             onClick={handleSubscribe}
-            disabled={subscribing}
+            disabled={payStatus === "pending" || payStatus === "verifying" || payStatus === "success"}
             className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 text-base"
           >
-            {subscribing ? (
+            {payStatus === "pending" ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <>
