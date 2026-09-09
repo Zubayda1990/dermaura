@@ -6,6 +6,7 @@
 import { base44 } from "@/api/base44Client";
 import { matchClinicalEntries } from "@/lib/clinicalMatcher";
 import { runSafetyCheck } from "@/lib/safetyEngine";
+import { classifyAnalysisError } from "@/lib/analysisErrors";
 
 const buildPrompt = (profileData, climateStr, matchedDatabase) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
 
@@ -202,12 +203,29 @@ export async function generateAnalysis({ profileData, imageUrl = null } = {}) {
     ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C`
     : "Not available";
 
-  const analysis = await base44.integrations.Core.InvokeLLM({
-    prompt: buildPrompt(profileData, climateStr, matchedDatabase),
-    file_urls: imageUrl ? [imageUrl] : undefined,
-    response_json_schema: RESPONSE_SCHEMA,
-    model: "claude_sonnet_4_6",
-  });
+  let analysis;
+  try {
+    analysis = await base44.integrations.Core.InvokeLLM({
+      prompt: buildPrompt(profileData, climateStr, matchedDatabase),
+      file_urls: imageUrl ? [imageUrl] : undefined,
+      response_json_schema: RESPONSE_SCHEMA,
+    });
+  } catch (e) {
+    const err = new Error(e?.message || "AI analysis request failed");
+    err.kind = classifyAnalysisError(e);
+    throw err;
+  }
+
+  if (!analysis || typeof analysis !== "object") {
+    const err = new Error("Empty AI response");
+    err.kind = "invalid_response";
+    throw err;
+  }
+  if (!analysis.scores || typeof analysis.overall_score !== "number") {
+    const err = new Error("AI response missing required fields");
+    err.kind = "schema";
+    throw err;
+  }
 
   const routine = { morning: analysis.morning_routine, night: analysis.night_routine };
   const deterministicAlerts = runSafetyCheck(routine, profileData);

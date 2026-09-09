@@ -9,6 +9,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
+import { classifyAnalysisError } from "@/lib/analysisErrors";
 
 export default function SkinScan() {
   const navigate = useNavigate();
@@ -93,7 +94,7 @@ export default function SkinScan() {
       navigate("/results");
     } catch (e) {
       setScanning(false);
-      setError(t("scan.errorLimit"));
+      setError(t(`scan.error.${classifyAnalysisError(e)}`));
     }
   };
 
@@ -219,6 +220,9 @@ export default function SkinScan() {
                   >
                     {t("scan.retake")}
                   </Button>
+                  <p className="text-[10px] text-muted-foreground text-center leading-relaxed px-4">
+                    {t("scan.disclaimer")}
+                  </p>
                 </div>
               )}
             </motion.div>
