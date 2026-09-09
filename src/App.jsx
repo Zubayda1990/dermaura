@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { LanguageProvider } from '@/lib/LanguageContext';
-import Onboarding from '@/pages/Onboarding';
 import Welcome from '@/pages/Welcome';
 import SkinScan from '@/pages/SkinScan';
 import Results from '@/pages/Results';
@@ -15,7 +14,6 @@ import Routine from '@/pages/Routine';
 import Shop from '@/pages/Shop';
 import Dashboard from '@/pages/Dashboard';
 import PremiumUpsell from '@/pages/PremiumUpsell';
-import ClinicalAssessment from '@/pages/ClinicalAssessment';
 import ConditionSelect from '@/pages/ConditionSelect';
 import AIResults from '@/pages/AIResults';
 import ClinicalIntake from '@/pages/ClinicalIntake';
@@ -54,14 +52,12 @@ const AuthenticatedApp = () => {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/" element={<Welcome />} />
-      <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/scan" element={<SkinScan />} />
       <Route path="/results" element={<Results />} />
       <Route path="/premium" element={<PremiumUpsell />} />
       <Route path="/routine" element={<Routine />} />
       <Route path="/shop" element={<Shop />} />
       <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/assessment" element={<ClinicalAssessment />} />
       <Route path="/intake" element={<ClinicalIntake />} />
       <Route path="/conditions" element={<ConditionSelect />} />
       <Route path="/ai-results" element={<AIResults />} />
