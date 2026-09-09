@@ -16,6 +16,7 @@ import Dashboard from '@/pages/Dashboard';
 import PremiumUpsell from '@/pages/PremiumUpsell';
 import ClinicalAssessment from '@/pages/ClinicalAssessment';
 import ConditionSelect from '@/pages/ConditionSelect';
+import AIResults from '@/pages/AIResults';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -51,6 +52,7 @@ const AuthenticatedApp = () => {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/assessment" element={<ClinicalAssessment />} />
       <Route path="/conditions" element={<ConditionSelect />} />
+      <Route path="/ai-results" element={<AIResults />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

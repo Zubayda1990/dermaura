@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Sparkles, Loader2, Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import ConditionCard from "@/components/assessment/ConditionCard";
-import ConditionSuccess from "@/components/assessment/ConditionSuccess";
 
 export default function ConditionSelect() {
   const [options, setOptions] = useState({ concerns: [], climates: [], symptoms: [] });
@@ -12,8 +12,7 @@ export default function ConditionSelect() {
   const [symptoms, setSymptoms] = useState([]);
   const [qConcern, setQConcern] = useState("");
   const [qClimate, setQClimate] = useState("");
-  const [generating, setGenerating] = useState(false);
-  const [done, setDone] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     (async () => {
@@ -46,15 +45,12 @@ export default function ConditionSelect() {
   const canGenerate = concern && climate && symptoms.length > 0;
 
   const generate = () => {
-    setGenerating(true);
-    setTimeout(() => {
-      setGenerating(false);
-      setDone(true);
-    }, 1500);
+    sessionStorage.setItem(
+      "assessmentSelections",
+      JSON.stringify({ concern, climate, symptoms })
+    );
+    navigate("/ai-results");
   };
-
-  if (done)
-    return <ConditionSuccess concern={concern} climate={climate} symptoms={symptoms} />;
 
   const filteredConcerns = qConcern
     ? options.concerns.filter((c) => c.toLowerCase().includes(qConcern.toLowerCase()))
@@ -115,18 +111,10 @@ export default function ConditionSelect() {
       <footer className="fixed bottom-0 inset-x-0 bg-[#F4F9FF]/90 backdrop-blur border-t border-[#001A4D]/10 px-6 py-4">
         <button
           onClick={generate}
-          disabled={!canGenerate || generating}
+          disabled={!canGenerate}
           className="w-full h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity"
         >
-          {generating ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Generating...
-            </>
-          ) : (
-            <>
-              Generate AI Routine <Sparkles className="w-4 h-4" />
-            </>
-          )}
+          Generate AI Routine <Sparkles className="w-4 h-4" />
         </button>
       </footer>
     </div>

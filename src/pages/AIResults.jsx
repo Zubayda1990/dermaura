@@ -1,0 +1,118 @@
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Sparkles, Loader2, ArrowLeft, AlertCircle } from "lucide-react";
+import ResultRoutine from "@/components/ai-results/ResultRoutine";
+
+const SHEETDB_URL = "https://sheetdb.io/api/v1/10mnhhunhafu6";
+const CONCERN_COL = "مشاكل البشرة";
+
+export default function AIResults() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [matches, setMatches] = useState([]);
+  const [selections, setSelections] = useState(null);
+  const [noInput, setNoInput] = useState(false);
+
+  useEffect(() => {
+    const raw = sessionStorage.getItem("assessmentSelections");
+    if (!raw) {
+      setNoInput(true);
+      setLoading(false);
+      return;
+    }
+    const sel = JSON.parse(raw);
+    setSelections(sel);
+    (async () => {
+      try {
+        const res = await fetch(SHEETDB_URL);
+        const rows = await res.json();
+        const concernClimate = rows.filter(
+          (r) => r[CONCERN_COL] === sel.concern && r["Climate Type"] === sel.climate
+        );
+        concernClimate.sort((a, b) => {
+          const aSym = sel.symptoms.includes(a["Symptoms"]) ? 0 : 1;
+          const bSym = sel.symptoms.includes(b["Symptoms"]) ? 0 : 1;
+          return aSym - bSym;
+        });
+        let final = concernClimate;
+        if (final.length === 0)
+          final = rows.filter((r) => r[CONCERN_COL] === sel.concern).slice(0, 3);
+        if (final.length === 0)
+          final = rows.filter((r) => r["Climate Type"] === sel.climate).slice(0, 3);
+        setMatches(final);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (noInput) return <EmptyState title="No assessment found" subtitle="Please complete the clinical assessment first." cta={() => navigate("/conditions")} />;
+
+  return (
+    <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D]">
+      <header className="px-6 pt-8 pb-6 sticky top-0 bg-[#F4F9FF] z-10">
+        <button
+          onClick={() => navigate("/conditions")}
+          className="flex items-center gap-1.5 text-[#001A4D]/60 mb-3 text-sm hover:text-[#001A4D] transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+        <div className="flex items-center gap-2 mb-1">
+          <Sparkles className="w-4 h-4 text-[#001A4D]" />
+          <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">
+            AI Routine Results
+          </span>
+        </div>
+        <h1 className="font-heading text-2xl font-semibold leading-tight">Your Personalized Routine</h1>
+        {selections && (
+          <p className="text-sm text-[#001A4D]/60 mt-1 leading-relaxed">
+            {selections.concern} · {selections.climate}
+          </p>
+        )}
+      </header>
+
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-24 gap-3">
+          <Loader2 className="w-7 h-7 animate-spin text-[#001A4D]/50" />
+          <p className="text-sm text-[#001A4D]/50">Generating your routine...</p>
+        </div>
+      ) : matches.length === 0 ? (
+        <EmptyState
+          title="No matching routine found"
+          subtitle="We couldn't find a clinical entry matching your selections. Try different options."
+          cta={() => navigate("/conditions")}
+        />
+      ) : (
+        <main className="px-6 pb-12 space-y-8">
+          {matches.map((row, i) => (
+            <ResultRoutine key={row["Record ID"] || i} row={row} index={i} />
+          ))}
+        </main>
+      )}
+    </div>
+  );
+}
+
+function EmptyState({ title, subtitle, cta }) {
+  return (
+    <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D] flex flex-col items-center justify-center px-6 text-center">
+      <motion.div
+        initial={{ scale: 0, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 200 }}
+        className="w-16 h-16 rounded-full bg-[#001A4D]/5 flex items-center justify-center mb-5"
+      >
+        <AlertCircle className="w-7 h-7 text-[#001A4D]/60" />
+      </motion.div>
+      <h1 className="font-heading text-xl font-semibold mb-2">{title}</h1>
+      <p className="text-sm text-[#001A4D]/60 max-w-xs mb-6">{subtitle}</p>
+      <button
+        onClick={cta}
+        className="px-6 h-11 rounded-full bg-[#001A4D] text-white text-sm font-semibold hover:bg-[#001A4D]/90 transition-colors"
+      >
+        Back to Assessment
+      </button>
+    </div>
+  );
+}
