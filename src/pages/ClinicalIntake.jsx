@@ -144,11 +144,11 @@ export default function ClinicalIntake() {
         </div>
       </div>
 
-      <div className="flex-1 px-6 pb-8 overflow-y-auto">
+      <div className="flex-1 px-6 pb-6 overflow-y-auto">
         <AnimatePresence mode="wait">{renderStep()}</AnimatePresence>
       </div>
 
-      <div className="px-6 pb-8">
+      <div className="px-6 pb-6">
         <button
           onClick={next}
           disabled={!canProceed}

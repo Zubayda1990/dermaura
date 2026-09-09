@@ -42,10 +42,10 @@ export default function OptionStep({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: isRTL ? 30 : -30 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-6"
+      className="space-y-4"
     >
       <StepShell title={title} subtitle={subtitle} />
-      <div className={columns === 2 ? "grid grid-cols-2 gap-3" : "grid gap-2.5"}>
+      <div className={columns === 2 ? "grid grid-cols-2 gap-3 items-start" : "grid gap-2.5"}>
         {options.map(({ id, key, icon: Icon }) => {
           const selected = isSelected(id);
           return (
@@ -54,8 +54,8 @@ export default function OptionStep({
               onClick={() => handleSelect(id)}
               className={`relative flex ${
                 columns === 2
-                  ? "flex-col items-center gap-2 py-5 px-3 text-center"
-                  : "items-center gap-3 py-4 px-5 text-start"
+                  ? "flex-col items-center gap-2 py-4 px-3 text-center"
+                  : "items-center gap-3 py-3.5 px-5 text-start"
               } rounded-2xl border transition-all duration-200 ${
                 selected
                   ? "border-primary bg-primary/5 shadow-sm"

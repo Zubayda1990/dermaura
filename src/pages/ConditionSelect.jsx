@@ -122,7 +122,7 @@ export default function ConditionSelect() {
           )}
           <Section title={t("clinic.sectionConcern")} subtitle={t("clinic.sectionConcernSub")}>
             <SearchInput value={qConcern} onChange={setQConcern} placeholder={t("clinic.searchConcerns")} />
-            <div className="grid grid-cols-1 gap-2">
+            <div className="max-h-[55vh] overflow-y-auto overscroll-contain pe-1 grid grid-cols-1 gap-2">
               {filteredConcerns.map((c) => (
                 <ConditionCard key={c} label={c} selected={concern === c} onClick={() => setConcern(c)} />
               ))}

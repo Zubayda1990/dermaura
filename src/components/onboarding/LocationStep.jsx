@@ -36,7 +36,7 @@ export default function LocationStep({ value, onChange, onCoordsChange }) {
       initial={{ opacity: 0, x: isRTL ? -40 : 40 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: isRTL ? 40 : -40 }}
-      className="space-y-8"
+      className="space-y-4"
     >
       <div>
         <h2 className="text-2xl sm:text-3xl font-heading font-semibold text-foreground">
@@ -51,7 +51,7 @@ export default function LocationStep({ value, onChange, onCoordsChange }) {
           onClick={detectLocation}
           disabled={detecting}
           variant="outline"
-          className="w-full py-6 rounded-xl border-dashed border-2 hover:border-primary/40"
+          className="w-full py-4 rounded-xl border-dashed border-2 hover:border-primary/40"
         >
           {detecting ? (
             <Loader2 className="w-4 h-4 me-2 animate-spin" />
@@ -69,7 +69,7 @@ export default function LocationStep({ value, onChange, onCoordsChange }) {
           placeholder={t("location.placeholder")}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
-          className="py-6 rounded-xl"
+          className="py-4 rounded-xl"
         />
       </div>
     </motion.div>
