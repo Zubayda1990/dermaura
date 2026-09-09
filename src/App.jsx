@@ -15,6 +15,7 @@ import Shop from '@/pages/Shop';
 import Dashboard from '@/pages/Dashboard';
 import PremiumUpsell from '@/pages/PremiumUpsell';
 import ClinicalAssessment from '@/pages/ClinicalAssessment';
+import ConditionSelect from '@/pages/ConditionSelect';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -49,6 +50,7 @@ const AuthenticatedApp = () => {
       <Route path="/shop" element={<Shop />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/assessment" element={<ClinicalAssessment />} />
+      <Route path="/conditions" element={<ConditionSelect />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
