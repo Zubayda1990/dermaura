@@ -41,7 +41,9 @@ export function useOnboardingTracking(stepIdx, stepId, totalSteps) {
           recordIdRef.current = rec.id;
           sessionStorage.setItem("onboarding_dropoff_id", rec.id);
         }
-      } catch {}
+      } catch (e) {
+        console.error("[onboarding-dropoff] create failed", e);
+      }
     })();
     return () => {
       cancelled = true;
