@@ -32,18 +32,36 @@ const METRIC_COLORS = {
 
 const WEEKS = [0, 2, 4, 6, 8, 10, 12];
 
+// Parses a clinical timeframe string into a number of weeks.
+// Returns null when there is no usable timeframe — the UI then shows
+// "Unspecified" instead of fabricating a medical resolution week.
+// Handles: "2 to 6 weeks", "6–8 weeks" (en/em dash), "2 weeks",
+// "2-3 months", "Immediate to 1 week", etc.
 const parseWeeks = (timeframe) => {
-  if (!timeframe) return 8;
-  const m = timeframe.match(/(\d+)\s*(?:to|-)\s*(\d+)/i);
-  if (m) return parseInt(m[2], 10);
-  const single = timeframe.match(/(\d+)\s*week/i);
-  if (single) return parseInt(single[1], 10);
-  if (/immediate/i.test(timeframe)) return 1;
-  return 8;
+  if (!timeframe || !String(timeframe).trim()) return null;
+  const s = String(timeframe).toLowerCase();
+  const isMonth = /month|mo\b/.test(s);
+  // Range: "X to Y" / "X-Y" / "X–Y" / "X—Y"
+  const range = s.match(/(\d+)\s*(?:to|[-–—])\s*(\d+)/);
+  if (range) {
+    let high = parseInt(range[2], 10);
+    if (isMonth) high = Math.round(high * 4.345);
+    return Math.min(high, 12);
+  }
+  // Single number (e.g. "2 weeks", "4 wk", "3 months")
+  const single = s.match(/(\d+)/);
+  if (single) {
+    let n = parseInt(single[1], 10);
+    if (isMonth) n = Math.round(n * 4.345);
+    return Math.min(n, 12);
+  }
+  if (/immediate|instant/.test(s)) return 1;
+  return null;
 };
 
 export default function ProgressTimeline({ profiles }) {
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
+  const unspecified = isRTL ? "غير محدد" : "Unspecified";
 
   const data = useMemo(() => {
     const withScores = (profiles || []).filter(
@@ -62,14 +80,19 @@ export default function ProgressTimeline({ profiles }) {
       const related = matches.filter((m) =>
         keywords.some((kw) => (m.skin_concern || "").toLowerCase().includes(kw))
       );
-      const targetWeek =
-        related.length > 0
-          ? Math.max(...related.map((m) => parseWeeks(m.expected_timeframe)))
-          : 8;
+      const relatedWeeks = related
+        .map((m) => parseWeeks(m.expected_timeframe))
+        .filter((w) => w != null);
+      const targetWeek = relatedWeeks.length > 0 ? Math.max(...relatedWeeks) : null;
       const targetScore = Math.min(95, Math.round(baseline + (95 - baseline) * 0.45));
       const series = WEEKS.map((w) => {
         let val;
-        if (w >= targetWeek) {
+        if (targetWeek == null) {
+          // No clinical timeframe available — show a neutral gradual
+          // improvement across the full window without claiming a
+          // specific resolution week.
+          val = baseline + (targetScore - baseline) * (w / 12);
+        } else if (w >= targetWeek) {
           val = targetScore + (95 - targetScore) * Math.min(1, (w - targetWeek) / 8);
         } else {
           val = baseline + (targetScore - baseline) * (w / targetWeek);
@@ -95,10 +118,10 @@ export default function ProgressTimeline({ profiles }) {
         const sc = (m.skin_concern || "").toLowerCase();
         return sc.includes(cLower) || cLower.includes(sc.split(" ")[0]);
       });
-      const week =
-        related.length > 0
-          ? Math.max(...related.map((m) => parseWeeks(m.expected_timeframe)))
-          : 8;
+      const relatedWeeks = related
+        .map((m) => parseWeeks(m.expected_timeframe))
+        .filter((w) => w != null);
+      const week = relatedWeeks.length > 0 ? Math.max(...relatedWeeks) : null;
       return { key: c, label, week };
     });
 
@@ -195,13 +218,17 @@ export default function ProgressTimeline({ profiles }) {
                   {c.label}
                 </span>
                 <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-primary rounded-full transition-all"
-                    style={{ width: `${(c.week / 12) * 100}%` }}
-                  />
+                  {c.week != null ? (
+                    <div
+                      className="h-full bg-primary rounded-full transition-all"
+                      style={{ width: `${(c.week / 12) * 100}%` }}
+                    />
+                  ) : (
+                    <div className="h-full w-full bg-muted-foreground/20 rounded-full" />
+                  )}
                 </div>
                 <span className="text-[10px] text-muted-foreground flex-shrink-0 w-20 text-end">
-                  {t("dashboard.resolvesBy")} {c.week}
+                  {c.week != null ? `${t("dashboard.resolvesBy")} ${c.week}` : unspecified}
                 </span>
               </div>
             ))}

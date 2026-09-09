@@ -130,6 +130,7 @@ export function matchClinicalEntries(concerns, climate, entries) {
         climate_type: entry.climate_type,
         cosmetic_active_ingredient: entry.cosmetic_active_ingredient,
         korean_herbal_extract: entry.korean_herbal_extract,
+        expected_timeframe: entry.expected_timeframe,
         lifestyle_recommendation: entry.lifestyle_recommendation,
         contraindications: entry.contraindications,
       });
