@@ -1,0 +1,28 @@
+{
+  "name": "OnboardingDropoff",
+  "type": "object",
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "description": "Unique session identifier tying one onboarding attempt together"
+    },
+    "last_step": {
+      "type": "string",
+      "description": "The step id the user last reached before leaving or completing the flow"
+    },
+    "last_step_index": {
+      "type": "integer",
+      "description": "Zero-based index of the last step reached"
+    },
+    "completed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the user completed onboarding and proceeded to the skin scan"
+    }
+  },
+  "required": [
+    "session_id",
+    "last_step",
+    "last_step_index"
+  ]
+}

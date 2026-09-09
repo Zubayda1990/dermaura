@@ -24,6 +24,8 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/lib/LanguageContext";
 import StepIndicator from "@/components/onboarding/StepIndicator";
+import OnboardingProgressBar from "@/components/onboarding/OnboardingProgressBar";
+import { useOnboardingTracking } from "@/hooks/useOnboardingTracking";
 import OptionStep from "@/components/onboarding/OptionStep";
 import WelcomeStep from "@/components/onboarding/WelcomeStep";
 import LanguageStep from "@/components/onboarding/LanguageStep";
@@ -126,6 +128,7 @@ export default function Onboarding() {
 
   const update = (patch) => setData((d) => ({ ...d, ...patch }));
   const current = STEPS[stepIdx];
+  const { markCompleted } = useOnboardingTracking(stepIdx, current.id, STEPS.length);
 
   const canProceed = (() => {
     if (current.optional) return true;
@@ -148,10 +151,11 @@ export default function Onboarding() {
     }
   })();
 
-  const next = () => {
+  const next = async () => {
     if (stepIdx < STEPS.length - 1) {
       setStepIdx(stepIdx + 1);
     } else {
+      await markCompleted();
       sessionStorage.setItem("skinProfile", JSON.stringify(data));
       navigate("/scan");
     }
@@ -284,6 +288,7 @@ export default function Onboarding() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <OnboardingProgressBar currentStep={stepIdx} totalSteps={STEPS.length} />
       {!isWelcome && (
         <>
           <div className="px-6 pt-8 pb-4 flex items-center justify-between">
