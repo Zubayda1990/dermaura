@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, ArrowRight, Sparkles, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -136,10 +137,7 @@ export default function Shop() {
             <button onClick={() => navigate("/routine")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
               <BackIcon className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-primary" />
-              <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
-            </div>
+            <BrandLogo className="h-9 sm:h-11" />
           </div>
           <div className="flex items-center gap-2">
             <LanguageSwitcher />

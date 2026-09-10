@@ -18,6 +18,7 @@ import StepIndicator from "@/components/onboarding/StepIndicator";
 import OptionStep from "@/components/onboarding/OptionStep";
 import LocationStep from "@/components/onboarding/LocationStep";
 import ClimateSnapshot from "@/components/intake/ClimateSnapshot";
+import BrandLogo from "@/components/BrandLogo";
 import { ensureProfile } from "@/lib/profileSession";
 
 const SKIN_TYPE_OPTIONS = [
@@ -138,10 +139,7 @@ export default function ClinicalIntake() {
       </header>
 
       <div className="px-6 pt-2 pb-6">
-        <div className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
-        </div>
+        <BrandLogo className="h-8 sm:h-10" />
       </div>
 
       <div className="flex-1 px-6 pb-6 overflow-y-auto">

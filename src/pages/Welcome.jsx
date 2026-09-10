@@ -1,7 +1,9 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sparkles, ScanLine, ShieldCheck, BrainCircuit, FlaskConical } from "lucide-react";
+import { ScanLine, ShieldCheck, BrainCircuit, FlaskConical } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
+import BrandLogoWide from "@/components/BrandLogoWide";
 import TrustBadge from "@/components/TrustBadge";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Image } from "@/components/ui/image";
@@ -30,14 +32,7 @@ export default function Welcome() {
 
       {/* top bar */}
       <div className="relative flex items-center justify-between px-6 pt-8">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#001A4D] flex items-center justify-center premium-shadow">
-            <Sparkles className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#001A4D]/70">
-            {t("brand")}
-          </span>
-        </div>
+        <BrandLogo className="h-8 sm:h-10" />
         <LanguageSwitcher />
       </div>
 
@@ -47,19 +42,10 @@ export default function Welcome() {
           initial={{ opacity: 0, scale: 0.8 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
-          className="w-14 h-14 rounded-2xl bg-[#001A4D] flex items-center justify-center mb-6 premium-shadow"
+          className="mb-6"
         >
-          <Sparkles className="w-6 h-6 text-white" />
+          <BrandLogoWide className="h-16 sm:h-20" />
         </motion.div>
-
-        <motion.span
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15, duration: 0.5 }}
-          className="text-[11px] font-semibold tracking-[0.25em] uppercase text-[#001A4D]/60 mb-3"
-        >
-          {t("clinic.brandTag")}
-        </motion.span>
 
         <motion.h1
           initial={{ opacity: 0, y: 12 }}

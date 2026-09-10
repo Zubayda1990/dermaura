@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Lock, Sparkles, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, FlaskConical, Leaf, Lightbulb, AlertTriangle } from "lucide-react";
+import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, FlaskConical, Leaf, Lightbulb, AlertTriangle } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -49,10 +50,7 @@ export default function Results() {
       {/* Header */}
       <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-10">
         <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" />
-            <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
-          </div>
+          <BrandLogo className="h-9 sm:h-11" />
           <div className="flex items-center gap-2">
             <ResultsPDFButton profile={profile} />
             <LanguageSwitcher />

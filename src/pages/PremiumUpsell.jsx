@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  Sparkles,
   ArrowRight,
   ArrowLeft,
   Loader2,
@@ -15,6 +14,7 @@ import {
   Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import BrandLogo from "@/components/BrandLogo";
 import { base44 } from "@/api/base44Client";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -146,11 +146,8 @@ export default function PremiumUpsell() {
           </button>
           <LanguageSwitcher />
         </div>
-        <div className="flex items-center gap-2 mb-2">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <span className="text-sm font-heading font-semibold tracking-wide">
-            {t("brand")}
-          </span>
+        <div className="mb-2">
+          <BrandLogo className="h-9 sm:h-11" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-heading font-semibold text-primary">
           {t("premium.title")}

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sun, Moon, Sparkles, Loader2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
+import { Sun, Moon, Loader2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -49,10 +50,7 @@ export default function Routine() {
             <button onClick={() => navigate("/results")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
               <BackIcon className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-primary" />
-              <span className="text-sm font-heading font-semibold tracking-wide">{t("brand")}</span>
-            </div>
+            <BrandLogo className="h-9 sm:h-11" />
           </div>
           <LanguageSwitcher />
         </div>
