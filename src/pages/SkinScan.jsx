@@ -187,7 +187,7 @@ export default function SkinScan() {
               className="space-y-6"
             >
               <div className="relative aspect-square max-w-sm mx-auto rounded-2xl overflow-hidden bg-muted">
-                <img src={previewSrc} alt="Skin scan" className="w-full h-full object-cover" />
+                <img src={previewSrc} alt={t("scan.previewAlt")} className="w-full h-full object-cover" />
                 {scanning && (
                   <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center">
                     <div className="absolute inset-x-0 h-0.5 bg-primary/80 scan-line" />

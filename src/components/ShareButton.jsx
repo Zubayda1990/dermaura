@@ -12,15 +12,15 @@ export default function ShareButton({ profile }) {
   };
 
   const buildShareText = () => {
-    const concerns = (profile?.concerns || []).map(concernLabel).join(", ");
-    const morning = (profile?.routine?.morning || []).map((s) => s.step_name).join(" → ");
-    const night = (profile?.routine?.night || []).map((s) => s.step_name).join(" → ");
+    const concerns = (profile?.concerns || []).map(concernLabel).join("، ");
+    const morning = (profile?.routine?.morning || []).map((s) => s.step_name).join(" ← ");
+    const night = (profile?.routine?.night || []).map((s) => s.step_name).join(" ← ");
 
-    let text = `My personalized skincare routine by ${t("brand")} 🌿✨\n`;
-    if (concerns) text += `Concerns: ${concerns}\n`;
-    if (morning) text += `\n🌅 Morning:\n${morning}\n`;
-    if (night) text += `\n🌙 Night:\n${night}\n`;
-    text += `\nA blend of modern actives & Korean herbal medicine tailored to my skin & climate.`;
+    let text = `${t("share.shareText").replace("{brand}", t("brand"))}\n`;
+    if (concerns) text += `${t("share.concernsLabel")} ${concerns}\n`;
+    if (morning) text += `\n🌅 ${t("share.morningLabel")}\n${morning}\n`;
+    if (night) text += `\n🌙 ${t("share.nightLabel")}\n${night}\n`;
+    text += `\n${t("share.shareFooter")}`;
     return text;
   };
 
@@ -28,7 +28,7 @@ export default function ShareButton({ profile }) {
     const text = buildShareText();
     if (navigator.share) {
       try {
-        await navigator.share({ text, title: `${t("brand")} — My Routine` });
+        await navigator.share({ text, title: t("share.shareTitle").replace("{brand}", t("brand")) });
       } catch {}
     } else {
       try {

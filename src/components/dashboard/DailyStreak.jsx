@@ -12,10 +12,12 @@ import {
   addDaysStr,
 } from "@/lib/streakUtils";
 
-const WEEKDAYS = ["S", "M", "T", "W", "T", "F", "S"];
+const WEEKDAYS_EN = ["S", "M", "T", "W", "T", "F", "S"];
+const WEEKDAYS_AR = ["أحد", "إثن", "ثلا", "أربع", "خمي", "جمع", "سبت"];
 
 export default function DailyStreak() {
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
+  const WEEKDAYS = isRTL ? WEEKDAYS_AR : WEEKDAYS_EN;
   const { toast } = useToast();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);

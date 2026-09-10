@@ -19,7 +19,7 @@ export default function LocationStep({ value, onChange, onCoordsChange }) {
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
           const data = await res.json();
-          const city = data.address?.city || data.address?.town || data.address?.state || "Your Location";
+          const city = data.address?.city || data.address?.town || data.address?.state || t("location.fallbackName");
           onChange(city);
         } catch {
           onChange(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`);

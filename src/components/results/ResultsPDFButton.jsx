@@ -195,15 +195,15 @@ export default function ResultsPDFButton({ profile }) {
                   <span style={{ fontWeight: 700, fontSize: 13, color: "#001A4D" }}>{m.skin_concern}</span>
                   <span style={{ fontSize: 9, background: "#f1f5f9", color: "#64748b", padding: "3px 8px", borderRadius: 10, textAlign: "center", maxWidth: "55%" }}>{m.climate_type}</span>
                 </div>
-                {m.severity_level && <p style={{ fontSize: 10, color: "#64748b", margin: "0 0 6px" }}>Severity: {m.severity_level}</p>}
+                {m.severity_level && <p style={{ fontSize: 10, color: "#64748b", margin: "0 0 6px" }}>{t("clinical.severity")}: {m.severity_level}</p>}
                 <p style={{ fontSize: 11, color: "#1e40af", margin: "4px 0" }}><strong>🧪 {t("clinical.active")}:</strong> {m.cosmetic_active_ingredient}</p>
                 {m.korean_herbal_extract && <p style={{ fontSize: 11, color: "#166534", margin: "4px 0" }}><strong>🌿 {t("clinical.herb")}:</strong> {m.korean_herbal_extract}</p>}
-                {m.mechanism_of_action && <p style={{ fontSize: 10, color: "#64748b", margin: "4px 0", fontStyle: "italic" }}>Mechanism: {m.mechanism_of_action}</p>}
-                {m.classical_formula && <p style={{ fontSize: 10, color: "#334155", margin: "4px 0" }}>Hanbang formula: {m.classical_formula}</p>}
+                {m.mechanism_of_action && <p style={{ fontSize: 10, color: "#64748b", margin: "4px 0", fontStyle: "italic" }}>{t("clinical.mechanism")}: {m.mechanism_of_action}</p>}
+                {m.classical_formula && <p style={{ fontSize: 10, color: "#334155", margin: "4px 0" }}>{t("clinical.hanbangFormula")}: {m.classical_formula}</p>}
                 {m.lifestyle_recommendation && <p style={{ fontSize: 11, color: "#334155", margin: "4px 0" }}><strong>💡 {t("clinical.lifestyle")}:</strong> {m.lifestyle_recommendation}</p>}
                 {m.contraindications && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}><strong>⚠ {t("clinical.contraindications")}:</strong> {m.contraindications}</p>}
-                {m.conflicting_ingredients && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}>Conflicting: {m.conflicting_ingredients}</p>}
-                {m.pregnancy_safe && <p style={{ fontSize: 10, color: "#166534", margin: "4px 0" }}>Pregnancy safe: {m.pregnancy_safe}</p>}
+                {m.conflicting_ingredients && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}>{t("clinical.conflicting")}: {m.conflicting_ingredients}</p>}
+                {m.pregnancy_safe && <p style={{ fontSize: 10, color: "#166534", margin: "4px 0" }}>{t("clinical.pregnancySafe")}: {m.pregnancy_safe}</p>}
               </div>
             ))}
           </Section>
