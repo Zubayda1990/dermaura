@@ -15,5 +15,17 @@ export default defineConfig({
       visualEditAgent: true
     }),
     react(),
-  ]
+  ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          recharts: ['recharts'],
+          'framer-motion': ['framer-motion'],
+          'pdf-libs': ['jspdf', 'html2canvas'],
+        },
+      },
+    },
+  },
 });

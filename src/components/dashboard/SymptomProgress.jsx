@@ -104,13 +104,13 @@ export default function SymptomProgress() {
         <Activity className="w-4 h-4 text-primary" />
         <h3 className="text-sm font-semibold">{t("symptom.title")}</h3>
       </div>
-      <p className="text-xs text-muted-foreground mb-4">{t("symptom.subtitle")}</p>
+      <p className="text-sm text-muted-foreground mb-4">{t("symptom.subtitle")}</p>
 
       {/* Inline logger */}
       <div className="rounded-xl border border-border bg-background/60 p-3 mb-4 space-y-3">
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+            <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
               {t("symptom.symptomLabel")}
             </label>
             <input
@@ -121,7 +121,7 @@ export default function SymptomProgress() {
             />
           </div>
           <div>
-            <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+            <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
               {t("symptom.dateLabel")}
             </label>
             <input
@@ -133,7 +133,7 @@ export default function SymptomProgress() {
           </div>
         </div>
         <div>
-          <label className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">
+          <label className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
             {t("symptom.severityLabel")}
           </label>
           <div className="mt-1 flex items-center gap-1.5">
@@ -142,7 +142,7 @@ export default function SymptomProgress() {
                 key={n}
                 type="button"
                 onClick={() => setSeverity(n)}
-                className={`flex-1 h-9 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`flex-1 h-9 rounded-lg text-sm font-semibold border transition-colors ${
                   severity === n
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card text-muted-foreground border-border hover:border-primary/40"
@@ -152,7 +152,7 @@ export default function SymptomProgress() {
               </button>
             ))}
             {severityHint && (
-              <span className="text-[10px] text-muted-foreground ms-1 whitespace-nowrap">
+              <span className="text-sm text-muted-foreground ms-1 whitespace-nowrap">
                 {severityHint}
               </span>
             )}
@@ -183,7 +183,7 @@ export default function SymptomProgress() {
               dataKey="date"
               tickFormatter={fmt}
               stroke="hsl(var(--muted-foreground))"
-              fontSize={11}
+              fontSize={14}
               tickLine={false}
               axisLine={false}
             />
@@ -191,7 +191,7 @@ export default function SymptomProgress() {
               domain={[0, 5]}
               ticks={[1, 2, 3, 4, 5]}
               stroke="hsl(var(--muted-foreground))"
-              fontSize={11}
+              fontSize={14}
               tickLine={false}
               axisLine={false}
               width={28}
@@ -201,10 +201,10 @@ export default function SymptomProgress() {
                 background: "hsl(var(--card))",
                 border: "1px solid hsl(var(--border))",
                 borderRadius: "0.5rem",
-                fontSize: "12px",
+                fontSize: "14px",
               }}
             />
-            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Legend wrapperStyle={{ fontSize: 14 }} />
             {symptoms.map((s, i) => (
               <Line
                 key={s}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, FlaskConical, Leaf, Lightbulb, AlertTriangle } from "lucide-react";
@@ -10,6 +10,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ScoreRing from "@/components/results/ScoreRing";
 import MetricBar from "@/components/results/MetricBar";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import PullToRefresh from "@/components/PullToRefresh";
 import ResultsPDFButton from "@/components/results/ResultsPDFButton";
 
 export default function Results() {
@@ -18,15 +19,16 @@ export default function Results() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const load = useCallback(async () => {
+    const p = await loadCurrentProfile();
+    if (!p) { navigate("/intake"); return; }
+    setProfile(p);
+    setLoading(false);
+  }, [navigate]);
+
   useEffect(() => {
-    const loadProfile = async () => {
-      const p = await loadCurrentProfile();
-      if (!p) { navigate("/intake"); return; }
-      setProfile(p);
-      setLoading(false);
-    };
-    loadProfile();
-  }, []);
+    load();
+  }, [load]);
 
   if (loading) {
     return (
@@ -46,6 +48,7 @@ export default function Results() {
   };
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-32">
       {/* Header */}
       <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-10">
@@ -72,7 +75,7 @@ export default function Results() {
               <ScoreRing score={analysis?.overall_score || 0} size={140} strokeWidth={8} />
               <div className="absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-3xl font-heading font-bold">{analysis?.overall_score}</span>
-                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">{t("results.overall")}</span>
+                <span className="text-sm text-muted-foreground uppercase tracking-wider">{t("results.overall")}</span>
               </div>
             </div>
           </div>
@@ -89,22 +92,22 @@ export default function Results() {
             transition={{ delay: 0.1 }}
             className="bg-card rounded-2xl p-5 border border-border pearl-glow"
           >
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("results.environment")}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("results.environment")}</h3>
             <div className="grid grid-cols-3 gap-4">
               <div className="text-center">
                 <Sun className="w-4 h-4 mx-auto text-amber-500 mb-1" />
                 <p className="text-lg font-heading font-bold">{climate.uv_index}</p>
-                <p className="text-[10px] text-muted-foreground">{t("results.uv")}</p>
+                <p className="text-sm text-muted-foreground">{t("results.uv")}</p>
               </div>
               <div className="text-center">
                 <Droplets className="w-4 h-4 mx-auto text-blue-400 mb-1" />
                 <p className="text-lg font-heading font-bold">{climate.relative_humidity_2m}%</p>
-                <p className="text-[10px] text-muted-foreground">{t("results.humidity")}</p>
+                <p className="text-sm text-muted-foreground">{t("results.humidity")}</p>
               </div>
               <div className="text-center">
                 <Wind className="w-4 h-4 mx-auto text-slate-400 mb-1" />
                 <p className="text-lg font-heading font-bold">{climate.temperature_2m}°</p>
-                <p className="text-[10px] text-muted-foreground">{t("results.temp")}</p>
+                <p className="text-sm text-muted-foreground">{t("results.temp")}</p>
               </div>
             </div>
           </motion.div>
@@ -117,7 +120,7 @@ export default function Results() {
           transition={{ delay: 0.2 }}
           className="bg-card rounded-2xl p-6 border border-border pearl-glow space-y-4"
         >
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">{t("results.metrics")}</h3>
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2">{t("results.metrics")}</h3>
           {analysis?.scores && Object.entries(analysis.scores).map(([key, val], i) => (
             <MetricBar key={key} label={metricLabel(key)} value={val} delay={i * 0.1} />
           ))}
@@ -131,10 +134,10 @@ export default function Results() {
             transition={{ delay: 0.3 }}
             className="bg-card rounded-2xl p-6 border border-border pearl-glow"
           >
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">{t("results.conditions")}</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">{t("results.conditions")}</h3>
             <div className="flex flex-wrap gap-2">
               {analysis.detected_conditions.map((c, i) => (
-                <span key={i} className="text-xs px-3 py-1.5 rounded-full bg-accent text-foreground font-medium border border-border">
+                <span key={i} className="text-sm px-3 py-1.5 rounded-full bg-accent text-foreground font-medium border border-border">
                   {c}
                 </span>
               ))}
@@ -152,39 +155,39 @@ export default function Results() {
           >
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wider text-primary mb-1">{t("results.clinicalDb")}</h3>
-              <p className="text-xs text-muted-foreground mb-4">{t("results.clinicalSubtitle")}</p>
+              <p className="text-sm text-muted-foreground mb-4">{t("results.clinicalSubtitle")}</p>
             </div>
             {analysis.clinical_matches.map((match, i) => (
               <div key={i} className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-4">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                   <span className="text-base font-heading font-semibold text-primary">{match.skin_concern}</span>
-                  <span className="text-[11px] px-2.5 py-1 rounded-full bg-accent text-muted-foreground font-medium text-center max-w-[50%]">{match.climate_type}</span>
+                  <span className="text-sm px-2.5 py-1 rounded-full bg-accent text-muted-foreground font-medium text-center max-w-[50%]">{match.climate_type}</span>
                 </div>
                 <div className="flex items-start gap-3">
                   <FlaskConical className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">{t("clinical.active")}</p>
+                    <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">{t("clinical.active")}</p>
                     <p className="text-sm text-foreground mt-1 leading-relaxed">{match.cosmetic_active_ingredient}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Leaf className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-green-600">{t("clinical.herb")}</p>
+                    <p className="text-sm font-semibold uppercase tracking-wider text-green-600">{t("clinical.herb")}</p>
                     <p className="text-sm text-foreground mt-1 leading-relaxed">{match.korean_herbal_extract}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <Lightbulb className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-600">{t("clinical.lifestyle")}</p>
+                    <p className="text-sm font-semibold uppercase tracking-wider text-amber-600">{t("clinical.lifestyle")}</p>
                     <p className="text-sm text-foreground mt-1 leading-relaxed">{match.lifestyle_recommendation}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3 bg-red-50 -mx-1 px-3 py-3 rounded-lg">
                   <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-red-600">{t("clinical.contraindications")}</p>
+                    <p className="text-sm font-semibold uppercase tracking-wider text-red-600">{t("clinical.contraindications")}</p>
                     <p className="text-sm text-red-900 mt-1 leading-relaxed">{match.contraindications}</p>
                   </div>
                 </div>
@@ -204,7 +207,7 @@ export default function Results() {
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-3">
               <Lock className="w-4 h-4 text-primary-foreground/80" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">{t("results.premium")}</span>
+              <span className="text-sm font-semibold uppercase tracking-wider text-primary-foreground/80">{t("results.premium")}</span>
             </div>
             <h3 className="text-xl font-heading font-semibold mb-2">{t("results.unlockTitle")}</h3>
             <p className="text-sm text-primary-foreground/60 mb-5 leading-relaxed">
@@ -225,11 +228,12 @@ export default function Results() {
               {t("results.unlockBtn")}
               <NextIcon className="w-4 h-4 ms-2" />
             </Button>
-            <p className="text-[10px] text-primary-foreground/30 text-center mt-3">{t("results.payment")}</p>
+            <p className="text-sm text-primary-foreground/30 text-center mt-3">{t("results.payment")}</p>
           </div>
         </motion.div>
       </div>
       <WhatsAppButton />
     </div>
+    </PullToRefresh>
   );
 }

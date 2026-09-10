@@ -26,7 +26,7 @@ export default function CompletionFunnel({ totalScans, routinesGenerated, premiu
       <div className="space-y-3">
         {stages.map((stage, i) => (
           <div key={i}>
-            <div className="flex items-center justify-between text-xs mb-1.5">
+            <div className="flex items-center justify-between text-sm mb-1.5">
               <span className="text-muted-foreground font-medium">{stage.label}</span>
               <span className="text-foreground font-semibold">
                 {stage.value}{" "}
@@ -41,7 +41,7 @@ export default function CompletionFunnel({ totalScans, routinesGenerated, premiu
                   background: STAGE_COLORS[i],
                 }}
               >
-                <span className="text-[10px] text-white font-medium">{stage.pct}%</span>
+                <span className="text-sm text-white font-medium">{stage.pct}%</span>
               </div>
             </div>
           </div>

@@ -17,7 +17,7 @@ export default function Welcome() {
   const { t } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D] relative overflow-hidden flex flex-col">
+    <div className="min-h-screen bg-background text-foreground relative overflow-hidden flex flex-col">
       {/* hero image with pearl-blue scrim for legibility */}
       <div className="absolute inset-0">
         <Image src={HERO_IMG} fittingType="fill" className="w-full h-full" />
@@ -25,7 +25,7 @@ export default function Welcome() {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(244,249,255,0.72) 0%, rgba(244,249,255,0.90) 55%, #F4F9FF 100%)",
+              "linear-gradient(180deg, hsl(var(--background) / 0.72) 0%, hsl(var(--background) / 0.90) 55%, hsl(var(--background)) 100%)",
           }}
         />
       </div>
@@ -36,7 +36,7 @@ export default function Welcome() {
         <LanguageSwitcher />
       </div>
 
-      <div className="relative flex-1 flex flex-col items-center justify-center px-6 text-center pb-10">
+      <div className="relative flex-1 flex flex-col items-center justify-center px-6 text-center pb-28 md:pb-10">
         {/* brand mark */}
         <motion.div
           initial={{ opacity: 0, scale: 0.8 }}
@@ -60,7 +60,7 @@ export default function Welcome() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.35, duration: 0.6 }}
-          className="text-sm text-[#001A4D]/60 mt-3 max-w-xs leading-relaxed"
+          className="text-sm text-muted-foreground mt-3 max-w-xs leading-relaxed"
         >
           {t("clinic.heroDesc")}
         </motion.p>
@@ -77,7 +77,7 @@ export default function Welcome() {
             animate={{ scale: [1, 1.04, 1] }}
             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
             whileTap={{ scale: 0.97 }}
-            className="px-8 py-4 rounded-full bg-[#001A4D] text-white font-semibold flex items-center gap-2 premium-shadow"
+            className="px-8 py-4 rounded-full bg-primary text-primary-foreground font-semibold flex items-center gap-2 premium-shadow"
           >
             <ScanLine className="w-5 h-5" />
             {t("clinic.ctaScan")}

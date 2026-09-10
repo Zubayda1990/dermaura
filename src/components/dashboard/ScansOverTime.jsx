@@ -41,13 +41,13 @@ export default function ScansOverTime({ profiles }) {
             <XAxis
               dataKey="date"
               stroke="hsl(var(--muted-foreground))"
-              fontSize={10}
+              fontSize={14}
               tickLine={false}
               axisLine={false}
             />
             <YAxis
               stroke="hsl(var(--muted-foreground))"
-              fontSize={10}
+              fontSize={14}
               tickLine={false}
               axisLine={false}
               allowDecimals={false}
@@ -57,7 +57,7 @@ export default function ScansOverTime({ profiles }) {
                 background: "hsl(var(--card))",
                 border: "1px solid hsl(var(--border))",
                 borderRadius: "0.5rem",
-                fontSize: "12px",
+                fontSize: "14px",
               }}
             />
             <Area

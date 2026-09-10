@@ -47,14 +47,14 @@ export default function ConcernDonut({ data }) {
               background: "hsl(var(--card))",
               border: "1px solid hsl(var(--border))",
               borderRadius: "0.5rem",
-              fontSize: "12px",
+              fontSize: "14px",
             }}
           />
         </PieChart>
       </ResponsiveContainer>
       <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-3">
         {data.map((d, i) => (
-          <div key={i} className="flex items-center gap-1.5 text-[10px]">
+          <div key={i} className="flex items-center gap-1.5 text-sm">
             <div
               className="w-2.5 h-2.5 rounded-full flex-shrink-0"
               style={{ background: COLORS[i % COLORS.length] }}

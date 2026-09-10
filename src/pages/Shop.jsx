@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, ArrowRight, Loader2, ShoppingBag, X, Shield, MessageCircle, Leaf, FlaskConical } from "lucide-react";
@@ -10,6 +10,8 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ShopProduct from "@/components/shop/ShopProduct";
 import DiscountModal from "@/components/shop/DiscountModal";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import PullToRefresh from "@/components/PullToRefresh";
+import { goBack } from "@/lib/navBack";
 import { useToast } from "@/components/ui/use-toast";
 
 const TYPE_MAP = {
@@ -82,24 +84,25 @@ export default function Shop() {
   const [discountIngredient, setDiscountIngredient] = useState("");
   const { toast } = useToast();
 
+  const load = useCallback(async () => {
+    const p = await loadCurrentProfile();
+    if (!p) { navigate("/intake"); return; }
+    if (!p.is_premium) { navigate("/results"); return; }
+    setProfile(p);
+    setLoading(false);
+  }, [navigate]);
+
   useEffect(() => {
-    const load = async () => {
-      const p = await loadCurrentProfile();
-      if (!p) { navigate("/intake"); return; }
-      if (!p.is_premium) { navigate("/results"); return; }
-      setProfile(p);
-      setLoading(false);
-      try {
-        const pending = sessionStorage.getItem("pendingDiscount");
-        if (pending) {
-          setDiscountIngredient(pending);
-          setDiscountOpen(true);
-          sessionStorage.removeItem("pendingDiscount");
-        }
-      } catch {}
-    };
     load();
-  }, []);
+    try {
+      const pending = sessionStorage.getItem("pendingDiscount");
+      if (pending) {
+        setDiscountIngredient(pending);
+        setDiscountOpen(true);
+        sessionStorage.removeItem("pendingDiscount");
+      }
+    } catch {}
+  }, [load]);
 
   if (loading) {
     return (
@@ -129,12 +132,13 @@ export default function Shop() {
   };
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
       <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8 sticky top-0 z-20 backdrop-blur-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/routine")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+            <button onClick={() => goBack(navigate, "/routine")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
               <BackIcon className="w-5 h-5" />
             </button>
             <BrandLogo className="h-9 sm:h-11" />
@@ -147,7 +151,7 @@ export default function Shop() {
             >
               <ShoppingBag className="w-5 h-5 text-foreground" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -end-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -end-1 w-5 h-5 rounded-full bg-primary text-primary-foreground text-sm font-bold flex items-center justify-center">
                   {cartCount}
                 </span>
               )}
@@ -180,7 +184,7 @@ export default function Shop() {
           </div>
         )}
 
-        <div className="mt-8 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+        <div className="mt-8 flex items-center justify-center gap-2 text-sm text-muted-foreground">
           <Shield className="w-3 h-3" />
           {t("shop.trust")}
         </div>
@@ -231,8 +235,8 @@ export default function Shop() {
                           : <FlaskConical className="w-4 h-4 text-blue-500" />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-foreground truncate">{item.name}</p>
-                        <p className="text-xs text-muted-foreground">${item.price}</p>
+                        <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                        <p className="text-sm text-muted-foreground">${item.price}</p>
                       </div>
                       <button onClick={() => removeFromCart(item.id)} className="p-1 text-muted-foreground hover:text-destructive">
                         <X className="w-3.5 h-3.5" />
@@ -282,5 +286,6 @@ export default function Shop() {
       />
       <WhatsAppButton />
     </div>
+    </PullToRefresh>
   );
 }

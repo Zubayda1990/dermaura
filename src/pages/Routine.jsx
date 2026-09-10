@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sun, Moon, Loader2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
@@ -10,6 +10,8 @@ import RoutineStep from "@/components/routine/RoutineStep";
 import ShareButton from "@/components/ShareButton";
 import DownloadPDFButton from "@/components/routine/DownloadPDFButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import PullToRefresh from "@/components/PullToRefresh";
+import { goBack } from "@/lib/navBack";
 
 export default function Routine() {
   const navigate = useNavigate();
@@ -18,16 +20,17 @@ export default function Routine() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("morning");
 
+  const load = useCallback(async () => {
+    const p = await loadCurrentProfile();
+    if (!p) { navigate("/intake"); return; }
+    if (!p.is_premium) { navigate("/results"); return; }
+    setProfile(p);
+    setLoading(false);
+  }, [navigate]);
+
   useEffect(() => {
-    const load = async () => {
-      const p = await loadCurrentProfile();
-      if (!p) { navigate("/intake"); return; }
-      if (!p.is_premium) { navigate("/results"); return; }
-      setProfile(p);
-      setLoading(false);
-    };
     load();
-  }, []);
+  }, [load]);
 
   if (loading) {
     return (
@@ -42,12 +45,13 @@ export default function Routine() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   return (
+    <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
       <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate("/results")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+            <button onClick={() => goBack(navigate, "/results")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
               <BackIcon className="w-5 h-5" />
             </button>
             <BrandLogo className="h-9 sm:h-11" />
@@ -66,9 +70,9 @@ export default function Routine() {
             <ShareButton profile={profile} />
             <button
               onClick={() => navigate("/shop")}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+              className="flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="w-4 h-4" />
               {t("routine.shop")}
             </button>
           </div>
@@ -104,7 +108,7 @@ export default function Routine() {
             animate={{ opacity: 1 }}
             className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6"
           >
-            <p className="text-xs text-amber-800">
+            <p className="text-sm text-amber-800">
               <span className="font-semibold">☀️ {t("results.uv")} {profile.climate_data.uv_index}</span> {t("routine.uvToday")}
               {profile.climate_data.uv_index >= 6
                 ? " " + t("routine.uvHigh")
@@ -122,12 +126,13 @@ export default function Routine() {
 
         {/* Disclaimer */}
         <div className="mt-8 text-center">
-          <p className="text-[10px] text-muted-foreground leading-relaxed max-w-xs mx-auto">
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto">
             {t("routine.disclaimer")}
           </p>
         </div>
       </div>
       <WhatsAppButton />
     </div>
+    </PullToRefresh>
   );
 }

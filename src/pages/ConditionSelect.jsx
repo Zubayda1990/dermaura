@@ -7,6 +7,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ensureProfile } from "@/lib/profileSession";
 import { concernKey, climateKey } from "@/lib/clinicalMatcher";
+import { goBack } from "@/lib/navBack";
 
 export default function ConditionSelect() {
   const { t, isRTL } = useLanguage();
@@ -81,41 +82,41 @@ export default function ConditionSelect() {
     : options.climates;
 
   return (
-    <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D] flex flex-col">
-      <header className="px-6 pt-8 pb-4 sticky top-0 bg-[#F4F9FF]/90 backdrop-blur z-10">
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <header className="safe-top px-6 pt-8 pb-4 sticky top-0 bg-background/90 backdrop-blur z-10">
         <div className="flex items-center justify-between mb-3">
           <button
-            onClick={() => navigate("/intake")}
-            className="flex items-center gap-1.5 text-[#001A4D]/60 text-sm hover:text-[#001A4D] transition-colors"
+            onClick={() => goBack(navigate, "/intake")}
+            className="flex items-center gap-1.5 min-h-[44px] text-muted-foreground text-sm hover:text-foreground transition-colors"
           >
-            <BackIcon className="w-4 h-4" /> {t("clinic.back")}
+            <BackIcon className="w-5 h-5" /> {t("clinic.back")}
           </button>
           <LanguageSwitcher />
         </div>
         <div className="flex items-center gap-2 mb-1">
-          <Sparkles className="w-4 h-4 text-[#001A4D]" />
-          <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <span className="text-sm font-semibold tracking-[0.2em] uppercase text-muted-foreground">
             {t("clinic.assessmentTag")}
           </span>
         </div>
         <h1 className="font-heading text-2xl font-semibold leading-tight">
           {t("clinic.selectCondition")}
         </h1>
-        <p className="text-sm text-[#001A4D]/60 mt-1">{t("clinic.selectConditionDesc")}</p>
+        <p className="text-sm text-muted-foreground mt-1">{t("clinic.selectConditionDesc")}</p>
       </header>
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#001A4D]/50" />
+          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
         <main className="px-6 pb-32 space-y-8">
           {intake?.climate_label && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#001A4D]/10 bg-white px-4 py-3 pearl-glow">
-              <CloudSun className="w-4 h-4 text-[#001A4D]/60 flex-shrink-0" />
-              <span className="text-xs text-[#001A4D]/70">
+            <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 pearl-glow">
+              <CloudSun className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <span className="text-sm text-muted-foreground">
                 {t("clinic.detectedClimate")}:{" "}
-                <span className="font-semibold text-[#001A4D]">{intake.climate_label}</span>
+                <span className="font-semibold text-foreground">{intake.climate_label}</span>
                 {intake.location ? ` · ${intake.location}` : ""}
               </span>
             </div>
@@ -148,11 +149,14 @@ export default function ConditionSelect() {
         </main>
       )}
 
-      <footer className="fixed bottom-0 inset-x-0 bg-[#F4F9FF]/90 backdrop-blur border-t border-[#001A4D]/10 px-6 py-4">
+      <footer
+        className="fixed bottom-0 inset-x-0 bg-background/90 backdrop-blur border-t border-border px-6 py-4"
+        style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
+      >
         <button
           onClick={generate}
           disabled={!canGenerate}
-          className="w-full h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity premium-shadow"
+          className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 disabled:opacity-30 transition-opacity premium-shadow"
         >
           {t("clinic.generate")} <Sparkles className="w-4 h-4" />
         </button>
@@ -165,7 +169,7 @@ function Section({ title, subtitle, children }) {
   return (
     <section>
       <h2 className="font-heading text-lg font-semibold mb-0.5">{title}</h2>
-      <p className="text-xs text-[#001A4D]/50 mb-3">{subtitle}</p>
+      <p className="text-sm text-muted-foreground mb-3">{subtitle}</p>
       {children}
     </section>
   );
@@ -174,12 +178,12 @@ function Section({ title, subtitle, children }) {
 function SearchInput({ value, onChange, placeholder }) {
   return (
     <div className="relative mb-3">
-      <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#001A4D]/40" />
+      <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-white border border-[#001A4D]/15 rounded-xl ps-10 pe-4 py-2.5 text-sm text-[#001A4D] placeholder:text-[#001A4D]/30 focus:outline-none focus:border-[#001A4D] focus:ring-2 focus:ring-[#001A4D]/10 transition"
+        className="w-full bg-card border border-border rounded-xl ps-10 pe-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition"
       />
     </div>
   );

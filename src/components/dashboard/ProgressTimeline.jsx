@@ -156,7 +156,7 @@ export default function ProgressTimeline({ profiles }) {
           <TrendingUp className="w-4 h-4 text-primary" />
           <h3 className="text-sm font-semibold">{t("dashboard.progressTimeline")}</h3>
         </div>
-        <p className="text-xs text-muted-foreground">{t("dashboard.progressSubtitle")}</p>
+        <p className="text-sm text-muted-foreground">{t("dashboard.progressSubtitle")}</p>
       </div>
 
       {/* Score evolution chart */}
@@ -166,7 +166,7 @@ export default function ProgressTimeline({ profiles }) {
           <XAxis
             dataKey="name"
             stroke="hsl(var(--muted-foreground))"
-            fontSize={10}
+            fontSize={14}
             tickLine={false}
             axisLine={false}
             interval={0}
@@ -174,7 +174,7 @@ export default function ProgressTimeline({ profiles }) {
           <YAxis
             domain={[0, 100]}
             stroke="hsl(var(--muted-foreground))"
-            fontSize={10}
+            fontSize={14}
             tickLine={false}
             axisLine={false}
           />
@@ -183,10 +183,10 @@ export default function ProgressTimeline({ profiles }) {
               background: "hsl(var(--card))",
               border: "1px solid hsl(var(--border))",
               borderRadius: "0.5rem",
-              fontSize: "12px",
+              fontSize: "14px",
             }}
           />
-          <Legend wrapperStyle={{ fontSize: 10 }} iconType="circle" />
+          <Legend wrapperStyle={{ fontSize: 14 }} iconType="circle" />
           {METRIC_KEYS.map((key) => (
             <Line
               key={key}
@@ -207,14 +207,14 @@ export default function ProgressTimeline({ profiles }) {
         <div>
           <div className="flex items-center gap-2 mb-3">
             <CalendarClock className="w-4 h-4 text-primary" />
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <h4 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
               {t("dashboard.concernResolution")}
             </h4>
           </div>
           <div className="space-y-2.5">
             {data.concernTimeline.map((c) => (
               <div key={c.key} className="flex items-center gap-3">
-                <span className="text-xs font-medium w-24 flex-shrink-0 truncate">
+                <span className="text-sm font-medium w-24 flex-shrink-0 truncate">
                   {c.label}
                 </span>
                 <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
@@ -227,7 +227,7 @@ export default function ProgressTimeline({ profiles }) {
                     <div className="h-full w-full bg-muted-foreground/20 rounded-full" />
                   )}
                 </div>
-                <span className="text-[10px] text-muted-foreground flex-shrink-0 w-20 text-end">
+                <span className="text-sm text-muted-foreground flex-shrink-0 w-20 text-end">
                   {c.week != null ? `${t("dashboard.resolvesBy")} ${c.week}` : unspecified}
                 </span>
               </div>

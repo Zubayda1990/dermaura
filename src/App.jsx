@@ -1,29 +1,62 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { LanguageProvider } from '@/lib/LanguageContext';
-import Welcome from '@/pages/Welcome';
-import SkinScan from '@/pages/SkinScan';
-import Results from '@/pages/Results';
-import Routine from '@/pages/Routine';
-import Shop from '@/pages/Shop';
-import Dashboard from '@/pages/Dashboard';
-import PremiumUpsell from '@/pages/PremiumUpsell';
-import ConditionSelect from '@/pages/ConditionSelect';
-import AIResults from '@/pages/AIResults';
-import ClinicalIntake from '@/pages/ClinicalIntake';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
+import ThemeProvider from '@/components/ThemeProvider';
+import TabBar from '@/components/TabBar';
+
+// Code-split every page so the initial bundle stays small; the Dashboard
+// (recharts) route loads its own chunk on demand. jspdf/html2canvas stay as
+// their own existing dynamic imports inside the PDF buttons — unchanged.
+const Welcome = lazy(() => import('@/pages/Welcome'));
+const SkinScan = lazy(() => import('@/pages/SkinScan'));
+const Results = lazy(() => import('@/pages/Results'));
+const Routine = lazy(() => import('@/pages/Routine'));
+const Shop = lazy(() => import('@/pages/Shop'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const PremiumUpsell = lazy(() => import('@/pages/PremiumUpsell'));
+const ConditionSelect = lazy(() => import('@/pages/ConditionSelect'));
+const AIResults = lazy(() => import('@/pages/AIResults'));
+const ClinicalIntake = lazy(() => import('@/pages/ClinicalIntake'));
+const Settings = lazy(() => import('@/pages/Settings'));
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+
+function RouteFallback() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    </div>
+  );
+}
+
+// Push/pop slide variants driven by the navigation type (PUSH vs POP).
+const push = {
+  initial: { opacity: 0, x: 24 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: -24 },
+};
+const pop = {
+  initial: { opacity: 0, x: -24 },
+  animate: { opacity: 1, x: 0 },
+  exit: { opacity: 0, x: 24 },
+};
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const location = useLocation();
+  const navType = useNavigationType();
+  const variants = navType === "POP" ? pop : push;
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
@@ -46,39 +79,58 @@ const AuthenticatedApp = () => {
   }
 
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/" element={<Welcome />} />
-      <Route path="/scan" element={<SkinScan />} />
-      <Route path="/results" element={<Results />} />
-      <Route path="/premium" element={<PremiumUpsell />} />
-      <Route path="/routine" element={<Routine />} />
-      <Route path="/shop" element={<Shop />} />
-      <Route path="/dashboard" element={<Dashboard />} />
-      <Route path="/intake" element={<ClinicalIntake />} />
-      <Route path="/conditions" element={<ConditionSelect />} />
-      <Route path="/ai-results" element={<AIResults />} />
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+    <>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={location.pathname}
+          variants={variants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={{ duration: 0.2, ease: "easeOut" }}
+        >
+          <Suspense fallback={<RouteFallback />}>
+            <Routes location={location}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/" element={<Welcome />} />
+              <Route path="/scan" element={<SkinScan />} />
+              <Route path="/results" element={<Results />} />
+              <Route path="/premium" element={<PremiumUpsell />} />
+              <Route path="/routine" element={<Routine />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/intake" element={<ClinicalIntake />} />
+              <Route path="/conditions" element={<ConditionSelect />} />
+              <Route path="/ai-results" element={<AIResults />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<PageNotFound />} />
+            </Routes>
+          </Suspense>
+        </motion.div>
+      </AnimatePresence>
+      <TabBar />
+    </>
   );
 };
 
 function App() {
   return (
-    <AuthProvider>
-      <LanguageProvider>
-        <QueryClientProvider client={queryClientInstance}>
-          <Router>
-            <ScrollToTop />
-            <AuthenticatedApp />
-          </Router>
-          <Toaster />
-        </QueryClientProvider>
-      </LanguageProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <LanguageProvider>
+          <QueryClientProvider client={queryClientInstance}>
+            <Router>
+              <ScrollToTop />
+              <AuthenticatedApp />
+            </Router>
+            <Toaster />
+          </QueryClientProvider>
+        </LanguageProvider>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 

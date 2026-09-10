@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
-import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp, Settings } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import PullToRefresh from "@/components/PullToRefresh";
+import { goBack } from "@/lib/navBack";
 import CompletionFunnel from "@/components/dashboard/CompletionFunnel";
 import ScansOverTime from "@/components/dashboard/ScansOverTime";
 import ConcernDonut from "@/components/dashboard/ConcernDonut";
@@ -28,21 +30,23 @@ export default function Dashboard() {
   const { t, isRTL } = useLanguage();
   const [profiles, setProfiles] = useState(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const me = await base44.auth.me();
-        const list = await base44.entities.SkinProfile.filter(
-          { created_by_id: me.id },
-          "-created_date",
-          500
-        );
-        setProfiles(list);
-      } catch {
-        setProfiles([]);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      const me = await base44.auth.me();
+      const list = await base44.entities.SkinProfile.filter(
+        { created_by_id: me.id },
+        "-created_date",
+        60
+      );
+      setProfiles(list);
+    } catch {
+      setProfiles([]);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (!profiles) {
     return (
@@ -88,14 +92,20 @@ export default function Dashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <PullToRefresh onRefresh={load}>
+    <div className="min-h-screen bg-background pb-28">
       {/* Header */}
       <div className="px-6 pt-8 pb-4 flex items-center justify-between">
-        <button onClick={() => navigate("/")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+        <button onClick={() => goBack(navigate, "/")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
           <BackIcon className="w-5 h-5" />
         </button>
         <BrandLogo className="h-8 sm:h-10" />
-        <LanguageSwitcher />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher />
+          <button onClick={() => navigate("/settings")} aria-label={t("settings.title")} className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
+            <Settings className="w-5 h-5" />
+          </button>
+        </div>
       </div>
 
       <div className="px-6 space-y-6">
@@ -113,7 +123,7 @@ export default function Dashboard() {
             <div key={i} className="bg-card rounded-2xl p-4 border border-border pearl-glow">
               <stat.icon className={`w-5 h-5 ${stat.color} mb-2`} />
               <p className="text-2xl font-heading font-bold">{stat.value}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{stat.label}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{stat.label}</p>
             </div>
           ))}
         </div>
@@ -148,7 +158,7 @@ export default function Dashboard() {
                 <XAxis
                   type="number"
                   stroke="hsl(var(--muted-foreground))"
-                  fontSize={11}
+                  fontSize={14}
                   tickLine={false}
                   axisLine={false}
                   allowDecimals={false}
@@ -157,7 +167,7 @@ export default function Dashboard() {
                   type="category"
                   dataKey="label"
                   stroke="hsl(var(--muted-foreground))"
-                  fontSize={11}
+                  fontSize={14}
                   width={100}
                   tickLine={false}
                   axisLine={false}
@@ -167,7 +177,7 @@ export default function Dashboard() {
                     background: "hsl(var(--card))",
                     border: "1px solid hsl(var(--border))",
                     borderRadius: "0.5rem",
-                    fontSize: "12px",
+                    fontSize: "14px",
                   }}
                   cursor={{ fill: "hsl(var(--accent))" }}
                 />
@@ -194,7 +204,7 @@ export default function Dashboard() {
               {profiles.slice(0, 10).map((p) => (
                 <div
                   key={p.id}
-                  className="flex items-center justify-between gap-2 text-xs py-2.5 border-b border-border last:border-0"
+                  className="flex items-center justify-between gap-2 text-sm py-2.5 border-b border-border last:border-0"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="text-muted-foreground flex-shrink-0">
@@ -216,5 +226,6 @@ export default function Dashboard() {
       </div>
       <WhatsAppButton />
     </div>
+    </PullToRefresh>
   );
 }

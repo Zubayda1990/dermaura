@@ -51,7 +51,7 @@ export default function DailyStreak() {
 
   const persistStreak = useCallback(
     async (newDs) => {
-      if (!profile) return;
+      if (!profile) return false;
       try {
         const updated = await base44.entities.SkinProfile.update(profile.id, {
           daily_streak: newDs,
@@ -59,7 +59,10 @@ export default function DailyStreak() {
         setProfile((prev) =>
           prev ? { ...prev, daily_streak: updated.daily_streak } : prev
         );
-      } catch {}
+        return true;
+      } catch {
+        return false;
+      }
     },
     [profile]
   );
@@ -102,7 +105,7 @@ export default function DailyStreak() {
           <Flame className="w-4 h-4 text-amber-500" />
           <h3 className="text-sm font-semibold">{t("streak.title")}</h3>
         </div>
-        <p className="text-xs text-muted-foreground">{t("streak.noProfile")}</p>
+        <p className="text-sm text-muted-foreground">{t("streak.noProfile")}</p>
       </div>
     );
   }
@@ -141,14 +144,23 @@ export default function DailyStreak() {
       current_streak: cur,
       longest_streak: Math.max(longest, lon),
     };
+    const prevProfile = profile;
     setProfile({ ...profile, daily_streak: newDs });
-    await persistStreak(newDs);
+    const ok = await persistStreak(newDs);
+    if (!ok) {
+      setProfile(prevProfile);
+      toast({
+        title: t("streak.reminderTitle"),
+        description: t("streak.saveFailed"),
+        variant: "destructive",
+      });
+    }
   };
 
   const renderToggle = (which, Icon, label, done) => (
     <button
       onClick={() => toggle(which)}
-      className={`flex-1 flex items-center gap-3 p-4 rounded-xl border transition-all ${
+      className={`flex-1 min-w-0 flex items-center gap-3 p-4 rounded-xl border transition-all ${
         done
           ? "bg-primary text-primary-foreground border-primary"
           : "bg-card text-foreground border-border hover:border-primary/40"
@@ -163,10 +175,10 @@ export default function DailyStreak() {
           className={`w-4 h-4 ${done ? "text-primary-foreground" : "text-primary"}`}
         />
       </div>
-      <div className="flex-1 text-start">
+      <div className="flex-1 min-w-0 text-start">
         <p className="text-sm font-medium leading-tight">{label}</p>
         <p
-          className={`text-[11px] ${
+          className={`text-sm ${
             done ? "text-primary-foreground/70" : "text-muted-foreground"
           }`}
         >
@@ -200,7 +212,7 @@ export default function DailyStreak() {
           <p className="text-2xl font-heading font-bold text-primary leading-none">
             {current}
           </p>
-          <p className="text-[10px] text-muted-foreground mt-0.5">
+          <p className="text-sm text-muted-foreground mt-0.5">
             {t("streak.dayStreak")}
           </p>
         </div>
@@ -211,7 +223,7 @@ export default function DailyStreak() {
         {last7.map((d, i) => (
           <div key={i} className="flex flex-col items-center gap-1.5">
             <div
-              className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-medium ${
+              className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-medium ${
                 d.done
                   ? "bg-primary text-primary-foreground"
                   : "bg-accent text-muted-foreground"
@@ -232,14 +244,14 @@ export default function DailyStreak() {
       {notifPerm === "default" && (
         <button
           onClick={requestPerm}
-          className="mt-3 w-full text-[11px] text-muted-foreground bg-accent/60 rounded-lg py-2 px-3 hover:bg-accent transition-colors"
+          className="mt-3 w-full text-sm text-muted-foreground bg-accent/60 rounded-lg py-2 px-3 hover:bg-accent transition-colors"
         >
           {t("streak.enableReminders")}
         </button>
       )}
 
       {longest > 0 && (
-        <p className="text-[11px] text-muted-foreground text-center mt-3">
+        <p className="text-sm text-muted-foreground text-center mt-3">
           {t("streak.longest")}:{" "}
           <span className="font-semibold text-foreground">
             {longest} {t("streak.days")}

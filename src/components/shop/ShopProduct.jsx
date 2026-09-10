@@ -29,7 +29,7 @@ export default function ShopProduct({ product, index, onAdd, added }) {
             <FlaskConical className="w-12 h-12 text-blue-500/60" />
           )}
         </div>
-        <span className={`absolute top-3 start-3 text-[9px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full ${
+        <span className={`absolute top-3 start-3 text-sm font-semibold uppercase tracking-wider px-2 py-1 rounded-full ${
           isHerb ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"
         }`}>
           {isHerb ? t("routine.hanbang") : t("routine.active")}
@@ -38,14 +38,14 @@ export default function ShopProduct({ product, index, onAdd, added }) {
 
       <div className="p-4 flex-1 flex flex-col">
         <h3 className="text-sm font-heading font-semibold text-foreground leading-snug">{product.name}</h3>
-        <p className="text-xs text-muted-foreground mt-1">{product.ingredient}</p>
-        <p className="text-[11px] text-muted-foreground/70 mt-1 italic">{product.step}</p>
+        <p className="text-sm text-muted-foreground mt-1">{product.ingredient}</p>
+        <p className="text-sm text-muted-foreground/70 mt-1 italic">{product.step}</p>
         <div className="flex items-end justify-between mt-auto pt-4">
           <span className="text-lg font-heading font-bold text-foreground">${product.price}</span>
           <button
             onClick={handleAdd}
             disabled={added}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
               addedLocal || added
                 ? "bg-green-500 text-white"
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
