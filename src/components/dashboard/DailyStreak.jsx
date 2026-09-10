@@ -244,7 +244,7 @@ export default function DailyStreak() {
       {notifPerm === "default" && (
         <button
           onClick={requestPerm}
-          className="mt-3 w-full text-sm text-muted-foreground bg-accent/60 rounded-lg py-2 px-3 hover:bg-accent transition-colors"
+          className="mt-3 w-full min-h-[44px] flex items-center justify-center text-sm text-muted-foreground bg-accent/60 rounded-lg py-2 px-3 hover:bg-accent transition-colors"
         >
           {t("streak.enableReminders")}
         </button>

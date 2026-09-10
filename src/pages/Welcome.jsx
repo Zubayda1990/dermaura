@@ -31,7 +31,7 @@ export default function Welcome() {
       </div>
 
       {/* top bar */}
-      <div className="relative flex items-center justify-between px-6 pt-8">
+      <div className="relative safe-top flex items-center justify-between px-6 pt-8">
         <BrandLogo className="h-8 sm:h-10" />
         <LanguageSwitcher />
       </div>

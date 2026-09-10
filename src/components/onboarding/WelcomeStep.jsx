@@ -62,7 +62,7 @@ export default function WelcomeStep({ onContinue }) {
               className="flex items-center gap-3 bg-card/80 backdrop-blur rounded-2xl px-4 py-3 border border-border"
             >
               <Icon className="w-4 h-4 text-primary flex-shrink-0" />
-              <span className="text-[11px] text-muted-foreground text-start leading-relaxed">
+              <span className="text-sm text-muted-foreground text-start leading-relaxed">
                 {text}
               </span>
             </motion.div>

@@ -73,7 +73,7 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
     >
       <div className="flex items-center gap-2 mb-3">
         <CloudSun className="w-4 h-4 text-primary" />
-        <span className="text-[10px] font-semibold tracking-[0.18em] uppercase text-primary/70">
+        <span className="text-sm font-semibold tracking-[0.18em] uppercase text-primary/70">
           {t("clinic.detectedClimateLabel")}
         </span>
         <span className="ms-auto text-xs font-medium text-foreground bg-primary/5 px-2.5 py-1 rounded-full">
@@ -85,7 +85,7 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
           <div key={l} className="flex flex-col items-center gap-1 rounded-xl bg-background/60 py-3">
             <Icon className="w-4 h-4 text-primary/60" />
             <span className="text-sm font-semibold text-foreground">{value}</span>
-            <span className="text-[10px] text-muted-foreground">{l}</span>
+            <span className="text-sm text-muted-foreground">{l}</span>
           </div>
         ))}
       </div>

@@ -100,8 +100,8 @@ export default function SkinScan() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      <div className="px-6 pt-8 pb-4 flex items-center gap-4">
-        <button onClick={() => navigate("/")} className="p-2 -ms-2 text-muted-foreground hover:text-foreground">
+      <div className="safe-top px-6 pt-8 pb-4 flex items-center gap-4">
+        <button onClick={() => navigate("/")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
           <BackIcon className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
@@ -200,9 +200,9 @@ export default function SkinScan() {
               {!scanning && (
                 <div className="space-y-3">
                   {error && (
-                    <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-2.5">
-                      <AlertTriangle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-                      <p className="text-xs text-red-700 leading-relaxed">{error}</p>
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex items-start gap-2.5">
+                      <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+                      <p className="text-sm text-destructive leading-relaxed">{error}</p>
                     </div>
                   )}
                   <Button
@@ -220,7 +220,7 @@ export default function SkinScan() {
                   >
                     {t("scan.retake")}
                   </Button>
-                  <p className="text-[10px] text-muted-foreground text-center leading-relaxed px-4">
+                  <p className="text-sm text-muted-foreground text-center leading-relaxed px-4">
                     {t("scan.disclaimer")}
                   </p>
                 </div>

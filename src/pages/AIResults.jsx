@@ -90,20 +90,20 @@ export default function AIResults() {
     );
 
   return (
-    <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D]">
-      <header className="px-6 pt-8 pb-6 sticky top-0 bg-[#F4F9FF]/90 backdrop-blur z-10">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="safe-top px-6 pt-8 pb-6 sticky top-0 bg-background/90 backdrop-blur z-10">
         <div className="flex items-center justify-between mb-3">
           <button
             onClick={() => navigate("/conditions")}
-            className="flex items-center gap-1.5 text-[#001A4D]/60 text-sm hover:text-[#001A4D] transition-colors"
+            className="flex items-center gap-1.5 text-muted-foreground text-sm hover:text-foreground transition-colors"
           >
             <BackIcon className="w-4 h-4" /> {t("clinic.back")}
           </button>
           <LanguageSwitcher />
         </div>
         <div className="flex items-center gap-2 mb-1">
-          <Sparkles className="w-4 h-4 text-[#001A4D]" />
-          <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#001A4D]/70">
+          <Sparkles className="w-4 h-4 text-foreground" />
+          <span className="text-sm font-semibold tracking-[0.2em] uppercase text-muted-foreground">
             {t("clinic.resultsTag")}
           </span>
         </div>
@@ -111,7 +111,7 @@ export default function AIResults() {
           {t("clinic.resultsTitle")}
         </h1>
         {selections && (
-          <p className="text-sm text-[#001A4D]/60 mt-1 leading-relaxed">
+          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
             {selections.concern} · {selections.climate}
           </p>
         )}
@@ -119,8 +119,8 @@ export default function AIResults() {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-24 gap-3">
-          <Loader2 className="w-7 h-7 animate-spin text-[#001A4D]/50" />
-          <p className="text-sm text-[#001A4D]/50">{t("clinic.resultsLoading")}</p>
+          <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">{t("clinic.resultsLoading")}</p>
         </div>
       ) : matches.length === 0 ? (
         <EmptyState
@@ -137,11 +137,11 @@ export default function AIResults() {
       )}
 
       {!loading && matches.length > 0 && (
-        <footer className="fixed bottom-0 inset-x-0 bg-[#F4F9FF]/90 backdrop-blur border-t border-[#001A4D]/10 px-6 py-4">
+        <footer className="fixed bottom-0 inset-x-0 bg-background/90 backdrop-blur border-t border-border px-6 py-4">
           <button
             onClick={viewFullResults}
             disabled={generating}
-            className="w-full h-12 rounded-full bg-[#001A4D] text-white font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-opacity premium-shadow"
+            className="w-full h-12 rounded-full bg-primary text-primary-foreground font-semibold flex items-center justify-center gap-2 disabled:opacity-60 transition-opacity premium-shadow"
           >
             {generating ? (
               <>
@@ -164,20 +164,20 @@ export default function AIResults() {
 function EmptyState({ title, subtitle, cta }) {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen bg-[#F4F9FF] text-[#001A4D] flex flex-col items-center justify-center px-6 text-center">
+    <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-6 text-center">
       <motion.div
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 200 }}
-        className="w-16 h-16 rounded-full bg-[#001A4D]/5 flex items-center justify-center mb-5"
+        className="w-16 h-16 rounded-full bg-primary/5 flex items-center justify-center mb-5"
       >
-        <AlertCircle className="w-7 h-7 text-[#001A4D]/60" />
+        <AlertCircle className="w-7 h-7 text-muted-foreground" />
       </motion.div>
       <h1 className="font-heading text-xl font-semibold mb-2">{title}</h1>
-      <p className="text-sm text-[#001A4D]/60 max-w-xs mb-6">{subtitle}</p>
+      <p className="text-sm text-muted-foreground max-w-xs mb-6">{subtitle}</p>
       <button
         onClick={cta}
-        className="px-6 h-11 rounded-full bg-[#001A4D] text-white text-sm font-semibold hover:bg-[#001A4D]/90 transition-colors"
+        className="px-6 h-11 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
       >
         {t("clinic.backToAssessment")}
       </button>

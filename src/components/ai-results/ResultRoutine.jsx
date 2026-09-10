@@ -16,8 +16,8 @@ export default function ResultRoutine({ row, index }) {
       className="space-y-3"
     >
       {hasSymptoms && (
-        <div className="text-xs text-[#001A4D]/50 px-1 leading-relaxed">
-          <span className="font-semibold text-[#001A4D]/70">{t("clinic.matchedSymptoms")}:</span>{" "}
+        <div className="text-sm text-muted-foreground px-1 leading-relaxed">
+          <span className="font-semibold text-foreground">{t("clinic.matchedSymptoms")}:</span>{" "}
           {row.symptoms}
         </div>
       )}

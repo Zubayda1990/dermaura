@@ -135,7 +135,7 @@ export default function Shop() {
     <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
-      <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8 sticky top-0 z-20 backdrop-blur-sm">
+      <div className="safe-top bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8 sticky top-0 z-20 backdrop-blur-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <button onClick={() => goBack(navigate, "/routine")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
@@ -228,7 +228,7 @@ export default function Shop() {
                   cart.map((item) => (
                     <div key={item.id} className="flex items-center gap-3 bg-card rounded-xl p-3 border border-border">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                        item.category === "hanbang" ? "bg-green-50" : "bg-blue-50"
+                        item.category === "hanbang" ? "bg-primary/10" : "bg-accent"
                       }`}>
                         {item.category === "hanbang"
                           ? <Leaf className="w-4 h-4 text-green-500" />
@@ -238,7 +238,7 @@ export default function Shop() {
                         <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
                         <p className="text-sm text-muted-foreground">${item.price}</p>
                       </div>
-                      <button onClick={() => removeFromCart(item.id)} className="p-1 text-muted-foreground hover:text-destructive">
+                      <button onClick={() => removeFromCart(item.id)} className="p-1 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-destructive">
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -247,7 +247,7 @@ export default function Shop() {
               </div>
 
               {cart.length > 0 && (
-                <div className="border-t border-border p-5 space-y-4">
+                <div className="safe-bottom border-t border-border p-5 space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">{t("shop.total")}</span>
                     <span className="text-xl font-heading font-bold">${cartTotal}</span>

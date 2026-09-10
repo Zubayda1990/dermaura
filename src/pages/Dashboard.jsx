@@ -95,7 +95,7 @@ export default function Dashboard() {
     <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
-      <div className="px-6 pt-8 pb-4 flex items-center justify-between">
+      <div className="safe-top px-6 pt-8 pb-4 flex items-center justify-between">
         <button onClick={() => goBack(navigate, "/")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
           <BackIcon className="w-5 h-5" />
         </button>

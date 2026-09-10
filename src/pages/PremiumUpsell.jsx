@@ -110,13 +110,13 @@ export default function PremiumUpsell() {
       icon: TrendingUp,
       title: t("premium.feature.progress"),
       desc: t("premium.feature.progressDesc"),
-      accent: "text-blue-600 bg-blue-50",
+      accent: "text-primary bg-primary/10",
     },
     {
       icon: MessageCircle,
       title: t("premium.feature.whatsapp"),
       desc: t("premium.feature.whatsappDesc"),
-      accent: "text-green-600 bg-green-50",
+      accent: "text-primary bg-primary/10",
     },
   ];
 
@@ -135,7 +135,7 @@ export default function PremiumUpsell() {
   return (
     <div className="min-h-screen bg-background pb-32">
       {/* Header */}
-      <div className="px-6 pt-8 pb-4">
+      <div className="safe-top px-6 pt-8 pb-4">
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/results")}
@@ -253,7 +253,7 @@ export default function PremiumUpsell() {
               className="bg-card rounded-xl p-3 border border-border text-center"
             >
               <tr.icon className="w-4 h-4 mx-auto text-primary mb-1.5" />
-              <p className="text-[10px] text-muted-foreground leading-tight">
+              <p className="text-sm text-muted-foreground leading-tight">
                 {tr.label}
               </p>
             </div>
@@ -274,18 +274,18 @@ export default function PremiumUpsell() {
             </div>
           )}
           {payStatus === "success" && (
-            <div className="flex items-center justify-center gap-2 text-sm text-green-600 py-2">
+            <div className="flex items-center justify-center gap-2 text-sm text-primary py-2">
               <Check className="w-4 h-4" />
               {t("premium.payStatusSuccess")}
             </div>
           )}
           {payStatus === "failed" && (
-            <div className="text-center text-sm text-red-600 py-2">
+            <div className="text-center text-sm text-destructive py-2">
               {t("premium.payStatusFailed")}
             </div>
           )}
           {payStatus === "unavailable" && (
-            <div className="text-center text-sm text-amber-600 py-2">
+            <div className="text-center text-sm text-muted-foreground py-2">
               {t("premium.payUnavailable")}
             </div>
           )}
@@ -309,7 +309,7 @@ export default function PremiumUpsell() {
           >
             {t("premium.later")}
           </button>
-          <p className="text-[10px] text-muted-foreground text-center leading-relaxed">
+          <p className="text-sm text-muted-foreground text-center leading-relaxed">
             {t("premium.disclaimer")}
           </p>
         </motion.div>

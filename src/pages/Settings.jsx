@@ -46,7 +46,7 @@ export default function Settings() {
   return (
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
-      <div className="px-6 pt-8 pb-4 flex items-center justify-between">
+      <div className="safe-top px-6 pt-8 pb-4 flex items-center justify-between">
         <button
           onClick={() => goBack(navigate, "/dashboard")}
           className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground"

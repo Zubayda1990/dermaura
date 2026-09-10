@@ -48,7 +48,7 @@ export default function Routine() {
     <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
-      <div className="bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8">
+      <div className="safe-top bg-gradient-to-b from-accent to-background px-6 pt-8 pb-8">
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <button onClick={() => goBack(navigate, "/results")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">

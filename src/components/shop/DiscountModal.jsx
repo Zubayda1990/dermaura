@@ -69,14 +69,14 @@ export default function DiscountModal({ open, onClose, ingredient }) {
           >
             <button
               onClick={onClose}
-              className="absolute top-3 end-3 p-1.5 rounded-full bg-background/80 text-muted-foreground hover:text-foreground z-10"
+              className="absolute top-3 end-3 p-1.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full bg-background/80 text-muted-foreground hover:text-foreground z-10"
             >
               <X className="w-4 h-4" />
             </button>
 
             {/* Header band */}
             <div className="bg-gradient-to-br from-primary to-slate-800 p-6 text-center text-primary-foreground">
-              <div className="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-200 text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
+              <div className="inline-flex items-center gap-1.5 bg-amber-400/20 text-amber-200 text-sm font-semibold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
                 <Sparkles className="w-3 h-3" />
                 {t("discount.badge")}
               </div>
@@ -98,7 +98,7 @@ export default function DiscountModal({ open, onClose, ingredient }) {
 
               {/* Code */}
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 text-center">
+                <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2 text-center">
                   {t("discount.codeLabel")}
                 </p>
                 <div className="flex items-center gap-2">
