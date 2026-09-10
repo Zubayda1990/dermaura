@@ -45,7 +45,7 @@ export default function ShopProduct({ product, index, onAdd, added }) {
           <button
             onClick={handleAdd}
             disabled={added}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+            className={`flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[44px] rounded-lg text-sm font-medium transition-all ${
               addedLocal || added
                 ? "bg-green-500 text-white"
                 : "bg-primary text-primary-foreground hover:bg-primary/90"

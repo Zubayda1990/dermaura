@@ -56,7 +56,7 @@ export default function TabBar() {
               className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 min-h-[56px]"
             >
               <Icon className={`w-5 h-5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
-              <span className={`text-xs whitespace-nowrap ${isActive ? "text-primary font-medium" : "text-muted-foreground"}`}>
+              <span className={`text-sm whitespace-nowrap ${isActive ? "text-primary font-medium" : "text-muted-foreground"}`}>
                 {t(tab.label)}
               </span>
             </button>

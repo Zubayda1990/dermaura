@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -20,6 +20,7 @@ import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function PremiumUpsell() {
   const navigate = useNavigate();
@@ -28,18 +29,19 @@ export default function PremiumUpsell() {
   const [loading, setLoading] = useState(true);
   const [payStatus, setPayStatus] = useState("idle"); // idle | pending | verifying | success | failed | unavailable
 
+  const loadProfile = useCallback(async () => {
+    const p = await loadCurrentProfile();
+    if (!p) {
+      navigate("/intake");
+      return;
+    }
+    setProfile(p);
+    setLoading(false);
+  }, [navigate]);
+
   useEffect(() => {
-    const load = async () => {
-      const p = await loadCurrentProfile();
-      if (!p) {
-        navigate("/intake");
-        return;
-      }
-      setProfile(p);
-      setLoading(false);
-    };
-    load();
-  }, []);
+    loadProfile();
+  }, [loadProfile]);
 
   // Handle redirect back from Stripe Checkout — never trust the redirect alone;
   // premium only activates after the webhook confirms payment server-side.
@@ -133,13 +135,14 @@ export default function PremiumUpsell() {
   ];
 
   return (
+    <PullToRefresh onRefresh={loadProfile}>
     <div className="min-h-screen bg-background pb-32">
       {/* Header */}
       <div className="safe-top px-6 pt-8 pb-4">
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={() => navigate("/results")}
-            className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+            className="flex items-center gap-1 p-2 min-h-[44px] min-w-[44px] justify-center text-muted-foreground hover:text-foreground transition-colors"
           >
             <BackIcon className="w-4 h-4" />
             <span className="text-sm">{t("premium.back")}</span>
@@ -168,7 +171,7 @@ export default function PremiumUpsell() {
           <div className="relative z-10">
             <div className="flex items-center gap-2 mb-4">
               <Crown className="w-4 h-4 text-amber-300" />
-              <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">
+              <span className="text-sm font-semibold uppercase tracking-wider text-primary-foreground/80">
                 {t("premium.tier")}
               </span>
             </div>
@@ -176,11 +179,11 @@ export default function PremiumUpsell() {
               <span className="text-4xl font-heading font-bold">
                 {t("premium.price")}
               </span>
-              <span className="text-sm text-primary-foreground/60">
+              <span className="text-sm text-primary-foreground/80">
                 {t("premium.priceNote")}
               </span>
             </div>
-            <p className="text-xs text-primary-foreground/50">
+            <p className="text-sm text-primary-foreground/80">
               {t("premium.lifetime")}
             </p>
           </div>
@@ -188,7 +191,7 @@ export default function PremiumUpsell() {
 
         {/* Exclusive Features */}
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
             {t("premium.exclusive")}
           </h3>
           <div className="space-y-3">
@@ -316,5 +319,6 @@ export default function PremiumUpsell() {
       </div>
       <WhatsAppButton />
     </div>
+    </PullToRefresh>
   );
 }

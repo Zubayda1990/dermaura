@@ -147,7 +147,7 @@ export default function Shop() {
             <LanguageSwitcher />
             <button
               onClick={() => setCartOpen(true)}
-              className="relative p-2 rounded-full bg-card border border-border"
+              className="relative p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full bg-card border border-border"
             >
               <ShoppingBag className="w-5 h-5 text-foreground" />
               {cartCount > 0 && (
@@ -213,7 +213,7 @@ export default function Shop() {
                   <ShoppingBag className="w-5 h-5 text-primary" />
                   <h2 className="text-base font-heading font-semibold">{t("shop.cart")}</h2>
                 </div>
-                <button onClick={() => setCartOpen(false)} className="p-1.5 rounded-full hover:bg-accent">
+                <button onClick={() => setCartOpen(false)} className="p-1.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-accent">
                   <X className="w-4 h-4 text-muted-foreground" />
                 </button>
               </div>

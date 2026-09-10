@@ -107,7 +107,7 @@ export default function DiscountModal({ open, onClose, ingredient }) {
                   </div>
                   <button
                     onClick={copyCode}
-                    className={`flex items-center gap-1.5 px-4 py-3 rounded-xl text-xs font-medium transition-colors ${
+                    className={`flex items-center gap-1.5 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                       copied
                         ? "bg-green-600 text-white"
                         : "bg-primary text-primary-foreground hover:bg-primary/90"

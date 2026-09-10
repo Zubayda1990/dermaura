@@ -122,13 +122,13 @@ export default function ClinicalIntake() {
       <header className="px-6 pt-8 pb-4 flex items-center justify-between">
         <button
           onClick={() => (stepIdx > 0 ? setStepIdx(stepIdx - 1) : navigate("/"))}
-          className="p-2 -ms-2 text-muted-foreground hover:text-foreground transition-colors"
+          className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
         >
           <BackIcon className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
-          <span className="text-[11px] font-semibold tracking-[0.2em] uppercase text-primary/70">
+          <span className="text-sm font-semibold tracking-[0.2em] uppercase text-primary/70">
             {t("clinic.intakeTitle")}
           </span>
         </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
 import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp, Settings } from "lucide-react";
+import { useTheme } from "next-themes";
 import BrandLogo from "@/components/BrandLogo";
 import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -25,9 +26,19 @@ const CHART_COLORS = [
   "hsl(180 45% 48%)",
 ];
 
+const DARK_CHART_COLORS = [
+  "hsl(205 80% 70%)",
+  "hsl(195 70% 65%)",
+  "hsl(180 60% 60%)",
+  "hsl(160 55% 58%)",
+  "hsl(220 75% 72%)",
+  "hsl(210 65% 68%)",
+];
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const { t, isRTL } = useLanguage();
+  const { resolvedTheme } = useTheme();
   const [profiles, setProfiles] = useState(null);
 
   const load = useCallback(async () => {
@@ -83,6 +94,7 @@ export default function Dashboard() {
     .sort((a, b) => b.count - a.count);
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
+  const chartColors = resolvedTheme === "dark" ? DARK_CHART_COLORS : CHART_COLORS;
 
   const stats = [
     { icon: Users, label: t("dashboard.totalScans"), value: totalScans, color: "text-blue-500" },
@@ -183,7 +195,7 @@ export default function Dashboard() {
                 />
                 <Bar dataKey="count" radius={[0, 6, 6, 0]}>
                   {concernData.map((_, i) => (
-                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                    <Cell key={i} fill={chartColors[i % chartColors.length]} />
                   ))}
                 </Bar>
               </BarChart>

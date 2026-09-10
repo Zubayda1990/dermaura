@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Sparkles, Loader2, ArrowLeft, ArrowRight, AlertCircle } from "lucide-react";
@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
 import { matchBySelection } from "@/lib/clinicalMatcher";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function AIResults() {
   const navigate = useNavigate();
@@ -21,6 +22,15 @@ export default function AIResults() {
   const [noInput, setNoInput] = useState(false);
   const [generating, setGenerating] = useState(false);
 
+  const loadMatches = useCallback(async (sel) => {
+    try {
+      const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
+      setMatches(matchBySelection(sel, entries));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     const raw = sessionStorage.getItem("assessmentSelections");
     if (!raw) {
@@ -30,15 +40,8 @@ export default function AIResults() {
     }
     const sel = JSON.parse(raw);
     setSelections(sel);
-    (async () => {
-      try {
-        const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
-        setMatches(matchBySelection(sel, entries));
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    loadMatches(sel);
+  }, [loadMatches]);
 
   const viewFullResults = async () => {
     setGenerating(true);
@@ -90,6 +93,7 @@ export default function AIResults() {
     );
 
   return (
+    <PullToRefresh onRefresh={() => selections && loadMatches(selections)}>
     <div className="min-h-screen bg-background text-foreground">
       <header className="safe-top px-6 pt-8 pb-6 sticky top-0 bg-background/90 backdrop-blur z-10">
         <div className="flex items-center justify-between mb-3">
@@ -158,6 +162,7 @@ export default function AIResults() {
         </footer>
       )}
     </div>
+    </PullToRefresh>
   );
 }
 

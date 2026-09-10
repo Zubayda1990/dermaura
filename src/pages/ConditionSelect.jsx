@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Sparkles, Loader2, Search, ArrowLeft, ArrowRight, CloudSun } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { ensureProfile } from "@/lib/profileSession";
 import { concernKey, climateKey } from "@/lib/clinicalMatcher";
 import { goBack } from "@/lib/navBack";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function ConditionSelect() {
   const { t, isRTL } = useLanguage();
@@ -22,31 +23,33 @@ export default function ConditionSelect() {
   const navigate = useNavigate();
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
+  const loadOptions = useCallback(async () => {
+    try {
+      const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
+      const distinct = (field) => {
+        const set = new Set();
+        for (const e of entries) {
+          const v = e[field];
+          if (v && String(v).trim()) set.add(String(v).trim());
+        }
+        return Array.from(set);
+      };
+      setOptions({
+        concerns: distinct("skin_concern"),
+        climates: distinct("climate_type"),
+        symptoms: distinct("symptoms"),
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    (async () => {
-      try {
-        const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
-        const distinct = (field) => {
-          const set = new Set();
-          for (const e of entries) {
-            const v = e[field];
-            if (v && String(v).trim()) set.add(String(v).trim());
-          }
-          return Array.from(set);
-        };
-        setOptions({
-          concerns: distinct("skin_concern"),
-          climates: distinct("climate_type"),
-          symptoms: distinct("symptoms"),
-        });
-      } finally {
-        setLoading(false);
-      }
-    })();
+    loadOptions();
     try {
       setIntake(JSON.parse(sessionStorage.getItem("clinicalIntake") || "null"));
     } catch {}
-  }, []);
+  }, [loadOptions]);
 
   const toggleSymptom = (s) =>
     setSymptoms((prev) =>
@@ -82,6 +85,7 @@ export default function ConditionSelect() {
     : options.climates;
 
   return (
+    <PullToRefresh onRefresh={loadOptions}>
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       <header className="safe-top px-6 pt-8 pb-4 sticky top-0 bg-background/90 backdrop-blur z-10">
         <div className="flex items-center justify-between mb-3">
@@ -162,6 +166,7 @@ export default function ConditionSelect() {
         </button>
       </footer>
     </div>
+    </PullToRefresh>
   );
 }
 

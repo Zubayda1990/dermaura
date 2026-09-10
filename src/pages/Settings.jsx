@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
 import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle } from "lucide-react";
@@ -8,6 +8,7 @@ import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { goBack } from "@/lib/navBack";
+import PullToRefresh from "@/components/PullToRefresh";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export default function Settings() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const phrase = t("settings.deleteConfirmPhrase");
   const canDelete = confirmText.trim().toUpperCase() === phrase.toUpperCase();
+  const onRefresh = useCallback(async () => {}, []);
 
   const themeOptions = [
     { key: "light", label: t("settings.themeLight"), icon: Sun },
@@ -44,6 +46,7 @@ export default function Settings() {
   };
 
   return (
+    <PullToRefresh onRefresh={onRefresh}>
     <div className="min-h-screen bg-background pb-28">
       {/* Header */}
       <div className="safe-top px-6 pt-8 pb-4 flex items-center justify-between">
@@ -129,5 +132,6 @@ export default function Settings() {
         </section>
       </div>
     </div>
+    </PullToRefresh>
   );
 }
