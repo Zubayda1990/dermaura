@@ -8,7 +8,7 @@ import { matchClinicalEntries } from "@/lib/clinicalMatcher";
 import { runSafetyCheck } from "@/lib/safetyEngine";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 
-const buildPrompt = (profileData, climateStr, matchedDatabase) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
+const buildPrompt = (profileData, climateStr, matchedDatabase, lang) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
 
 USER PROFILE:
 - Age range: ${profileData.age_range || "unknown"}
@@ -45,7 +45,11 @@ INSTRUCTIONS:
 10. Provide a "weekly_plan": 7 entries with "day" (e.g. "Monday") and "focus" (a daily theme such as "Hydration focus", "Exfoliation (PM only)", "Barrier repair", "Skin reset").
 11. If any dangerous symptoms are detected, populate "safety_alerts" with symptom, severity ("moderate" | "high" | "critical"), and advice.
 
-Keep all explanations evidence-based, personalized, safe, and easy to understand.`;
+Keep all explanations evidence-based, personalized, safe, and easy to understand.
+
+LANGUAGE DIRECTIVE (NON-NEGOTIABLE):
+Write ALL human-readable prose fields (key_findings, detected_conditions, step_name, instruction, lifestyle_tip, contraindications, ingredient_rationale, ingredients_to_use.reason, ingredients_to_avoid.reason, lifestyle_recommendations.recommendation and .reason, weekly_plan.day and .focus, safety_alerts.symptom and .advice) in ${lang === "ar" ? "clear professional Arabic (Modern Standard Arabic)" : "English"}.
+Keep scientific ingredient names, INCI names, and standardized terms (e.g. Niacinamide, Retinol, Salicylic Acid, Fitzpatrick) in their original Latin/English form. Do not invent Arabic medical terminology that changes clinical meaning. Do not add new diagnosis or treatment claims.`;
 
 const RESPONSE_SCHEMA = {
   type: "object",
@@ -179,7 +183,7 @@ async function fetchClimate(profileData) {
  * @param {string|null} imageUrl - optional uploaded face image url
  * @returns {Promise<{analysis, routine, safetyAlerts, matchedEntries, climateData}>}
  */
-export async function generateAnalysis({ profileData, imageUrl = null } = {}) {
+export async function generateAnalysis({ profileData, imageUrl = null, lang = "en" } = {}) {
   const climateData = await fetchClimate(profileData);
 
   const clinicalEntries = await base44.entities.ClinicalEntry.list();
@@ -206,7 +210,7 @@ export async function generateAnalysis({ profileData, imageUrl = null } = {}) {
   let analysis;
   try {
     analysis = await base44.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(profileData, climateStr, matchedDatabase),
+      prompt: buildPrompt(profileData, climateStr, matchedDatabase, lang),
       file_urls: imageUrl ? [imageUrl] : undefined,
       response_json_schema: RESPONSE_SCHEMA,
     });

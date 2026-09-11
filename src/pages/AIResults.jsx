@@ -13,7 +13,7 @@ import PullToRefresh from "@/components/PullToRefresh";
 
 export default function AIResults() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const NextIcon = isRTL ? ArrowLeft : ArrowRight;
   const [loading, setLoading] = useState(true);
@@ -60,6 +60,7 @@ export default function AIResults() {
             concerns,
           },
           imageUrl: null,
+          lang,
         });
 
       await ensureProfile({

@@ -13,7 +13,7 @@ import { classifyAnalysisError } from "@/lib/analysisErrors";
 
 export default function SkinScan() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const fileRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -69,7 +69,7 @@ export default function SkinScan() {
 
     try {
       const { analysis, routine, safetyAlerts, matchedEntries, climateData } =
-        await generateAnalysis({ profileData, imageUrl });
+        await generateAnalysis({ profileData, imageUrl, lang });
 
       await ensureProfile({
         ...profileData,
