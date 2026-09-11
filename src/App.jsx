@@ -27,6 +27,12 @@ const ConditionSelect = lazy(() => import('@/pages/ConditionSelect'));
 const AIResults = lazy(() => import('@/pages/AIResults'));
 const ClinicalIntake = lazy(() => import('@/pages/ClinicalIntake'));
 const Settings = lazy(() => import('@/pages/Settings'));
+const About = lazy(() => import('@/pages/About'));
+const HowItWorks = lazy(() => import('@/pages/HowItWorks'));
+const Contact = lazy(() => import('@/pages/Contact'));
+const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
+const TermsOfUse = lazy(() => import('@/pages/TermsOfUse'));
+const MedicalDisclaimer = lazy(() => import('@/pages/MedicalDisclaimer'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
@@ -106,6 +112,12 @@ const AuthenticatedApp = () => {
               <Route path="/conditions" element={<ConditionSelect />} />
               <Route path="/ai-results" element={<AIResults />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsOfUse />} />
+              <Route path="/medical-disclaimer" element={<MedicalDisclaimer />} />
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>

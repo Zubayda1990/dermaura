@@ -1,11 +1,11 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ScanLine, ShieldCheck, BrainCircuit, FlaskConical } from "lucide-react";
-import BrandLogo from "@/components/BrandLogo";
 import BrandLogoWide from "@/components/BrandLogoWide";
 import TrustBadge from "@/components/TrustBadge";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
+import PublicNav from "@/components/public/PublicNav";
+import PublicFooter from "@/components/public/PublicFooter";
 import { Image } from "@/components/ui/image";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -16,86 +16,97 @@ export default function Welcome() {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
+  useEffect(() => {
+    document.title = t("web.seo.home");
+    let meta = document.querySelector('meta[name="description"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "description");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", t("web.seo.homeDesc"));
+  }, [t]);
+
   return (
-    <div className="min-h-screen bg-background text-foreground relative overflow-hidden flex flex-col">
-      {/* hero image with pearl-blue scrim for legibility */}
-      <div className="absolute inset-0">
-        <Image src={HERO_IMG} fittingType="fill" className="w-full h-full" />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, hsl(var(--background) / 0.72) 0%, hsl(var(--background) / 0.90) 55%, hsl(var(--background)) 100%)",
-          }}
-        />
-      </div>
+    <div className="min-h-screen bg-background text-foreground flex flex-col">
+      <PublicNav />
 
-      {/* top bar */}
-      <div className="relative safe-top flex items-center justify-between px-6 pt-8">
-        <BrandLogo className="h-8 sm:h-10" />
-        <LanguageSwitcher />
-      </div>
+      {/* hero section with pearl-blue scrim for legibility */}
+      <div className="relative flex-1 overflow-hidden flex flex-col">
+        <div className="absolute inset-0">
+          <Image src={HERO_IMG} fittingType="fill" className="w-full h-full" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(180deg, hsl(var(--background) / 0.72) 0%, hsl(var(--background) / 0.90) 55%, hsl(var(--background)) 100%)",
+            }}
+          />
+        </div>
 
-      <div className="relative flex-1 flex flex-col items-center justify-center px-6 text-center pb-28 md:pb-10">
-        {/* brand mark */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="mb-6"
-        >
-          <BrandLogoWide className="h-16 sm:h-20" />
-        </motion.div>
-
-        <motion.h1
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25, duration: 0.6, ease: "easeOut" }}
-          className="font-heading text-3xl sm:text-4xl font-semibold leading-tight max-w-xs"
-        >
-          {t("clinic.heroTitle")}
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35, duration: 0.6 }}
-          className="text-sm text-muted-foreground mt-3 max-w-xs leading-relaxed"
-        >
-          {t("clinic.heroDesc")}
-        </motion.p>
-
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.45, duration: 0.5 }}
-          className="mt-10"
-        >
-          <motion.button
-            onClick={() => navigate("/intake")}
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            whileTap={{ scale: 0.97 }}
-            className="px-8 py-4 rounded-full bg-primary text-primary-foreground font-semibold flex items-center gap-2 premium-shadow"
+        <div className="relative flex-1 flex flex-col items-center justify-center px-6 text-center pb-28 md:pb-10 pt-10">
+          {/* brand mark */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="mb-6"
           >
-            <ScanLine className="w-5 h-5" />
-            {t("clinic.ctaScan")}
-          </motion.button>
-        </motion.div>
+            <BrandLogoWide className="h-16 sm:h-20" />
+          </motion.div>
 
-        {/* trust badges */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6, duration: 0.6 }}
-          className="mt-14 flex items-center gap-7"
-        >
-          <TrustBadge icon={FlaskConical} label={t("clinic.trustEvidence")} />
-          <TrustBadge icon={BrainCircuit} label={t("clinic.trustAI")} />
-          <TrustBadge icon={ShieldCheck} label={t("clinic.trustSecure")} />
-        </motion.div>
+          <motion.h1
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.25, duration: 0.6, ease: "easeOut" }}
+            className="font-heading text-3xl sm:text-4xl font-semibold leading-tight max-w-xs"
+          >
+            {t("clinic.heroTitle")}
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35, duration: 0.6 }}
+            className="text-sm text-muted-foreground mt-3 max-w-xs leading-relaxed"
+          >
+            {t("clinic.heroDesc")}
+          </motion.p>
+
+          {/* CTA */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45, duration: 0.5 }}
+            className="mt-10"
+          >
+            <motion.button
+              onClick={() => navigate("/intake")}
+              animate={{ scale: [1, 1.04, 1] }}
+              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              whileTap={{ scale: 0.97 }}
+              className="px-8 py-4 rounded-full bg-primary text-primary-foreground font-semibold flex items-center gap-2 premium-shadow min-h-[44px]"
+            >
+              <ScanLine className="w-5 h-5" />
+              {t("clinic.ctaScan")}
+            </motion.button>
+          </motion.div>
+
+          {/* trust badges */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.6, duration: 0.6 }}
+            className="mt-14 flex items-center gap-7"
+          >
+            <TrustBadge icon={FlaskConical} label={t("clinic.trustEvidence")} />
+            <TrustBadge icon={BrainCircuit} label={t("clinic.trustAI")} />
+            <TrustBadge icon={ShieldCheck} label={t("clinic.trustSecure")} />
+          </motion.div>
+        </div>
       </div>
+
+      <PublicFooter />
     </div>
   );
 }
