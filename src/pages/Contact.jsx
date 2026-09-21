@@ -2,6 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 import PublicPageShell from "@/components/public/PublicPageShell";
+import ContactForm from "@/components/public/ContactForm";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function Contact() {
@@ -40,6 +41,8 @@ export default function Contact() {
             {t("web.contact.cta")}
           </a>
         </motion.div>
+
+        <ContactForm />
       </div>
     </PublicPageShell>
   );
