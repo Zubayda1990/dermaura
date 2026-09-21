@@ -33,6 +33,9 @@ const Contact = lazy(() => import('@/pages/Contact'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const TermsOfUse = lazy(() => import('@/pages/TermsOfUse'));
 const MedicalDisclaimer = lazy(() => import('@/pages/MedicalDisclaimer'));
+const CookiePolicy = lazy(() => import('@/pages/CookiePolicy'));
+const DataDeletion = lazy(() => import('@/pages/DataDeletion'));
+const PrivacyOfficer = lazy(() => import('@/pages/PrivacyOfficer'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
@@ -118,6 +121,9 @@ const AuthenticatedApp = () => {
               <Route path="/privacy" element={<PrivacyPolicy />} />
               <Route path="/terms" element={<TermsOfUse />} />
               <Route path="/medical-disclaimer" element={<MedicalDisclaimer />} />
+              <Route path="/cookie" element={<CookiePolicy />} />
+              <Route path="/data-deletion" element={<DataDeletion />} />
+              <Route path="/privacy-officer" element={<PrivacyOfficer />} />
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>

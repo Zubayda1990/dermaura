@@ -68,6 +68,21 @@ export default function PublicFooter() {
                   {t("web.footer.medical")}
                 </Link>
               </li>
+              <li>
+                <Link to="/cookie" className="text-sm text-muted-foreground hover:text-foreground min-h-[44px] flex items-center">
+                  {t("web.footer.cookie")}
+                </Link>
+              </li>
+              <li>
+                <Link to="/data-deletion" className="text-sm text-muted-foreground hover:text-foreground min-h-[44px] flex items-center">
+                  {t("web.footer.dataDeletion")}
+                </Link>
+              </li>
+              <li>
+                <Link to="/privacy-officer" className="text-sm text-muted-foreground hover:text-foreground min-h-[44px] flex items-center">
+                  {t("web.footer.privacyOfficer")}
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

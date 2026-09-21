@@ -32,6 +32,12 @@ export default function MedicalDisclaimer() {
             {t("web.medical.subtitle")}
           </p>
 
+          <div className="rounded-lg border border-border bg-accent/50 p-4 mb-8">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t("web.legal.lawyerNotice")}
+            </p>
+          </div>
+
           <div className="space-y-4 text-sm leading-relaxed text-foreground">
             <p>{t("web.medical.p1")}</p>
             <p className="font-medium">{t("web.medical.p2")}</p>
@@ -43,6 +49,10 @@ export default function MedicalDisclaimer() {
             <p>{t("web.medical.p3")}</p>
             <p>{t("web.medical.p4")}</p>
           </div>
+
+          <p className="text-sm text-muted-foreground mt-8 pt-6 border-t border-border">
+            {t("web.legal.lastUpdated")}
+          </p>
         </motion.div>
       </div>
     </PublicPageShell>
