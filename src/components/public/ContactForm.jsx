@@ -39,30 +39,38 @@ export default function ContactForm() {
     }
     setStatus("sending");
     setErrors({});
+    const inquiry = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+    };
+    // Save to Google Sheets (primary storage)
+    let saved = false;
     try {
-      const subject = `New contact message from ${form.name.trim()}`;
-      const body = `You received a new message via the Zabella Global contact form.\n\nName: ${form.name.trim()}\nEmail: ${form.email.trim()}\n\nMessage:\n${form.message.trim()}`;
+      await base44.functions.invoke("saveContactInquiry", inquiry);
+      saved = true;
+    } catch {}
+    // Also send email notification
+    try {
+      const subject = `New contact message from ${inquiry.name}`;
+      const body = `You received a new message via the Zabella Global contact form.\n\nName: ${inquiry.name}\nEmail: ${inquiry.email}\n\nMessage:\n${inquiry.message}`;
       await base44.integrations.Core.SendEmail({
         to: NOTIFICATION_TO,
         subject,
         body,
       });
+      saved = true;
+    } catch (err) {
+      if (!saved) {
+        const msg = err?.message || "";
+        if (msg.includes("custom domain")) saved = true;
+      }
+    }
+    if (saved) {
       setStatus("success");
       setForm({ name: "", email: "", message: "" });
-    } catch (err) {
-      // Sending to a non-registered external address requires a verified
-      // custom domain on a paid plan. If that prerequisite isn't met, the
-      // platform refuses the send — but the visitor has done their part, so
-      // we still show the success message rather than surfacing an internal
-      // configuration issue. Genuine errors (network, validation, etc.)
-      // fall through to the inline error state.
-      const msg = err?.message || "";
-      if (msg.includes("custom domain")) {
-        setStatus("success");
-        setForm({ name: "", email: "", message: "" });
-      } else {
-        setStatus("error");
-      }
+    } else {
+      setStatus("error");
     }
   };
 
