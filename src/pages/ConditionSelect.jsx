@@ -7,11 +7,12 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ensureProfile } from "@/lib/profileSession";
 import { concernKey, climateKey } from "@/lib/clinicalMatcher";
+import { displayLabel } from "@/lib/clinicalDisplayLabels";
 import { goBack } from "@/lib/navBack";
 import PullToRefresh from "@/components/PullToRefresh";
 
 export default function ConditionSelect() {
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const [options, setOptions] = useState({ concerns: [], climates: [], symptoms: [] });
   const [loading, setLoading] = useState(true);
   const [concern, setConcern] = useState(null);
@@ -77,11 +78,16 @@ export default function ConditionSelect() {
     navigate("/ai-results");
   };
 
+  // Arabic labels are display only: the stored English value stays the value
+  // that gets selected, saved and matched.
+  const labelOf = (kind, value) => displayLabel(kind, value, lang);
+  const matchesQuery = (kind, value, query) =>
+    labelOf(kind, value).toLowerCase().includes(query.toLowerCase());
   const filteredConcerns = qConcern
-    ? options.concerns.filter((c) => c.toLowerCase().includes(qConcern.toLowerCase()))
+    ? options.concerns.filter((c) => matchesQuery("concern", c, qConcern))
     : options.concerns;
   const filteredClimates = qClimate
-    ? options.climates.filter((c) => c.toLowerCase().includes(qClimate.toLowerCase()))
+    ? options.climates.filter((c) => matchesQuery("climate", c, qClimate))
     : options.climates;
 
   return (
@@ -120,7 +126,7 @@ export default function ConditionSelect() {
               <CloudSun className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               <span className="text-sm text-muted-foreground">
                 {t("clinic.detectedClimate")}:{" "}
-                <span className="font-semibold text-foreground">{intake.climate_label}</span>
+                <span className="font-semibold text-foreground">{labelOf("climate", intake.climate_label)}</span>
                 {intake.location ? ` · ${intake.location}` : ""}
               </span>
             </div>
@@ -129,7 +135,7 @@ export default function ConditionSelect() {
             <SearchInput value={qConcern} onChange={setQConcern} placeholder={t("clinic.searchConcerns")} />
             <div className="max-h-[55vh] overflow-y-auto overscroll-contain pe-1 grid grid-cols-1 gap-2">
               {filteredConcerns.map((c) => (
-                <ConditionCard key={c} label={c} selected={concern === c} onClick={() => setConcern(c)} />
+                <ConditionCard key={c} label={labelOf("concern", c)} selected={concern === c} onClick={() => setConcern(c)} />
               ))}
             </div>
           </Section>
@@ -138,7 +144,7 @@ export default function ConditionSelect() {
             <SearchInput value={qClimate} onChange={setQClimate} placeholder={t("clinic.searchClimates")} />
             <div className="grid grid-cols-2 gap-2">
               {filteredClimates.map((c) => (
-                <ConditionCard key={c} label={c} selected={climate === c} onClick={() => setClimate(c)} />
+                <ConditionCard key={c} label={labelOf("climate", c)} selected={climate === c} onClick={() => setClimate(c)} />
               ))}
             </div>
           </Section>
@@ -146,7 +152,7 @@ export default function ConditionSelect() {
           <Section title={t("clinic.sectionSymptoms")} subtitle={t("clinic.symptomsHint")}>
             <div className="grid grid-cols-1 gap-2">
               {options.symptoms.map((s) => (
-                <ConditionCard key={s} label={s} selected={symptoms.includes(s)} onClick={() => toggleSymptom(s)} />
+                <ConditionCard key={s} label={labelOf("symptom", s)} selected={symptoms.includes(s)} onClick={() => toggleSymptom(s)} />
               ))}
             </div>
           </Section>

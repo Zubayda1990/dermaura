@@ -108,7 +108,9 @@ const collector = () => {
   return {
     items,
     add: (id, text) => {
-      if (typeof text === "string" && text.trim()) items.push({ id, text });
+      // Per-field guard: text the engine already wrote in Arabic is left exactly
+      // as stored, so one Arabic field can never block the English ones beside it.
+      if (typeof text === "string" && text.trim() && !hasArabic(text)) items.push({ id, text });
     },
   };
 };
@@ -205,7 +207,7 @@ export async function localizeResultsContent(profile, lang) {
       }
     : profile;
 
-  if (lang !== "ar" || hasArabic(analysis.key_findings)) return prepared;
+  if (lang !== "ar") return prepared;
   const items = collectResults(prepared);
   if (items.length === 0) return prepared;
   try {
@@ -221,8 +223,7 @@ export async function localizeResultsContent(profile, lang) {
  */
 export async function localizeRoutineContent(profile, lang) {
   if (!profile || !profile.routine) return profile;
-  const firstStepName = ((profile.routine.morning || [])[0] || {}).step_name;
-  if (lang !== "ar" || hasArabic(firstStepName)) return profile;
+  if (lang !== "ar") return profile;
   const items = collectRoutine(profile);
   if (items.length === 0) return profile;
   try {
