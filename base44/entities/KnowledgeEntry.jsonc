@@ -1,0 +1,65 @@
+{
+  "name": "KnowledgeEntry",
+  "type": "object",
+  "properties": {
+    "knowledge_id": {
+      "type": "string",
+      "description": "Unique knowledge base identifier (e.g. ZG-SKIN-006)"
+    },
+    "category_en": {
+      "type": "string",
+      "description": "Category (English)"
+    },
+    "category_ar": {
+      "type": "string",
+      "description": "Category (Arabic)"
+    },
+    "topic_en": {
+      "type": "string",
+      "description": "Topic (English)"
+    },
+    "topic_ar": {
+      "type": "string",
+      "description": "Topic (Arabic)"
+    },
+    "scientific_information_en": {
+      "type": "string"
+    },
+    "scientific_information_ar": {
+      "type": "string"
+    },
+    "practical_application_en": {
+      "type": "string"
+    },
+    "practical_application_ar": {
+      "type": "string"
+    },
+    "safety_warnings_en": {
+      "type": "string"
+    },
+    "safety_warnings_ar": {
+      "type": "string"
+    },
+    "source_title_en": {
+      "type": "string"
+    },
+    "source_title_ar": {
+      "type": "string"
+    },
+    "source_page": {
+      "type": "string"
+    },
+    "evidence_type": {
+      "type": "string"
+    },
+    "review_status": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "knowledge_id"
+  ]
+}
