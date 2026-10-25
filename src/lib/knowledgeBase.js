@@ -21,8 +21,17 @@ const KNOWLEDGE_TRIGGERS = {
     "ترطيب", "مرطب", "جفاف", "حاجز", "رطوبه", "سيراميد", "هيالورون", "حساسيه", "احمرار",
   ],
   "ZG-SKIN-007": [
-    "occlusiv", "petrolatum", "squalane", "lanolin", "mineral oil", "winter", "cold",
-    "بارد", "شتاء", "رياح",
+    // This record's own content and source cover occlusive ingredients whose film
+    // "can reduce evaporative water loss" (Bolognia 5th Ed. 2024, Ch. 153,
+    // Cosmetics and Cosmeceuticals). Terms for the conditions that mechanism
+    // addresses — severe dryness, chapping and a compromised barrier — are
+    // therefore supported by the record itself.
+    "occlusiv", "petrolatum", "squalane", "lanolin", "mineral oil", "dimet",
+    "water loss", "evaporat", "tewl", "transepidermal", "dehydrat",
+    "dry", "xerosis", "chapped", "chapping", "crack", "fissure", "flak",
+    "barrier", "winter", "cold", "wind",
+    "بارد", "شتاء", "رياح", "جفاف", "تشقق", "تشققات", "تقشر", "قشور",
+    "حاجز البشرة", "فقدان الماء", "فقدان الرطوبة",
   ],
   "ZG-SKIN-008": [
     "cleans", "cleanser", "surfactant", "soap", "wash", "micellar", "oily", "sebum",

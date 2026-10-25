@@ -22,6 +22,7 @@ const TRANSLATED_FIELDS = [
   "korean_herbal_extract",
   "expected_timeframe",
   "lifestyle_recommendation",
+  "contraindications",
 ];
 
 const RESPONSE_SCHEMA = {
@@ -73,11 +74,16 @@ function writeCache(key, value) {
   }
 }
 
+// Clinical rows carry their own database record id: the AIResults screen passes
+// raw records (id), the stored analysis carries normalized match objects
+// (record_id). Either identity resolves the same row back to its translation.
+const rowKey = (row) => String((row && (row.id || row.record_id)) || "");
+
 function applyTranslations(rows, translated) {
   if (!translated || translated.length === 0) return rows;
-  const byId = new Map(translated.map((t) => [t && t.id, t]));
+  const byId = new Map(translated.map((t) => [String((t && t.id) || ""), t]));
   return rows.map((row) => {
-    const t = byId.get(row.id);
+    const t = byId.get(rowKey(row));
     if (!t) return row;
     const localized = { ...row };
     TRANSLATED_FIELDS.forEach((field) => {
@@ -99,12 +105,15 @@ function applyTranslations(rows, translated) {
 export async function localizeClinicalRows(rows, lang) {
   if (!rows || rows.length === 0 || lang !== "ar") return rows || [];
 
-  const cacheKey = CACHE_PREFIX + rows.map((row) => row.id).join("_");
+  const keyed = rows.filter((row) => rowKey(row));
+  if (keyed.length === 0) return rows;
+
+  const cacheKey = CACHE_PREFIX + keyed.map(rowKey).join("_");
   let translated = readCache(cacheKey);
 
   if (!translated) {
-    const payload = rows.map((row) => {
-      const item = { id: row.id };
+    const payload = keyed.map((row) => {
+      const item = { id: rowKey(row) };
       TRANSLATED_FIELDS.forEach((field) => {
         item[field] = row[field] || "";
       });

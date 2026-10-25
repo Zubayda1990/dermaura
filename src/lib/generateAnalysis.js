@@ -219,15 +219,17 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     lang
   );
 
-  const matchedDatabase = (matchedEntries.length > 0
-    ? matchedEntries
-    : clinicalEntries.slice(0, 6)
-  )
-    .map(
-      (e) =>
-        `[${e.skin_concern} | ${e.climate_type}] Active: ${e.cosmetic_active_ingredient} | Herb: ${e.korean_herbal_extract} | Lifestyle: ${e.lifestyle_recommendation} | Contraindications: ${e.contraindications}`
-    )
-    .join("\n");
+  // No substitutes: when nothing matches the profile, the prompt is told so
+  // explicitly instead of being handed unrelated clinical rows.
+  const matchedDatabase =
+    matchedEntries.length > 0
+      ? matchedEntries
+          .map(
+            (e) =>
+              `[${e.skin_concern} | ${e.climate_type}] Active: ${e.cosmetic_active_ingredient} | Herb: ${e.korean_herbal_extract} | Lifestyle: ${e.lifestyle_recommendation} | Contraindications: ${e.contraindications}`
+          )
+          .join("\n")
+      : "No clinical record matched this profile's condition. Do not invent actives, herbal extracts, lifestyle advice or clinical references that are not listed above.";
 
   const climateStr = climateData
     ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C`

@@ -15,6 +15,50 @@ const CONCERN_KEYWORDS = {
   dullness: ["dull", "uneven texture", "keratinized", "roughness"],
 };
 
+// Free-text synonyms (English + Arabic) that identify each concern family when a
+// condition arrives as a full database label, a Baumann-style name, or an Arabic
+// name instead of an onboarding key. Matched against normalized text, so Arabic
+// entries carry no definite article ("جفاف" also covers "الجفاف").
+const CONCERN_SYNONYMS = {
+  acne: [
+    "breakout", "break-out", "pimple", "blemish", "congestion", "comedone", "comedonal",
+    "blackhead", "whitehead", "seborrheic", "seborrhoeic", "folliculitis",
+    "حب الشباب", "البثور", "بثور", "حبوب", "رؤوس سوداء", "مسام مسدودة",
+  ],
+  aging: [
+    "wrinkle", "fine line", "photoaging", "photo-aging", "elastosis", "sagging", "laxity",
+    "firmness", "collagen", "mature skin", "menopause", "stretch mark", "atrophic scar",
+    "التجاعيد", "تجاعيد", "الخطوط الدقيقة", "خطوط دقيقة", "ترهل", "ترهلات", "شيخوخة",
+    "علامات تقدم السن", "تقدم السن",
+  ],
+  pigmentation: [
+    "hyperpigmentation", "melasma", "dark spot", "sun spot", "solar lentigo", "lentigo",
+    "uneven tone", "uneven skin tone", "post-inflammatory", "dyschromia", "blotchy",
+    "التصبغ", "تصبغ", "البقع الداكنة", "بقع داكنة", "الكلف", "كلف", "اسمرار",
+    "لون غير موحد", "نمش",
+  ],
+  dryness: [
+    "dryness", "dry skin", "xerosis", "dehydration", "dehydrated", "chapped", "chapping",
+    "cracked", "cracking", "fissure", "flaking", "flaky", "desquamation", "scaling",
+    "roughness", "tightness", "tewl", "water loss", "barrier damage", "barrier impairment",
+    "impaired barrier", "compromised barrier", "impaired water-oil balance", "windburn",
+    "الجفاف", "جفاف", "جاف", "جافة", "تشقق", "تشققات", "تقشر", "قشور", "خشونة", "خشن",
+    "فقدان الماء", "فقدان الرطوبة", "حاجز البشرة", "ضعف الحاجز", "الحاجز الواقي", "جفاف شديد",
+  ],
+  sensitivity: [
+    "sensitivity", "sensitive", "reactive", "rosacea", "redness", "erythema", "irritation",
+    "irritated", "stinging", "burning", "flushing", "telangiectasia", "heat rash",
+    "eczema", "atopic", "dermatitis", "perioral",
+    "الحساسية", "حساسية", "حساسة", "الاحمرار", "احمرار", "الوردية", "تهيج",
+    "التهاب الجلد", "الإكزيما", "إكزيما", "حرقان", "لسع",
+  ],
+  dullness: [
+    "dullness", "dull skin", "lack of radiance", "sallow", "tired skin", "grey tone",
+    "gray tone",
+    "البهتان", "بهتان", "بهتة", "شحوب", "بشرة باهتة", "نقص الإشراق",
+  ],
+};
+
 /**
  * Robust text normalization for comparing concerns/climates across sources.
  * Handles: trimming, case, repeated whitespace, Arabic diacritics/tatweel,
@@ -97,14 +141,77 @@ function matchesKeywords(text, keywords) {
  * @param {array} entries - ClinicalEntry records from the database
  * @returns {array} matched clinical entries
  */
+/**
+ * How many clinical rows may feed one analysis. Same ceiling the engine used
+ * before, so only relevance changes — never the amount of clinical context.
+ */
+const MAX_CLINICAL_MATCHES = 6;
+
+/**
+ * Relevance of one clinical row for the selected condition: how specifically
+ * its own label carries the condition's keywords, whether it IS the selected
+ * condition, and whether it survived the climate narrowing.
+ */
+function relevanceScore(entry, concernText, keywords, climateMatched) {
+  const label = String(entry.skin_concern || "").toLowerCase();
+  let score = keywords.reduce((n, kw) => n + (label.includes(kw) ? 1 : 0), 0);
+  if (normalizeText(entry.skin_concern) === normalizeText(concernText)) score += 6;
+  if (climateMatched) score += 2;
+  return score;
+}
+
+function toMatch(entry) {
+  return {
+    record_id: entry.record_id,
+    skin_concern: entry.skin_concern,
+    climate_type: entry.climate_type,
+    cosmetic_active_ingredient: entry.cosmetic_active_ingredient,
+    korean_herbal_extract: entry.korean_herbal_extract,
+    expected_timeframe: entry.expected_timeframe,
+    lifestyle_recommendation: entry.lifestyle_recommendation,
+    contraindications: entry.contraindications,
+    severity_level: entry.severity_level,
+    mechanism_of_action: entry.mechanism_of_action,
+    classical_formula: entry.classical_formula,
+    conflicting_ingredients: entry.conflicting_ingredients,
+    pregnancy_safe: entry.pregnancy_safe,
+  };
+}
+
+/**
+ * Matches user concerns + climate to the best ClinicalEntry rows.
+ * Returns the most relevant matches (deduplicated, best first, bounded).
+ *
+ * @param {string[]} concerns - onboarding concern keys, condition names, or record ids
+ * @param {object} climate - Open-Meteo current weather object
+ * @param {array} entries - ClinicalEntry records from the database
+ * @returns {array} matched clinical entries
+ */
 export function matchClinicalEntries(concerns, climate, entries) {
   if (!entries || entries.length === 0) return [];
   const climateTags = deriveClimateTags(climate);
-  const matches = [];
-  const seen = new Set();
+  const scored = new Map();
+
+  const consider = (entry, score) => {
+    if (!entry) return;
+    const previous = scored.get(entry.id);
+    if (!previous || score > previous.score) scored.set(entry.id, { entry, score });
+  };
 
   (concerns || []).forEach((concern) => {
-    const concernKws = CONCERN_KEYWORDS[concern];
+    // A condition may also be selected by its own database record id.
+    const key = normalizeText(concern);
+    if (key) {
+      const byRecordId = entries.filter((e) => normalizeText(e.record_id) === key);
+      if (byRecordId.length > 0) {
+        byRecordId.forEach((e) => consider(e, MAX_CLINICAL_MATCHES));
+        return;
+      }
+    }
+
+    // Condition names, Baumann labels and Arabic/English synonyms all resolve
+    // here; an unknown condition resolves to null and adds no records at all.
+    const concernKws = resolveConcernKeywords(concern);
     if (!concernKws) return;
 
     // Step 1: match on skin concern
@@ -119,30 +226,47 @@ export function matchClinicalEntries(concerns, climate, entries) {
       if (climateMatches.length > 0) break;
     }
 
-    // Fallback: if no climate-specific match, use the concern matches as-is
-    const finalMatches = climateMatches.length > 0 ? climateMatches : concernMatches;
-
-    finalMatches.forEach((entry) => {
-      if (seen.has(entry.id)) return;
-      seen.add(entry.id);
-      matches.push({
-        skin_concern: entry.skin_concern,
-        climate_type: entry.climate_type,
-        cosmetic_active_ingredient: entry.cosmetic_active_ingredient,
-        korean_herbal_extract: entry.korean_herbal_extract,
-        expected_timeframe: entry.expected_timeframe,
-        lifestyle_recommendation: entry.lifestyle_recommendation,
-        contraindications: entry.contraindications,
-        severity_level: entry.severity_level,
-        mechanism_of_action: entry.mechanism_of_action,
-        classical_formula: entry.classical_formula,
-        conflicting_ingredients: entry.conflicting_ingredients,
-        pregnancy_safe: entry.pregnancy_safe,
-      });
-    });
+    // Step 3: rank — the selected condition and climate-matched rows come first
+    const climateMatched = climateMatches.length > 0;
+    (climateMatched ? climateMatches : concernMatches).forEach((e) =>
+      consider(e, relevanceScore(e, concern, concernKws, climateMatched))
+    );
   });
 
-  return matches;
+  return Array.from(scored.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_CLINICAL_MATCHES)
+    .map(({ entry }) => toMatch(entry));
+}
+
+/**
+ * Resolves any condition label — an onboarding key, a database condition name,
+ * a Baumann-style label, a record id, or an Arabic name — to the keyword family
+ * used for matching. Returns null when the label identifies no known concern
+ * family, so a condition that matches nothing contributes no records at all
+ * instead of pulling in unrelated ones.
+ */
+function resolveConcernKeywords(concernText) {
+  const text = normalizeText(concernText);
+  if (!text) return null;
+
+  // 1. Onboarding key, or a normalized condition name used verbatim as a key.
+  if (CONCERN_KEYWORDS[text]) return CONCERN_KEYWORDS[text];
+
+  // 2. A key contained in a longer display label, e.g. "Extreme Facial Dryness".
+  for (const [key, keywords] of Object.entries(CONCERN_KEYWORDS)) {
+    if (text.includes(key)) return keywords;
+  }
+
+  // 3. A known synonym carried by the label (English or Arabic).
+  for (const [key, synonyms] of Object.entries(CONCERN_SYNONYMS)) {
+    if (synonyms.some((synonym) => text.includes(normalizeText(synonym)))) {
+      return CONCERN_KEYWORDS[key];
+    }
+  }
+
+  // 4. A matching keyword that the label itself contains (e.g. a Baumann label).
+  return findConcernKeywords(concernText);
 }
 
 // Reverse-lookup: find the CONCERN_KEYWORDS list whose keywords appear in a
@@ -180,7 +304,7 @@ export function matchBySelection(selection, entries) {
 
   // 2. Keyword fallback if no exact concern match.
   if (concernMatches.length === 0) {
-    const kws = findConcernKeywords(sel.concern);
+    const kws = resolveConcernKeywords(sel.concern);
     if (kws) {
       concernMatches = entries.filter((e) =>
         matchesKeywords(e.skin_concern, kws)

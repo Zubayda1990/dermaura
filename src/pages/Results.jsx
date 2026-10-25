@@ -5,6 +5,7 @@ import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, Flas
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { localizeClinicalRows } from "@/lib/clinicalLocalization";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ScoreRing from "@/components/results/ScoreRing";
@@ -15,16 +16,27 @@ import ResultsPDFButton from "@/components/results/ResultsPDFButton";
 
 export default function Results() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const p = await loadCurrentProfile();
     if (!p) { navigate("/intake"); return; }
-    setProfile(p);
+    // Clinical-database rows are stored in English; on the Arabic interface they
+    // are localized for display, keeping scientific names in Latin script.
+    const matches = (p.analysis_result && p.analysis_result.clinical_matches) || [];
+    if (matches.length > 0) {
+      const localized = await localizeClinicalRows(matches, lang);
+      setProfile({
+        ...p,
+        analysis_result: { ...p.analysis_result, clinical_matches: localized },
+      });
+    } else {
+      setProfile(p);
+    }
     setLoading(false);
-  }, [navigate]);
+  }, [navigate, lang]);
 
   useEffect(() => {
     load();
