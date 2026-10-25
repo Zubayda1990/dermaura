@@ -11,9 +11,10 @@
 
 import { base44 } from "@/api/base44Client";
 
-const CACHE_PREFIX = "clinicalAr_";
+const CACHE_PREFIX = "clinicalAr2_";
 
-// Only the fields these rows actually display to the user.
+// Only the fields these rows actually display to the user — on screen and in
+// the exported report.
 const TRANSLATED_FIELDS = [
   "skin_concern",
   "climate_type",
@@ -23,6 +24,11 @@ const TRANSLATED_FIELDS = [
   "expected_timeframe",
   "lifestyle_recommendation",
   "contraindications",
+  "severity_level",
+  "mechanism_of_action",
+  "classical_formula",
+  "conflicting_ingredients",
+  "pregnancy_safe",
 ];
 
 const RESPONSE_SCHEMA = {
@@ -102,34 +108,60 @@ function applyTranslations(rows, translated) {
  * @param {string} lang - interface language ("en" | "ar")
  * @returns {Promise<array>} rows ready to display
  */
-export async function localizeClinicalRows(rows, lang) {
-  if (!rows || rows.length === 0 || lang !== "ar") return rows || [];
-
+// Shared translation pass. Returns null when the translation is unavailable so
+// callers can fall back to the stored English text.
+async function translateRows(rows) {
   const keyed = rows.filter((row) => rowKey(row));
-  if (keyed.length === 0) return rows;
+  if (keyed.length === 0) return null;
 
   const cacheKey = CACHE_PREFIX + keyed.map(rowKey).join("_");
-  let translated = readCache(cacheKey);
+  const cached = readCache(cacheKey);
+  if (cached) return cached;
 
-  if (!translated) {
-    const payload = keyed.map((row) => {
-      const item = { id: rowKey(row) };
-      TRANSLATED_FIELDS.forEach((field) => {
-        item[field] = row[field] || "";
-      });
-      return item;
+  const payload = keyed.map((row) => {
+    const item = { id: rowKey(row) };
+    TRANSLATED_FIELDS.forEach((field) => {
+      item[field] = row[field] || "";
     });
-    try {
-      const res = await base44.integrations.Core.InvokeLLM({
-        prompt: buildPrompt(payload),
-        response_json_schema: RESPONSE_SCHEMA,
-      });
-      translated = (res && res.rows) || [];
-      if (translated.length > 0) writeCache(cacheKey, translated);
-    } catch {
-      return rows;
-    }
+    return item;
+  });
+  try {
+    const res = await base44.integrations.Core.InvokeLLM({
+      prompt: buildPrompt(payload),
+      response_json_schema: RESPONSE_SCHEMA,
+    });
+    const translated = (res && res.rows) || [];
+    if (translated.length === 0) return null;
+    writeCache(cacheKey, translated);
+    return translated;
+  } catch {
+    return null;
   }
+}
 
-  return applyTranslations(rows, translated);
+export async function localizeClinicalRows(rows, lang) {
+  if (!rows || rows.length === 0 || lang !== "ar") return rows || [];
+  const translated = await translateRows(rows);
+  return translated ? applyTranslations(rows, translated) : rows;
+}
+
+/**
+ * Localizes plain clinical-database values — condition names, climate types and
+ * symptom descriptions — for display. The stored value is returned unchanged
+ * alongside, so stored selections and matching keep using the original text.
+ *
+ * @param {string[]} values - distinct values read from the clinical database
+ * @param {string} lang - interface language
+ * @returns {Promise<string[]>} display labels, in the same order as the input
+ */
+export async function localizeClinicalValues(values, lang) {
+  if (!Array.isArray(values) || values.length === 0 || lang !== "ar") return values || [];
+  const translated = await translateRows(values.map((value) => ({ id: value, skin_concern: value })));
+  if (!translated) return values;
+  const byId = new Map(translated.map((t) => [String((t && t.id) || ""), t]));
+  return values.map((value) => {
+    const t = byId.get(String(value));
+    const label = t && typeof t.skin_concern === "string" ? t.skin_concern.trim() : "";
+    return label || value;
+  });
 }

@@ -4,12 +4,12 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Mail, ArrowLeft, Loader2 } from "lucide-react";
+import { Mail, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ForgotPassword() {
-  const { t } = useLanguage();
+  const { t, isRTL } = useLanguage();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -34,7 +34,9 @@ export default function ForgotPassword() {
       subtitle={t("auth.resetSubtitle")}
       footer={
         <Link to="/login" className="text-primary font-medium hover:underline">
-          <ArrowLeft className="w-3 h-3 inline mr-1" />{t("auth.backToLogin")}
+          {isRTL
+            ? <ArrowRight className="w-3 h-3 inline ms-1" />
+            : <ArrowLeft className="w-3 h-3 inline ms-1" />}{t("auth.backToLogin")}
         </Link>
       }
     >
@@ -47,7 +49,7 @@ export default function ForgotPassword() {
           <div className="space-y-2">
             <Label htmlFor="email">{t("auth.emailAddress")}</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
+              <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
               <Input
                 id="email"
                 type="email"
@@ -56,7 +58,7 @@ export default function ForgotPassword() {
                 placeholder={t("auth.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-10 h-12"
+                className="ps-10 h-12"
                 required
               />
             </div>
@@ -64,7 +66,7 @@ export default function ForgotPassword() {
           <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
             {loading ? (
               <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                <Loader2 className="w-4 h-4 ms-2 animate-spin" />
                 {t("auth.sending")}
               </>
             ) : (

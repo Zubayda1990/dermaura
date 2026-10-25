@@ -6,7 +6,7 @@ import ContactForm from "@/components/public/ContactForm";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function Contact() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <PublicPageShell seoTitleKey="web.seo.contact" seoDescKey="web.seo.contactDesc">
@@ -32,7 +32,7 @@ export default function Contact() {
           </div>
 
           <a
-            href="https://wa.me/962787965033?text=Hi%2C%20I%27d%20like%20a%20skincare%20consultation"
+            href={`https://wa.me/962787965033?text=${encodeURIComponent(lang === "ar" ? "مرحبًا، أرغب باستشارة للعناية بالبشرة" : "Hi, I'd like a skincare consultation")}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-6 py-4 rounded-full bg-[#25D366] text-white font-semibold min-h-[44px]"

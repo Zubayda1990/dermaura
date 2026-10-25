@@ -307,7 +307,7 @@ export default function Onboarding() {
               <Link
                 to="/dashboard"
                 className="p-2 text-muted-foreground hover:text-foreground transition-colors"
-                title="Dashboard"
+                title={t("dashboard.title")}
               >
                 <BarChart3 className="w-4 h-4" />
               </Link>

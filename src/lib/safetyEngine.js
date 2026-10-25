@@ -4,28 +4,117 @@
  * combinations, and pregnancy-unsafe ingredients that the LLM may have missed.
  * This is a belt-and-suspenders layer — the LLM is instructed to avoid these,
  * but this guarantees safety regardless of LLM compliance.
+ *
+ * Alert wording is bilingual: the stored alert is written in the interface
+ * language of the analysis, with ingredient names kept in Latin script.
  */
 
 // Known harmful ingredient pairs that should NOT be applied in the same routine phase.
 const HARMFUL_PAIRS = [
-  { a: "retinol", b: "glycolic", reason: "Retinol and glycolic acid (AHA) in the same phase over-exfoliate and damage the skin barrier. Use AHA in the morning and retinol at night, or alternate nights." },
-  { a: "retinol", b: "lactic", reason: "Retinol and lactic acid (AHA) in the same phase over-exfoliate. Separate by phase or alternate nights." },
-  { a: "retinol", b: "salicylic", reason: "Retinol and salicylic acid (BHA) together increase irritation. Use BHA in the morning and retinol at night." },
-  { a: "retinol", b: "benzoyl", reason: "Benzoyl peroxide oxidizes retinol, rendering it ineffective. Use at different times of day." },
-  { a: "retinol", b: "vitamin c", reason: "Vitamin C and retinol applied together can irritate. Use vitamin C in the AM and retinol in the PM." },
-  { a: "retinol", b: "ascorbic", reason: "L-ascorbic acid and retinol together can irritate. Use vitamin C in the AM and retinol in the PM." },
-  { a: "glycolic", b: "salicylic", reason: "Combining AHA and BHA in one step over-exfoliates. Alternate use instead." },
-  { a: "benzoyl", b: "vitamin c", reason: "Benzoyl peroxide can oxidize vitamin C, reducing its effectiveness. Use at different times." },
+  {
+    a: "retinol",
+    b: "glycolic",
+    reason: {
+      en: "Retinol and glycolic acid (AHA) in the same phase over-exfoliate and damage the skin barrier. Use AHA in the morning and retinol at night, or alternate nights.",
+      ar: "Retinol و glycolic acid (AHA) في المرحلة نفسها يُفرطان في التقشير ويضرّان بحاجز البشرة. استخدم AHA صباحًا و retinol ليلًا، أو نوّع بين الليالي.",
+    },
+  },
+  {
+    a: "retinol",
+    b: "lactic",
+    reason: {
+      en: "Retinol and lactic acid (AHA) in the same phase over-exfoliate. Separate by phase or alternate nights.",
+      ar: "Retinol و lactic acid (AHA) في المرحلة نفسها يُفرطان في التقشير. افصل بينهما بحسب المرحلة أو نوّع بين الليالي.",
+    },
+  },
+  {
+    a: "retinol",
+    b: "salicylic",
+    reason: {
+      en: "Retinol and salicylic acid (BHA) together increase irritation. Use BHA in the morning and retinol at night.",
+      ar: "Retinol و salicylic acid (BHA) معًا يزيدان التهيّج. استخدم BHA صباحًا و retinol ليلًا.",
+    },
+  },
+  {
+    a: "retinol",
+    b: "benzoyl",
+    reason: {
+      en: "Benzoyl peroxide oxidizes retinol, rendering it ineffective. Use at different times of day.",
+      ar: "Benzoyl peroxide يؤكسد retinol فيفقده فعاليته. استخدمهما في وقتين مختلفين من اليوم.",
+    },
+  },
+  {
+    a: "retinol",
+    b: "vitamin c",
+    reason: {
+      en: "Vitamin C and retinol applied together can irritate. Use vitamin C in the AM and retinol in the PM.",
+      ar: "Vitamin C و retinol عند استخدامهما معًا قد يسببان تهيّجًا. استخدم vitamin C صباحًا و retinol مساءً.",
+    },
+  },
+  {
+    a: "retinol",
+    b: "ascorbic",
+    reason: {
+      en: "L-ascorbic acid and retinol together can irritate. Use vitamin C in the AM and retinol in the PM.",
+      ar: "L-ascorbic acid و retinol معًا قد يسببان تهيّجًا. استخدم vitamin C صباحًا و retinol مساءً.",
+    },
+  },
+  {
+    a: "glycolic",
+    b: "salicylic",
+    reason: {
+      en: "Combining AHA and BHA in one step over-exfoliates. Alternate use instead.",
+      ar: "الجمع بين AHA و BHA في خطوة واحدة يُفرط في التقشير. نوّع بينهما بدلًا من ذلك.",
+    },
+  },
+  {
+    a: "benzoyl",
+    b: "vitamin c",
+    reason: {
+      en: "Benzoyl peroxide can oxidize vitamin C, reducing its effectiveness. Use at different times.",
+      ar: "Benzoyl peroxide قد يؤكسد vitamin C ويقلّل فعاليته. استخدمهما في وقتين مختلفين.",
+    },
+  },
 ];
 
 // Ingredients to avoid during pregnancy / nursing.
 const PREGNANCY_UNSAFE = [
-  { pattern: "retin", reason: "Retinoids (retinol, retinal, tretinoin) are contraindicated during pregnancy." },
-  { pattern: "hydroquinone", reason: "Hydroquinone is not recommended during pregnancy." },
-  { pattern: "salicylic acid", reason: "High-concentration salicylic acid (BHA) should be avoided during pregnancy; low wash-off concentrations may be acceptable with a doctor's approval." },
-  { pattern: "phthalate", reason: "Phthalates are avoided during pregnancy." },
-  { pattern: "formaldehyde", reason: "Formaldehyde-releasing preservatives are unsafe in pregnancy." },
-  { pattern: "oxybenzone", reason: "Oxybenzone is generally avoided during pregnancy; prefer mineral (zinc oxide) sunscreens." },
+  {
+    pattern: "retin",
+    reason: {
+      en: "Retinoids (retinol, retinal, tretinoin) are contraindicated during pregnancy.",
+      ar: "الريتينويدات (retinol، retinal، tretinoin) ممنوعة أثناء الحمل.",
+    },
+  },
+  {
+    pattern: "hydroquinone",
+    reason: { en: "Hydroquinone is not recommended during pregnancy.", ar: "لا يُنصح باستخدام hydroquinone أثناء الحمل." },
+  },
+  {
+    pattern: "salicylic acid",
+    reason: {
+      en: "High-concentration salicylic acid (BHA) should be avoided during pregnancy; low wash-off concentrations may be acceptable with a doctor's approval.",
+      ar: "يُتجنّب salicylic acid (BHA) بتركيز عالٍ أثناء الحمل؛ وقد تُقبل التركيزات المنخفضة القابلة للغسل بموافقة الطبيب.",
+    },
+  },
+  {
+    pattern: "phthalate",
+    reason: { en: "Phthalates are avoided during pregnancy.", ar: "يُتجنّب استخدام phthalates أثناء الحمل." },
+  },
+  {
+    pattern: "formaldehyde",
+    reason: {
+      en: "Formaldehyde-releasing preservatives are unsafe in pregnancy.",
+      ar: "المواد الحافظة المُطلِقة للفورمالديهايد غير آمنة أثناء الحمل.",
+    },
+  },
+  {
+    pattern: "oxybenzone",
+    reason: {
+      en: "Oxybenzone is generally avoided during pregnancy; prefer mineral (zinc oxide) sunscreens.",
+      ar: "يُتجنّب oxybenzone عمومًا أثناء الحمل؛ ويُفضّل استخدام واقيات شمس معدنية (zinc oxide).",
+    },
+  },
 ];
 
 // Maps onboarding allergy keys to ingredient keyword patterns.
@@ -39,13 +128,45 @@ const ALLERGEN_KEYWORDS = {
 
 const lower = (s) => (s || "").toLowerCase();
 
+const ALERT_COPY = {
+  allergenSymptom: {
+    en: (kw) => `Allergen detected in your routine: "${kw}"`,
+    ar: (kw) => `تم رصد مسبّب حساسية في روتينك: "${kw}"`,
+  },
+  allergenAdvice: {
+    en: (kw) => `A recommended product contains "${kw}", which matches your allergy. Remove this product and choose an allergen-free alternative. Consult a dermatologist if unsure.`,
+    ar: (kw) => `يحتوي أحد المنتجات الموصى بها على "${kw}" وهو مطابق لحساسيتك. أزل هذا المنتج واختر بديلًا خاليًا من مسبّبات الحساسية، واستشر طبيبًا جلديًا عند الشك.`,
+  },
+  pregnancySymptom: {
+    en: (pattern) => `Pregnancy-unsafe ingredient detected: "${pattern}"`,
+    ar: (pattern) => `تم رصد مكوّن غير آمن أثناء الحمل: "${pattern}"`,
+  },
+  pregnancyAdvice: {
+    en: (reason) => `${reason} See a licensed dermatologist for pregnancy-safe alternatives.`,
+    ar: (reason) => `${reason} راجع طبيبًا جلديًا معتمدًا للحصول على بدائل آمنة أثناء الحمل.`,
+  },
+  combinationSymptom: {
+    en: (phase, a, b) => `Harmful ingredient combination in ${phase} routine: ${a} + ${b}`,
+    ar: (phase, a, b) => `مزيج مكوّنات ضار في الروتين ${phase}: ${a} + ${b}`,
+  },
+};
+
+const PHASE_LABEL = { morning: { en: "morning", ar: "الصباحي" }, night: { en: "night", ar: "المسائي" } };
+
 /**
  * Run a deterministic safety audit over the generated routine given the user profile.
  * Returns an array of safety alert objects: { symptom, severity, advice }.
+ *
+ * @param {object} routine - { morning: [], night: [] }
+ * @param {object} profile - the user profile behind the routine
+ * @param {string} lang - interface language the alert is written in ("en" | "ar")
  */
-export function runSafetyCheck(routine, profile) {
+export function runSafetyCheck(routine, profile, lang = "en") {
   const alerts = [];
   if (!routine) return alerts;
+
+  const copy = (key, ...args) => ALERT_COPY[key][lang === "ar" ? "ar" : "en"](...args);
+  const reasonFor = (entry) => entry.reason[lang === "ar" ? "ar" : "en"];
 
   const morning = routine.morning || [];
   const night = routine.night || [];
@@ -63,9 +184,9 @@ export function runSafetyCheck(routine, profile) {
     keywords.forEach((kw) => {
       if (blob.includes(kw)) {
         alerts.push({
-          symptom: `Allergen detected in your routine: "${kw}"`,
+          symptom: copy("allergenSymptom", kw),
           severity: "high",
-          advice: `A recommended product contains "${kw}", which matches your allergy. Remove this product and choose an allergen-free alternative. Consult a dermatologist if unsure.`,
+          advice: copy("allergenAdvice", kw),
         });
       }
     });
@@ -73,12 +194,12 @@ export function runSafetyCheck(routine, profile) {
 
   // 2. Pregnancy / nursing safety
   if ((profile?.medical_history || []).includes("pregnancy")) {
-    PREGNANCY_UNSAFE.forEach(({ pattern, reason }) => {
-      if (blob.includes(pattern)) {
+    PREGNANCY_UNSAFE.forEach((entry) => {
+      if (blob.includes(entry.pattern)) {
         alerts.push({
-          symptom: `Pregnancy-unsafe ingredient detected: "${pattern}"`,
+          symptom: copy("pregnancySymptom", entry.pattern),
           severity: "critical",
-          advice: `${reason} See a licensed dermatologist for pregnancy-safe alternatives.`,
+          advice: copy("pregnancyAdvice", reasonFor(entry)),
         });
       }
     });
@@ -95,9 +216,10 @@ export function runSafetyCheck(routine, profile) {
       const hasB = steps.some((t) => t.includes(b));
       if (hasA && hasB) {
         alerts.push({
-          symptom: `Harmful ingredient combination in ${phase} routine: ${a} + ${b}`,
+          symptom: copy("combinationSymptom", PHASE_LABEL[phase][lang === "ar" ? "ar" : "en"], a, b),
           severity: "high",
-          advice: reason,
+          advice: reasonFor({ reason }),
+
         });
       }
     });

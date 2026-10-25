@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Sun, Moon, Loader2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { localizeRoutineContent } from "@/lib/analysisLocalization";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import RoutineStep from "@/components/routine/RoutineStep";
@@ -15,7 +16,7 @@ import { goBack } from "@/lib/navBack";
 
 export default function Routine() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("morning");
@@ -24,9 +25,9 @@ export default function Routine() {
     const p = await loadCurrentProfile();
     if (!p) { navigate("/intake"); return; }
     if (!p.is_premium) { navigate("/results"); return; }
-    setProfile(p);
+    setProfile(await localizeRoutineContent(p, lang));
     setLoading(false);
-  }, [navigate]);
+  }, [navigate, lang]);
 
   useEffect(() => {
     load();

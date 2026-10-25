@@ -260,7 +260,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   }
 
   const routine = { morning: analysis.morning_routine, night: analysis.night_routine };
-  const deterministicAlerts = runSafetyCheck(routine, profileData);
+  const deterministicAlerts = runSafetyCheck(routine, profileData, lang);
   const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts];
 
   return { analysis, routine, safetyAlerts, matchedEntries, climateData };

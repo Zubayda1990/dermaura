@@ -29,6 +29,11 @@ const concernLabel = (key, t) => {
   return translated === k ? key : translated;
 };
 
+// Alert severity is stored as a Latin token; the Arabic report prints the
+// Arabic grade instead.
+const severityLabel = (severity, lang) =>
+  lang === "ar" ? { moderate: "متوسط", high: "مرتفع", critical: "حرج" }[severity] || severity : severity;
+
 export default function ResultsPDFButton({ profile }) {
   const { t, isRTL, lang } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -180,7 +185,7 @@ export default function ResultsPDFButton({ profile }) {
             <p style={{ fontWeight: 700, fontSize: 11, color: "#b91c1c", marginBottom: 6 }}>⚠ {t("routine.safetyAlerts")}</p>
             {alerts.map((a, i) => (
               <p key={i} style={{ fontSize: 10, color: "#7f1d1d", margin: "3px 0", lineHeight: 1.5 }}>
-                <strong>[{a.severity}]</strong> {a.symptom} — {a.advice}
+                <strong>[{severityLabel(a.severity, lang)}]</strong> {a.symptom} — {a.advice}
               </p>
             ))}
           </div>

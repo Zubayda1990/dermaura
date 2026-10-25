@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Loader2, ShoppingBag, X, Shield, MessageCircle, 
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { localizeRoutineContent } from "@/lib/analysisLocalization";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ShopProduct from "@/components/shop/ShopProduct";
@@ -15,23 +16,23 @@ import { goBack } from "@/lib/navBack";
 import { useToast } from "@/components/ui/use-toast";
 
 const TYPE_MAP = {
-  "niacinamide": { productType: "Serum", price: 28 },
-  "ascorbic acid": { productType: "Vitamin C Serum", price: 42 },
-  "retinol": { productType: "Night Treatment", price: 38 },
-  "hyaluronic acid": { productType: "Hydrating Serum", price: 24 },
-  "salicylic acid": { productType: "BHA Exfoliant", price: 32 },
-  "glycolic acid": { productType: "AHA Toner", price: 30 },
-  "peptides": { productType: "Firming Cream", price: 45 },
-  "azelaic acid": { productType: "Brightening Gel", price: 26 },
-  "centella asiatica": { productType: "Cica Cream", price: 22 },
-  "ginseng": { productType: "Herbal Essence", price: 36 },
-  "green tea": { productType: "Antioxidant Toner", price: 20 },
-  "licorice root": { productType: "Brightening Extract", price: 25 },
-  "mugwort": { productType: "Soothing Gel", price: 23 },
-  "panax ginseng": { productType: "Revitalizing Serum", price: 40 },
+  "niacinamide": { productType: "Serum", productTypeAr: "سيروم", price: 28 },
+  "ascorbic acid": { productType: "Vitamin C Serum", productTypeAr: "سيروم فيتامين C", price: 42 },
+  "retinol": { productType: "Night Treatment", productTypeAr: "علاج ليلي", price: 38 },
+  "hyaluronic acid": { productType: "Hydrating Serum", productTypeAr: "سيروم مرطّب", price: 24 },
+  "salicylic acid": { productType: "BHA Exfoliant", productTypeAr: "مقشّر BHA", price: 32 },
+  "glycolic acid": { productType: "AHA Toner", productTypeAr: "تونر AHA", price: 30 },
+  "peptides": { productType: "Firming Cream", productTypeAr: "كريم مشدّد", price: 45 },
+  "azelaic acid": { productType: "Brightening Gel", productTypeAr: "جل مفتّح", price: 26 },
+  "centella asiatica": { productType: "Cica Cream", productTypeAr: "كريم Cica", price: 22 },
+  "ginseng": { productType: "Herbal Essence", productTypeAr: "خلاصة عشبية", price: 36 },
+  "green tea": { productType: "Antioxidant Toner", productTypeAr: "تونر مضاد للأكسدة", price: 20 },
+  "licorice root": { productType: "Brightening Extract", productTypeAr: "خلاصة مفتّحة", price: 25 },
+  "mugwort": { productType: "Soothing Gel", productTypeAr: "جل مهدّئ", price: 23 },
+  "panax ginseng": { productType: "Revitalizing Serum", productTypeAr: "سيروم منعش", price: 40 },
 };
 
-function buildProductList(routine) {
+function buildProductList(routine, lang) {
   if (!routine) return [];
   const allSteps = [...(routine.morning || []), ...(routine.night || [])];
   const seen = new Set();
@@ -50,13 +51,17 @@ function buildProductList(routine) {
       seen.add(key);
 
       const meta = TYPE_MAP[key] || (category === "hanbang"
-        ? { productType: "Herbal Extract", price: 28 }
-        : { productType: "Treatment", price: 30 });
+        ? { productType: "Herbal Extract", productTypeAr: "خلاصة عشبية", price: 28 }
+        : { productType: "Treatment", productTypeAr: "علاج", price: 30 });
 
       const isHerb = category === "hanbang";
-      const productName = isHerb
-        ? `${name} ${meta.productType}`
-        : `${meta.productType} ${name}`;
+      // Arabic cards read "product type + Latin ingredient name"; the English
+      // wording is unchanged.
+      const productName = lang === "ar"
+        ? `${meta.productTypeAr} ${name}`
+        : isHerb
+          ? `${name} ${meta.productType}`
+          : `${meta.productType} ${name}`;
 
       products.push({
         id: key,
@@ -74,7 +79,7 @@ function buildProductList(routine) {
 
 export default function Shop() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState([]);
@@ -88,9 +93,9 @@ export default function Shop() {
     const p = await loadCurrentProfile();
     if (!p) { navigate("/intake"); return; }
     if (!p.is_premium) { navigate("/results"); return; }
-    setProfile(p);
+    setProfile(await localizeRoutineContent(p, lang));
     setLoading(false);
-  }, [navigate]);
+  }, [navigate, lang]);
 
   useEffect(() => {
     load();
@@ -112,7 +117,7 @@ export default function Shop() {
     );
   }
 
-  const products = buildProductList(profile?.routine);
+  const products = buildProductList(profile?.routine, lang);
   const cartTotal = cart.reduce((sum, p) => sum + p.price, 0);
   const cartCount = cart.length;
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
@@ -264,7 +269,7 @@ export default function Shop() {
                     )}
                   </Button>
                   <a
-                    href={`https://wa.me/962787965033?text=I'd%20like%20to%20order%3A%20${encodeURIComponent(cart.map((p) => p.name).join(", "))}`}
+                    href={`https://wa.me/962787965033?text=${encodeURIComponent(`${lang === "ar" ? "أرغب بطلب: " : "I'd like to order: "}${cart.map((p) => p.name).join(", ")}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-[#25D366] text-white text-sm font-medium"
