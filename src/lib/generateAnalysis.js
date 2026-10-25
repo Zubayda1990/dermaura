@@ -5,10 +5,11 @@
 
 import { base44 } from "@/api/base44Client";
 import { matchClinicalEntries } from "@/lib/clinicalMatcher";
+import { matchKnowledgeEntries, buildKnowledgeContext } from "@/lib/knowledgeBase";
 import { runSafetyCheck } from "@/lib/safetyEngine";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 
-const buildPrompt = (profileData, climateStr, matchedDatabase, lang) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
+const buildPrompt = (profileData, climateStr, matchedDatabase, knowledgeContext, lang) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
 
 USER PROFILE:
 - Age range: ${profileData.age_range || "unknown"}
@@ -22,6 +23,10 @@ USER PROFILE:
 - Location: ${profileData.location || "unknown"}
 - Climate: ${climateStr}
 
+KNOWLEDGE BASE REFERENCES (background skin science, each recorded with the status "Pending scientific review" — NOT approved medical information):
+${knowledgeContext || "None applicable for this profile."}
+Use these references ONLY to deepen the scientific rationale and the formulation explanation behind your recommendations. They are not a diagnosis, not a treatment plan, and not approved medical guidance. Never present them as approved, certified, or clinically validated information, never upgrade their evidence level, and whenever you use one, keep its recorded source and its "Pending scientific review" status visible in the explanation.
+
 CLINICAL DATABASE MATCHES (pre-matched to the user's concerns and climate — use these as the authoritative source for actives and herbs):
 ${matchedDatabase}
 
@@ -31,6 +36,7 @@ SAFETY RULES (NON-NEGOTIABLE):
 3. If the user is pregnant or nursing, AVOID retinoids, hydroquinone, high-concentration salicylic acid (>2%), phthalates, oxybenzone, and formaldehyde-releasers.
 4. Respect photosensitizing medications: if the user takes them, do not recommend strong exfoliants for morning use without SPF 50+ guidance.
 5. If you detect DANGEROUS symptoms — e.g. a changing/irregular mole (suspected melanoma), severe nodulocystic acne, signs of infection (pus, spreading redness, warmth), severe rosacea flare, severe eczema, or angioedema — add them to "safety_alerts" with severity "critical" and advise visiting a licensed dermatologist IMMEDIATELY. Do not attempt to treat these with skincare alone.
+6. KNOWLEDGE BASE RULE: the knowledge base references above are recorded as "Pending scientific review". Never present them as approved medical recommendations, never claim regulatory, clinical, or dermatological approval for them, never upgrade the strength of their evidence, and never let them override the safety rules above.
 
 INSTRUCTIONS:
 1. Estimate the user's biological "skin_age" (a number) and an "overall_score" (0-100).
@@ -193,6 +199,26 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     clinicalEntries
   );
 
+  // Bilingual knowledge-base references (status: "Pending scientific review").
+  // Retrieved only when a record's topic is actually touched by this profile's
+  // actives, herbs, concerns, or skin type — the clinical database above stays
+  // the authoritative source for actives and herbs.
+  const knowledgeEntries = await base44.entities.KnowledgeEntry.list().catch(() => []);
+  const knowledgeContext = buildKnowledgeContext(
+    matchKnowledgeEntries(
+      {
+        concerns: profileData.concerns || [],
+        skin_type: profileData.skin_type,
+        actives: matchedEntries.flatMap((entry) => [
+          entry.cosmetic_active_ingredient,
+          entry.korean_herbal_extract,
+        ]),
+      },
+      knowledgeEntries
+    ),
+    lang
+  );
+
   const matchedDatabase = (matchedEntries.length > 0
     ? matchedEntries
     : clinicalEntries.slice(0, 6)
@@ -210,7 +236,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   let analysis;
   try {
     analysis = await base44.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(profileData, climateStr, matchedDatabase, lang),
+      prompt: buildPrompt(profileData, climateStr, matchedDatabase, knowledgeContext, lang),
       file_urls: imageUrl ? [imageUrl] : undefined,
       response_json_schema: RESPONSE_SCHEMA,
     });
