@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
 import { matchBySelection } from "@/lib/clinicalMatcher";
+import { localizeClinicalRows } from "@/lib/clinicalLocalization";
 import PullToRefresh from "@/components/PullToRefresh";
 
 export default function AIResults() {
@@ -21,15 +22,24 @@ export default function AIResults() {
   const [selections, setSelections] = useState(null);
   const [noInput, setNoInput] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [headerLabel, setHeaderLabel] = useState(null);
 
   const loadMatches = useCallback(async (sel) => {
     try {
       const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
-      setMatches(matchBySelection(sel, entries));
+      const matched = matchBySelection(sel, entries);
+      // The clinical database is stored in English only; on the Arabic interface
+      // the matched rows are rendered through one translation pass so the screen
+      // carries no English explanations (ingredient names stay in Latin script).
+      const localized = await localizeClinicalRows(matched, lang);
+      setMatches(localized);
+      if (localized[0] && lang === "ar") {
+        setHeaderLabel(`${localized[0].skin_concern} · ${localized[0].climate_type}`);
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   useEffect(() => {
     const raw = sessionStorage.getItem("assessmentSelections");
@@ -117,7 +127,7 @@ export default function AIResults() {
         </h1>
         {selections && (
           <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-            {selections.concern} · {selections.climate}
+            {headerLabel || `${selections.concern} · ${selections.climate}`}
           </p>
         )}
       </header>
