@@ -11,7 +11,10 @@
 
 import { base44 } from "@/api/base44Client";
 
-const CACHE_PREFIX = "clinicalAr2_";
+// Versioned: the cache key is derived from the record ids, so a field being
+// added to the list below must move to a new prefix — otherwise an older
+// translation (from before that field was included) would be served forever.
+const CACHE_PREFIX = "clinicalAr3_";
 
 // Only the fields these rows actually display to the user — on screen and in
 // the exported report.
@@ -23,6 +26,7 @@ const TRANSLATED_FIELDS = [
   "korean_herbal_extract",
   "expected_timeframe",
   "lifestyle_recommendation",
+  "medical_treatment",
   "contraindications",
   "severity_level",
   "mechanism_of_action",
