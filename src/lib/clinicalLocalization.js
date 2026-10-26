@@ -14,7 +14,7 @@ import { base44 } from "@/api/base44Client";
 // Versioned: the cache key is derived from the record ids, so a field being
 // added to the list below must move to a new prefix — otherwise an older
 // translation (from before that field was included) would be served forever.
-const CACHE_PREFIX = "clinicalAr3_";
+const CACHE_PREFIX = "clinicalAr4_";
 
 // Only the fields these rows actually display to the user — on screen and in
 // the exported report.
@@ -59,7 +59,11 @@ Translate the explanatory text of each clinical record below into clear, profess
 
 RULES:
 - Keep every scientific ingredient name, INCI name, botanical/Latin name and standardized term in its original Latin form — for example Glycerin, Beeswax, Isopropyl Palmitate, Ceramide NP, Niacinamide, Ascorbic Acid, Squalane, Petrolatum, TEWL, SPF. Never transliterate them into Arabic and never replace them.
-- Keep classification codes in Latin, for example "(Dry - D)" or "(DSPW)".
+- Keep ONLY the compact classification code tokens in Latin script — the letter codes such as D, DSPW, OSNW/DSNW, W/D, DRPW, T. Translate every descriptive word around them, and never leave a whole classification phrase in English. Examples:
+  "(Dry - D)" → "(جاف - D)"
+  "(Baumann Wrinkled Type: OSNW/DSNW)" → "(نمط باومان للتجاعيد: OSNW/DSNW)"
+  "(Wrinkled / Dry Sensitive - W/D)" → "(متجعد / جاف حساس - W/D)"
+  "(Dry / Resistant / Pigmented / Wrinkle-prone - DRPW)" → "(جاف / مقاوم / مصطبغ / معرض للتجاعيد - DRPW)"
 - Translate everything else — the explanation around those names — into Arabic. Example: "Glycerin & Isopropyl Palmitate (ester providing flexibility)" becomes "Glycerin وIsopropyl Palmitate (إستر يمنح البشرة مرونة)".
 - Keep the meaning, the length and the strength of every statement exactly as recorded. Add nothing: no new diagnosis, no new treatment claim, no claim of clinical or regulatory approval.
 - Return every record with its own "id" unchanged, same order, same number of records.
