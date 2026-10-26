@@ -1,7 +1,7 @@
 import React, { useState, useRef } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
-import { planPdfPageOffsets } from "@/lib/pdfPagination";
+import { planPdfPages } from "@/lib/pdfPagination";
 
 const metricLabel = (key, t) => {
   const map = {
@@ -57,19 +57,19 @@ export default function ResultsPDFButton({ profile }) {
         backgroundColor: "#ffffff",
         useCORS: true,
       });
-      const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
       const margin = 24;
       const imgWidth = pageW - margin * 2;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      // Where each page starts. The clinical cards are measured on the report
-      // layout (converted to PDF points) so that a card which the default cut
-      // would tear in half moves whole onto the next page instead.
+      // The clinical cards are measured on the report layout (converted to PDF
+      // points) so that a card which a page boundary would cut in half moves
+      // whole onto the next page instead.
       const node = nodeRef.current;
       const nodeRect = node.getBoundingClientRect();
       const ptPerCssPx = imgWidth / node.offsetWidth;
+      const pxPerPt = canvas.width / imgWidth;
       const blocks = Array.from(node.querySelectorAll('[data-pdf-block="true"]')).map((el) => {
         const rect = el.getBoundingClientRect();
         return {
@@ -77,10 +77,22 @@ export default function ResultsPDFButton({ profile }) {
           bottom: (rect.bottom - nodeRect.top) * ptPerCssPx,
         };
       });
-      const offsets = planPdfPageOffsets({ imageHeight: imgHeight, pageAdvance: pageH - margin, blocks });
-      offsets.forEach((offset, index) => {
+      const pages = planPdfPages({ contentHeight: imgHeight, pageCapacity: pageH - margin * 2, blocks });
+      // Each page carries only its own window of the report, cut from the
+      // capture between the same two boundaries the next page continues from.
+      // That keeps a page inside the printable area, so nothing is repeated at
+      // the top of the following page and no card is torn in half there.
+      const boundaryPx = (offsetPt) => Math.min(canvas.height, Math.max(0, Math.round(offsetPt * pxPerPt)));
+      pages.forEach((page, index) => {
+        const sourceY = boundaryPx(page.offset);
+        const sourceEnd = boundaryPx(page.offset + page.height);
+        const sourceH = Math.max(1, sourceEnd - sourceY);
+        const slice = document.createElement("canvas");
+        slice.width = canvas.width;
+        slice.height = sourceH;
+        slice.getContext("2d").drawImage(canvas, 0, sourceY, canvas.width, sourceH, 0, 0, canvas.width, sourceH);
         if (index > 0) pdf.addPage();
-        pdf.addImage(imgData, "PNG", margin, margin - offset, imgWidth, imgHeight, undefined, "FAST");
+        pdf.addImage(slice.toDataURL("image/png"), "PNG", margin, margin, imgWidth, sourceH / pxPerPt, undefined, "FAST");
       });
       const dateStr = new Date().toISOString().slice(0, 10);
       pdf.save(`zabella-skin-report-${dateStr}.pdf`);
