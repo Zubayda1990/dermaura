@@ -209,13 +209,24 @@ export function matchClinicalEntries(concerns, climate, entries) {
       }
     }
 
-    // Condition names, Baumann labels and Arabic/English synonyms all resolve
-    // here; an unknown condition resolves to null and adds no records at all.
     const concernKws = resolveConcernKeywords(concern);
-    if (!concernKws) return;
 
-    // Step 1: match on skin concern
-    const concernMatches = entries.filter((e) => matchesKeywords(e.skin_concern, concernKws));
+    // Step 1: match on skin concern. A condition picked from the database is
+    // matched by its own label first — the same rule the assessment screen uses
+    // — so a condition whose name carries no keyword family (e.g. "Under-Eye
+    // Dark Circles") still resolves to its rows instead of none. The keyword
+    // family stays alongside it, so related rows are never lost.
+    const exactMatches = key
+      ? entries.filter((e) => normalizeText(e.skin_concern) === key)
+      : [];
+    const exactIds = new Set(exactMatches.map((e) => e.id));
+    const keywordMatches = concernKws
+      ? entries.filter((e) => matchesKeywords(e.skin_concern, concernKws))
+      : [];
+    const concernMatches = [
+      ...exactMatches,
+      ...keywordMatches.filter((e) => !exactIds.has(e.id)),
+    ];
     if (concernMatches.length === 0) return;
 
     // Step 2: narrow by climate (try each derived tag until we find matches)
@@ -229,7 +240,7 @@ export function matchClinicalEntries(concerns, climate, entries) {
     // Step 3: rank — the selected condition and climate-matched rows come first
     const climateMatched = climateMatches.length > 0;
     (climateMatched ? climateMatches : concernMatches).forEach((e) =>
-      consider(e, relevanceScore(e, concern, concernKws, climateMatched))
+      consider(e, relevanceScore(e, concern, concernKws || [], climateMatched))
     );
   });
 
