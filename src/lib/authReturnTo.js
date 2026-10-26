@@ -8,6 +8,13 @@
 // /\evil.com parses same-origin but normalizes to a protocol-relative
 // //evil.com when assigned to location.href — an open redirect. So require the
 // resolved path to be exactly one leading slash (no "//" prefix, no backslash).
+// Login URL that brings the visitor back to the page they were on. Used by the
+// protected-route gate so a signed-out visitor resumes exactly where they were.
+export function loginUrlForCurrentPage() {
+  const here = window.location.pathname + window.location.search;
+  return `/login?returnTo=${encodeURIComponent(here)}`;
+}
+
 export function safeReturnTo() {
   const raw = new URLSearchParams(window.location.search).get("returnTo");
   if (!raw) return "/";
