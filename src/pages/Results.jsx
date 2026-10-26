@@ -5,6 +5,7 @@ import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, Flas
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { loadGuestResult } from "@/lib/guestResult";
 import { localizeResultsContent } from "@/lib/analysisLocalization";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -22,7 +23,9 @@ export default function Results() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const p = await loadCurrentProfile();
+    // A signed-in visitor's stored profile always wins; a public guest has no
+    // readable profile, so their own assessment is read from this tab.
+    const p = (await loadCurrentProfile()) || loadGuestResult();
     if (!p) { navigate("/intake"); return; }
     // Clinical-database rows and AI prose are stored in the language they were
     // generated in; on the Arabic interface both are localized for display,

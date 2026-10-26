@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { base44 } from "@/api/base44Client";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
+import { saveGuestResult } from "@/lib/guestResult";
 import { matchBySelection } from "@/lib/clinicalMatcher";
 import { localizeClinicalRows } from "@/lib/clinicalLocalization";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -73,7 +74,7 @@ export default function AIResults() {
           lang,
         });
 
-      await ensureProfile({
+      const result = {
         skin_type: intake.skin_type,
         location: intake.location,
         latitude: intake.latitude,
@@ -86,7 +87,12 @@ export default function AIResults() {
           safety_alerts: safetyAlerts,
         },
         routine,
-      });
+      };
+
+      await ensureProfile(result);
+      // Public guest flow: the saved profile is anonymous and cannot be read
+      // back, so the result travels to the results screens inside this tab.
+      saveGuestResult({ ...result, is_premium: false });
 
       navigate("/results");
     } catch (e) {

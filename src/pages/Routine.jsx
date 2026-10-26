@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Sun, Moon, Loader2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { loadGuestResult } from "@/lib/guestResult";
 import { localizeRoutineContent } from "@/lib/analysisLocalization";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -22,7 +23,7 @@ export default function Routine() {
   const [activeTab, setActiveTab] = useState("morning");
 
   const load = useCallback(async () => {
-    const p = await loadCurrentProfile();
+    const p = (await loadCurrentProfile()) || loadGuestResult();
     if (!p) { navigate("/intake"); return; }
     if (!p.is_premium) { navigate("/results"); return; }
     setProfile(await localizeRoutineContent(p, lang));

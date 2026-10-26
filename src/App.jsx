@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -12,8 +12,6 @@ import ScrollToTop from './components/ScrollToTop';
 import { LanguageProvider } from '@/lib/LanguageContext';
 import ThemeProvider from '@/components/ThemeProvider';
 import TabBar from '@/components/TabBar';
-import ProtectedRoute from '@/components/ProtectedRoute';
-import { loginUrlForCurrentPage } from '@/lib/authReturnTo';
 
 // Code-split every page so the initial bundle stays small; the Dashboard
 // (recharts) route loads its own chunk on demand. jspdf/html2canvas stay as
@@ -107,22 +105,16 @@ const AuthenticatedApp = () => {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/" element={<Welcome />} />
-              {/* Personal skin-data flow. Sign-in is required so a profile is always
-                  owned by the visitor's own account: an anonymous profile could be
-                  saved but never read back, which threw the visitor from their
-                  results straight back to the first question. */}
-              <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to={loginUrlForCurrentPage()} replace />} />}>
-                <Route path="/scan" element={<SkinScan />} />
-                <Route path="/results" element={<Results />} />
-                <Route path="/premium" element={<PremiumUpsell />} />
-                <Route path="/routine" element={<Routine />} />
-                <Route path="/shop" element={<Shop />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/intake" element={<ClinicalIntake />} />
-                <Route path="/conditions" element={<ConditionSelect />} />
-                <Route path="/ai-results" element={<AIResults />} />
-                <Route path="/settings" element={<Settings />} />
-              </Route>
+              <Route path="/scan" element={<SkinScan />} />
+              <Route path="/results" element={<Results />} />
+              <Route path="/premium" element={<PremiumUpsell />} />
+              <Route path="/routine" element={<Routine />} />
+              <Route path="/shop" element={<Shop />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/intake" element={<ClinicalIntake />} />
+              <Route path="/conditions" element={<ConditionSelect />} />
+              <Route path="/ai-results" element={<AIResults />} />
+              <Route path="/settings" element={<Settings />} />
               <Route path="/about" element={<About />} />
               <Route path="/how-it-works" element={<HowItWorks />} />
               <Route path="/contact" element={<Contact />} />

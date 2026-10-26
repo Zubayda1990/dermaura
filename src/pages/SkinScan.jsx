@@ -9,6 +9,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
+import { saveGuestResult } from "@/lib/guestResult";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 
 export default function SkinScan() {
@@ -71,7 +72,7 @@ export default function SkinScan() {
       const { analysis, routine, safetyAlerts, matchedEntries, climateData } =
         await generateAnalysis({ profileData, imageUrl, lang });
 
-      await ensureProfile({
+      const result = {
         ...profileData,
         scan_image_url: imageUrl,
         climate_data: climateData?.current || {},
@@ -81,7 +82,11 @@ export default function SkinScan() {
           safety_alerts: safetyAlerts,
         },
         routine,
-      });
+      };
+
+      await ensureProfile(result);
+      // Same tab-scoped handoff as the assessment flow, for public guests.
+      saveGuestResult({ ...result, is_premium: false });
 
       base44.analytics.track({
         eventName: "routine_generated",
