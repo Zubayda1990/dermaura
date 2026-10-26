@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { planPdfPageOffsets } from "@/lib/pdfPagination";
 
 const metricLabel = (key, t) => {
   const map = {
@@ -63,16 +64,24 @@ export default function ResultsPDFButton({ profile }) {
       const margin = 24;
       const imgWidth = pageW - margin * 2;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = margin;
-      pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight, undefined, "FAST");
-      heightLeft -= pageH - margin;
-      while (heightLeft > 0) {
-        pdf.addPage();
-        position = margin - (imgHeight - heightLeft);
-        pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight, undefined, "FAST");
-        heightLeft -= pageH - margin;
-      }
+      // Where each page starts. The clinical cards are measured on the report
+      // layout (converted to PDF points) so that a card which the default cut
+      // would tear in half moves whole onto the next page instead.
+      const node = nodeRef.current;
+      const nodeRect = node.getBoundingClientRect();
+      const ptPerCssPx = imgWidth / node.offsetWidth;
+      const blocks = Array.from(node.querySelectorAll('[data-pdf-block="true"]')).map((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          top: (rect.top - nodeRect.top) * ptPerCssPx,
+          bottom: (rect.bottom - nodeRect.top) * ptPerCssPx,
+        };
+      });
+      const offsets = planPdfPageOffsets({ imageHeight: imgHeight, pageAdvance: pageH - margin, blocks });
+      offsets.forEach((offset, index) => {
+        if (index > 0) pdf.addPage();
+        pdf.addImage(imgData, "PNG", margin, margin - offset, imgWidth, imgHeight, undefined, "FAST");
+      });
       const dateStr = new Date().toISOString().slice(0, 10);
       pdf.save(`zabella-skin-report-${dateStr}.pdf`);
     } catch (e) {
@@ -195,7 +204,7 @@ export default function ResultsPDFButton({ profile }) {
         {matches.length > 0 && (
           <Section title={t("results.clinicalDb")}>
             {matches.map((m, i) => (
-              <div key={i} style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
+              <div key={i} data-pdf-block="true" style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 8, borderBottom: "1px solid #eef2f7", marginBottom: 8, gap: 8 }}>
                   <span style={{ fontWeight: 700, fontSize: 13, color: "#001A4D" }}>{m.skin_concern}</span>
                   <span style={{ fontSize: 9, background: "#f1f5f9", color: "#64748b", padding: "3px 8px", borderRadius: 10, textAlign: "center", maxWidth: "55%" }}>{m.climate_type}</span>
