@@ -31,11 +31,19 @@ const PRESCRIPTION_PATTERNS = [
   "metronidazole",
   "mupirocin",
   "calcipotriene",
+  "calcipotriol",
+  "anthralin",
+  "dithranol",
+  "tazarotene",
+  "clobetasol",
+  "betamethasone",
+  "mometasone",
   "spironolactone",
   "immunosuppressant",
   "biologic",
   "كورتيكوستيرويد",
   "كورتيزون",
+  "ستيرويد",
   "تاكروليمس",
   "بيميكروليمس",
   "كيتوكونازول",
@@ -56,8 +64,13 @@ const SEPARATORS = /[،,;؛]/;
 const ALTERNATIVES = /\s+(?:or|أو)\s+/;
 const ARABIC = /[\u0600-\u06FF]/;
 
+// Arabic translations are not written with consistent diacritics (a single
+// shadda can turn "القشرية" into "القشريّة"), so they are dropped before
+// matching — otherwise a translated term silently escapes the prescription list.
+const ARABIC_DIACRITICS = /[\u064B-\u0652\u0670\u0640]/g;
+
 const isPrescriptionItem = (part) => {
-  const text = part.toLowerCase();
+  const text = part.toLowerCase().replace(ARABIC_DIACRITICS, "");
   return PRESCRIPTION_PATTERNS.some((term) => text.includes(term));
 };
 
