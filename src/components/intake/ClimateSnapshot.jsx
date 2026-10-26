@@ -89,6 +89,7 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
           </div>
         ))}
       </div>
+      <p className="text-xs text-muted-foreground mt-2 leading-relaxed">{t("results.weatherNote")}</p>
     </motion.div>
   );
 }

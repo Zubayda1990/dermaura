@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { planPdfPages } from "@/lib/pdfPagination";
+import { splitActiveIngredients, pregnancyStatus, isBlanketFilterWarning } from "@/lib/clinicalSafety";
 
 const metricLabel = (key, t) => {
   const map = {
@@ -149,6 +150,7 @@ export default function ResultsPDFButton({ profile }) {
           </div>
           <p style={{ fontSize: 11, color: "#334155", lineHeight: 1.6, margin: 0 }}>{analysis.key_findings}</p>
         </div>
+        <p style={{ fontSize: 9, color: "#94a3b8", lineHeight: 1.5, margin: "0 0 18px" }}>{t("results.estimatesNote")}</p>
 
         {/* Climate */}
         {climate.uv_index !== undefined && (
@@ -167,6 +169,7 @@ export default function ResultsPDFButton({ profile }) {
                 <p style={{ fontSize: 9, color: "#64748b", margin: "2px 0 0" }}>{t("results.temp")}</p>
               </div>
             </div>
+            <p style={{ fontSize: 9, color: "#94a3b8", margin: "6px 0 0" }}>{t("results.weatherNote")}</p>
           </Section>
         )}
 
@@ -215,23 +218,29 @@ export default function ResultsPDFButton({ profile }) {
         {/* Clinical matches */}
         {matches.length > 0 && (
           <Section title={t("results.clinicalDb")}>
-            {matches.map((m, i) => (
+            {matches.map((m, i) => {
+              const actives = splitActiveIngredients(m.cosmetic_active_ingredient);
+              const pregnancy = pregnancyStatus(m.pregnancy_safe);
+              return (
               <div key={i} data-pdf-block="true" style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 8, borderBottom: "1px solid #eef2f7", marginBottom: 8, gap: 8 }}>
                   <span style={{ fontWeight: 700, fontSize: 13, color: "#001A4D" }}>{m.skin_concern}</span>
                   <span style={{ fontSize: 9, background: "#f1f5f9", color: "#64748b", padding: "3px 8px", borderRadius: 10, textAlign: "center", maxWidth: "55%" }}>{m.climate_type}</span>
                 </div>
-                {m.severity_level && <p style={{ fontSize: 10, color: "#64748b", margin: "0 0 6px" }}>{t("clinical.severity")}: {m.severity_level}</p>}
-                <p style={{ fontSize: 11, color: "#1e40af", margin: "4px 0" }}><strong>🧪 {t("clinical.active")}:</strong> {m.cosmetic_active_ingredient}</p>
-                {m.korean_herbal_extract && <p style={{ fontSize: 11, color: "#166534", margin: "4px 0" }}><strong>🌿 {t("clinical.herb")}:</strong> {m.korean_herbal_extract}</p>}
-                {m.mechanism_of_action && <p style={{ fontSize: 10, color: "#64748b", margin: "4px 0", fontStyle: "italic" }}>{t("clinical.mechanism")}: {m.mechanism_of_action}</p>}
-                {m.classical_formula && <p style={{ fontSize: 10, color: "#334155", margin: "4px 0" }}>{t("clinical.hanbangFormula")}: {m.classical_formula}</p>}
+                {m.severity_level && <p style={{ fontSize: 10, color: "#64748b", margin: "0 0 6px" }}>{t("clinical.severityQualified")}: {m.severity_level}</p>}
+                {actives.cosmetic && <p style={{ fontSize: 11, color: "#1e40af", margin: "4px 0" }}><strong>🧪 {t("clinical.active")}:</strong> {actives.cosmetic}</p>}
+                {actives.prescription.length > 0 && <p style={{ fontSize: 10, color: "#b45309", margin: "4px 0" }}><strong>{t("clinical.prescriptionNote")}</strong> {actives.prescriptionText}</p>}
+                {m.korean_herbal_extract && <p style={{ fontSize: 11, color: "#166534", margin: "4px 0" }}><strong>🌿 {t("clinical.herbQualified")}:</strong> {m.korean_herbal_extract}</p>}
+                {m.mechanism_of_action && <p style={{ fontSize: 10, color: "#64748b", margin: "4px 0", fontStyle: "italic" }}>{t("clinical.mechanismQualified")}: {m.mechanism_of_action}</p>}
+                {m.classical_formula && <p style={{ fontSize: 10, color: "#334155", margin: "4px 0" }}>{t("clinical.hanbangQualified")}: {m.classical_formula}</p>}
                 {m.lifestyle_recommendation && <p style={{ fontSize: 11, color: "#334155", margin: "4px 0" }}><strong>💡 {t("clinical.lifestyle")}:</strong> {m.lifestyle_recommendation}</p>}
-                {m.contraindications && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}><strong>⚠ {t("clinical.contraindications")}:</strong> {m.contraindications}</p>}
+                {m.contraindications && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}><strong>⚠ {t("clinical.contraindications")}:</strong> {isBlanketFilterWarning(m.contraindications) ? `${t("clinical.conditionScope")} ` : ""}{m.contraindications}</p>}
                 {m.conflicting_ingredients && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}>{t("clinical.conflicting")}: {m.conflicting_ingredients}</p>}
-                {m.pregnancy_safe && <p style={{ fontSize: 10, color: "#166534", margin: "4px 0" }}>{t("clinical.pregnancySafe")}: {m.pregnancy_safe}</p>}
+                {pregnancy === "unverified" && <p style={{ fontSize: 10, color: "#b45309", margin: "4px 0" }}>{t("clinical.pregnancyUnverified")}</p>}
+                {pregnancy === "caution" && <p style={{ fontSize: 10, color: "#b45309", margin: "4px 0" }}>{t("clinical.pregnancyCaution")}</p>}
               </div>
-            ))}
+              );
+            })}
           </Section>
         )}
 

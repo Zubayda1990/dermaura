@@ -9,6 +9,8 @@
  * language of the analysis, with ingredient names kept in Latin script.
  */
 
+import { splitActiveIngredients } from "@/lib/clinicalSafety";
+
 // Known harmful ingredient pairs that should NOT be applied in the same routine phase.
 const HARMFUL_PAIRS = [
   {
@@ -149,6 +151,14 @@ const ALERT_COPY = {
     en: (phase, a, b) => `Harmful ingredient combination in ${phase} routine: ${a} + ${b}`,
     ar: (phase, a, b) => `مزيج مكوّنات ضار في الروتين ${phase}: ${a} + ${b}`,
   },
+  prescriptionSymptom: {
+    en: (name) => `Prescription medicine suggested in your routine: "${name}"`,
+    ar: (name) => `دواء بوصفة طبية مقترح في روتينك: "${name}"`,
+  },
+  prescriptionAdvice: {
+    en: (name) => `"${name}" is a prescription medicine, not a cosmetic ingredient, so it does not belong in an automated skincare routine. Remove it and let a licensed prescriber decide whether you need it.`,
+    ar: (name) => `"${name}" دواء بوصفة طبية وليس مكوّنًا تجميليًا، ولذلك لا مكان له في روتين رعاية بشرة تلقائي. أزله واترك القرار لطبيب مرخّص.`,
+  },
 };
 
 const PHASE_LABEL = { morning: { en: "morning", ar: "الصباحي" }, night: { en: "night", ar: "المسائي" } };
@@ -222,6 +232,18 @@ export function runSafetyCheck(routine, profile, lang = "en") {
 
         });
       }
+    });
+  });
+
+  // 4. Prescription guard: a prescription-only medicine must never sit in a
+  // cosmetic routine, whichever step it was placed in.
+  allSteps.forEach((step) => {
+    splitActiveIngredients(step.active_ingredient).prescription.forEach((name) => {
+      alerts.push({
+        symptom: copy("prescriptionSymptom", name),
+        severity: "high",
+        advice: copy("prescriptionAdvice", name),
+      });
     });
   });
 

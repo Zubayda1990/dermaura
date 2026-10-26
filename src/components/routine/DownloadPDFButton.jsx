@@ -147,6 +147,7 @@ export default function DownloadPDFButton({ profile }) {
             </p>
           )}
         </div>
+        <p style={{ fontSize: 9, color: "#94a3b8", margin: "6px 0 18px" }}>{t("results.weatherNote")}</p>
 
         {/* Safety alerts */}
         {alerts.length > 0 && (

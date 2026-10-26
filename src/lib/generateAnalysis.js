@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { matchClinicalEntries } from "@/lib/clinicalMatcher";
 import { matchKnowledgeEntries, buildKnowledgeContext } from "@/lib/knowledgeBase";
 import { runSafetyCheck } from "@/lib/safetyEngine";
+import { splitActiveIngredients } from "@/lib/clinicalSafety";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 
 const buildPrompt = (profileData, climateStr, matchedDatabase, knowledgeContext, lang) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
@@ -37,6 +38,10 @@ SAFETY RULES (NON-NEGOTIABLE):
 4. Respect photosensitizing medications: if the user takes them, do not recommend strong exfoliants for morning use without SPF 50+ guidance.
 5. If you detect DANGEROUS symptoms — e.g. a changing/irregular mole (suspected melanoma), severe nodulocystic acne, signs of infection (pus, spreading redness, warmth), severe rosacea flare, severe eczema, or angioedema — add them to "safety_alerts" with severity "critical" and advise visiting a licensed dermatologist IMMEDIATELY. Do not attempt to treat these with skincare alone.
 6. KNOWLEDGE BASE RULE: the knowledge base references above are recorded as "Pending scientific review". Never present them as approved medical recommendations, never claim regulatory, clinical, or dermatological approval for them, never upgrade the strength of their evidence, and never let them override the safety rules above.
+7. PRESCRIPTION RULE: never place a prescription-only medicine (topical or systemic corticosteroids, tacrolimus, pimecrolimus, antifungals such as ketoconazole, antibiotics, antihistamines, hydroquinone, tretinoin/isotretinoin, methotrexate and similar) in morning_routine, night_routine or ingredients_to_use, and never present one as a cosmetic ingredient. Anything listed above as medical treatment belongs to a licensed prescriber — advise consulting one instead.
+8. ESTIMATE RULE: the scores, skin_age and confidence values are your own estimates from the profile (and photo, if provided). Never describe them as measurements, instrument readings, clinical results or a diagnosis, and never claim they were validated.
+9. UV FILTER RULE: never write a blanket warning against all chemical UV filters. Name only the specific filters a clinical record names, and state the condition that caution applies to.
+10. TRADITIONAL CLAIM RULE: traditional (Hanbang) concepts and mechanistic statements — Liver Qi, organ systems, meridians, cortisol, collagen synthesis, SOD, glycation — are recorded descriptions without clinical verification. Present them as traditional or mechanistic claims, never as established clinical science.
 
 INSTRUCTIONS:
 1. Estimate the user's biological "skin_age" (a number) and an "overall_score" (0-100).
@@ -224,10 +229,16 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   const matchedDatabase =
     matchedEntries.length > 0
       ? matchedEntries
-          .map(
-            (e) =>
-              `[${e.skin_concern} | ${e.climate_type}] Active: ${e.cosmetic_active_ingredient} | Herb: ${e.korean_herbal_extract} | Lifestyle: ${e.lifestyle_recommendation} | Contraindications: ${e.contraindications}`
-          )
+          .map((e) => {
+            // Prescription-only items recorded in the active-ingredient field are
+            // kept out of the cosmetic actives the routine is built from, and
+            // handed to the prompt as medical treatment only.
+            const actives = splitActiveIngredients(e.cosmetic_active_ingredient);
+            const medical = actives.prescriptionText
+              ? ` | Medical treatment (prescriber-only, never part of the cosmetic routine): ${actives.prescriptionText}`
+              : "";
+            return `[${e.skin_concern} | ${e.climate_type}] Active: ${actives.cosmetic} | Herb: ${e.korean_herbal_extract} | Lifestyle: ${e.lifestyle_recommendation} | Contraindications: ${e.contraindications}${medical}`;
+          })
           .join("\n")
       : "No clinical record matched this profile's condition. Do not invent actives, herbal extracts, lifestyle advice or clinical references that are not listed above.";
 

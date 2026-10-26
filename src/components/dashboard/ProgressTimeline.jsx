@@ -201,6 +201,7 @@ export default function ProgressTimeline({ profiles }) {
           ))}
         </LineChart>
       </ResponsiveContainer>
+      <p className="text-xs text-muted-foreground/80 leading-relaxed">{t("results.estimatesNote")}</p>
 
       {/* Concern resolution timeline */}
       {data.concernTimeline.length > 0 && (
