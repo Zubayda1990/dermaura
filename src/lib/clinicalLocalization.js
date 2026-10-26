@@ -10,6 +10,7 @@
  */
 
 import { base44 } from "@/api/base44Client";
+import { localizeClinicalTerms } from "@/lib/clinicalTermGlossary";
 
 // Versioned: the cache key is derived from the record ids, so a field being
 // added to the list below must move to a new prefix — otherwise an older
@@ -65,6 +66,8 @@ RULES:
   "(Wrinkled / Dry Sensitive - W/D)" → "(متجعد / جاف حساس - W/D)"
   "(Dry / Resistant / Pigmented / Wrinkle-prone - DRPW)" → "(جاف / مقاوم / مصطبغ / معرض للتجاعيد - DRPW)"
 - Translate everything else — the explanation around those names — into Arabic. Example: "Glycerin & Isopropyl Palmitate (ester providing flexibility)" becomes "Glycerin وIsopropyl Palmitate (إستر يمنح البشرة مرونة)".
+- Cosmetic category and product-type terms are translated into Arabic and never left in English: Essence, Serum, Ampoule, Sheet Mask, Night Mask, Cream, Emulsion, Emollients, Air Cushions, Double Cleansing, "Topical corticosteroids". Latin script is kept only for the scientific ingredient, INCI and botanical names covered by the rule above.
+- Translate only the text given. Never add text to a field that is empty in the record.
 - Keep the meaning, the length and the strength of every statement exactly as recorded. Add nothing: no new diagnosis, no new treatment claim, no claim of clinical or regulatory approval.
 - Return every record with its own "id" unchanged, same order, same number of records.
 
@@ -95,13 +98,21 @@ const rowKey = (row) => String((row && (row.id || row.record_id)) || "");
 
 function applyTranslations(rows, translated) {
   if (!translated || translated.length === 0) return rows;
+  // Matched by the record's own id, so a reordered, extra or missing entry in
+  // the response can never move text onto another record.
   const byId = new Map(translated.map((t) => [String((t && t.id) || ""), t]));
   return rows.map((row) => {
     const t = byId.get(rowKey(row));
     if (!t) return row;
     const localized = { ...row };
     TRANSLATED_FIELDS.forEach((field) => {
-      if (t[field] && String(t[field]).trim()) localized[field] = t[field];
+      const stored = row[field];
+      // A translation may only replace text that exists. When the stored field
+      // is empty, null or missing, the rendered value stays empty — so the
+      // translation step can never put clinical content into a field the record
+      // does not hold.
+      if (stored === null || stored === undefined || String(stored).trim() === "") return;
+      if (t[field] && String(t[field]).trim()) localized[field] = localizeClinicalTerms(t[field]);
     });
     return localized;
   });
@@ -169,7 +180,7 @@ export async function localizeClinicalValues(values, lang) {
   const byId = new Map(translated.map((t) => [String((t && t.id) || ""), t]));
   return values.map((value) => {
     const t = byId.get(String(value));
-    const label = t && typeof t.skin_concern === "string" ? t.skin_concern.trim() : "";
+    const label = t && typeof t.skin_concern === "string" ? localizeClinicalTerms(t.skin_concern.trim()) : "";
     return label || value;
   });
 }
