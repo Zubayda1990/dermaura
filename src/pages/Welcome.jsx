@@ -14,7 +14,7 @@ const HERO_IMG =
 
 export default function Welcome() {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   useEffect(() => {
     document.title = t("web.seo.home");
@@ -78,10 +78,10 @@ export default function Welcome() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45, duration: 0.5 }}
-            className="mt-10"
+            className="mt-10 flex flex-col items-center gap-4"
           >
             <motion.button
-              onClick={() => navigate("/intake")}
+              onClick={() => navigate("/scan")}
               animate={{ scale: [1, 1.04, 1] }}
               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
               whileTap={{ scale: 0.97 }}
@@ -90,6 +90,17 @@ export default function Welcome() {
               <ScanLine className="w-5 h-5" />
               {t("clinic.ctaScan")}
             </motion.button>
+            <button
+              onClick={() => navigate("/intake")}
+              className="text-sm font-medium underline underline-offset-4 decoration-border hover:text-primary min-h-[44px] px-2"
+            >
+              {t("clinic.ctaIntake")}
+            </button>
+            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+              {lang === "ar"
+                ? "الفحص يفتح الكاميرا أو رفع صورة مباشرة. الاستبيان يسأل عن نوع بشرتك قبل التحليل."
+                : "The scan opens the camera or photo upload right away. The questionnaire asks about your skin type before the analysis."}
+            </p>
           </motion.div>
 
           {/* trust badges */}

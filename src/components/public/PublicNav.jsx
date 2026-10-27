@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 
 const NAV_ITEMS = [
   { to: "/", key: "web.nav.home" },
+  { to: "/scan", key: "web.nav.scan" },
   { to: "/how-it-works", key: "web.nav.howItWorks" },
   { to: "/about", key: "web.nav.about" },
   { to: "/contact", key: "web.nav.contact" },

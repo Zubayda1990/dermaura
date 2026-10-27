@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Camera, Upload, ArrowLeft, ArrowRight, Loader2, Sparkles, ScanFace, AlertTriangle } from "lucide-react";
@@ -22,6 +22,8 @@ export default function SkinScan() {
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraIssue, setCameraIssue] = useState(null);
+  const [uploadIssue, setUploadIssue] = useState(null);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
 
   // Camera help text lives in this page so the shared language file stays untouched.
@@ -30,22 +32,60 @@ export default function SkinScan() {
       ? {
           unsupported: "هذا المتصفح لا يدعم فتح الكاميرا داخل الصفحة. استخدم خيار رفع صورة الوجه بالأعلى.",
           blocked: "تعذّر فتح الكاميرا. اسمح بالوصول إلى الكاميرا لهذا الموقع، أو ارفع صورة بدلاً منها.",
+          unavailable: "لا توجد كاميرا على هذا الجهاز. استخدم خيار رفع صورة الوجه بالأعلى.",
         }
       : {
           unsupported: "This browser can't open the camera inside the page. Use the upload option above instead.",
           blocked: "The camera couldn't be opened. Allow camera access for this site, or upload a photo instead.",
+          unavailable: "No camera was found on this device. Use the upload option above instead.",
         };
+
+  const uploadNotes =
+    lang === "ar"
+      ? {
+          type: "يرجى اختيار صورة بصيغة JPG أو PNG أو WEBP.",
+          failed: "تعذّر رفع الصورة. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.",
+        }
+      : {
+          type: "Please choose a JPG, PNG or WEBP image.",
+          failed: "The photo couldn't be uploaded. Check your connection and try again.",
+        };
+
+  // Release the camera if the page is left while it is still open.
+  useEffect(
+    () => () => {
+      videoRef.current?.srcObject?.getTracks().forEach((track) => track.stop());
+    },
+    []
+  );
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Cleared straight away so choosing the same photo again still fires change.
     e.target.value = "";
+    if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+      setUploadIssue("type");
+      setPreviewSrc(null);
+      setImageUri(null);
+      return;
+    }
+    setUploadIssue(null);
     setPreviewSrc(URL.createObjectURL(file));
-    // Private storage: no permanent public URL exists for the selfie.
-    const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-    setImageUri(file_uri);
+    setUploading(true);
+    try {
+      // Private storage: no permanent public URL exists for the selfie.
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      setImageUri(file_uri);
+    } catch {
+      setUploadIssue("failed");
+      setPreviewSrc(null);
+      setImageUri(null);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const startCamera = async () => {
@@ -62,8 +102,9 @@ export default function SkinScan() {
         videoRef.current.srcObject = stream;
         setCameraActive(true);
       }
-    } catch {
-      setCameraIssue("blocked");
+    } catch (err) {
+      const unavailable = err?.name === "NotFoundError" || err?.name === "OverconstrainedError";
+      setCameraIssue(unavailable ? "unavailable" : "blocked");
     }
   };
 
@@ -181,10 +222,17 @@ export default function SkinScan() {
               <input
                 id="face-upload"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/jpg,image/png,image/webp"
                 onChange={handleFileUpload}
                 className="sr-only"
               />
+
+              {uploadIssue && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 p-4">
+                  <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-destructive leading-relaxed">{uploadNotes[uploadIssue]}</p>
+                </div>
+              )}
 
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
@@ -259,10 +307,10 @@ export default function SkinScan() {
                     className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
                   >
                     <Sparkles className="w-4 h-4 me-2" />
-                    {imageUri ? t("scan.analyze") : "..."}
+                    {imageUri ? t("scan.analyze") : uploading ? "…" : "..."}
                   </Button>
                   <Button
-                    onClick={() => { setPreviewSrc(null); setImageUri(null); }}
+                    onClick={() => { setPreviewSrc(null); setImageUri(null); setUploadIssue(null); }}
                     variant="ghost"
                     className="w-full text-muted-foreground"
                   >
