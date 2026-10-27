@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Loader2, ShoppingBag, X, Shield, MessageCircle, 
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { loadGuestResult } from "@/lib/guestResult";
 import { localizeRoutineContent } from "@/lib/analysisLocalization";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -90,7 +91,9 @@ export default function Shop() {
   const { toast } = useToast();
 
   const load = useCallback(async () => {
-    const p = await loadCurrentProfile();
+    // Same tab-scoped handoff as results/routine: a guest keeps their own
+    // assessment instead of being sent back to the skin-type question.
+    const p = (await loadCurrentProfile()) || loadGuestResult();
     if (!p) { navigate("/intake"); return; }
     if (!p.is_premium) { navigate("/results"); return; }
     setProfile(await localizeRoutineContent(p, lang));

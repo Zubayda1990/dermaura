@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import BrandLogo from "@/components/BrandLogo";
 import { base44 } from "@/api/base44Client";
 import { loadCurrentProfile } from "@/lib/profileSession";
+import { loadGuestResult } from "@/lib/guestResult";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -30,7 +31,9 @@ export default function PremiumUpsell() {
   const [payStatus, setPayStatus] = useState("idle"); // idle | pending | verifying | success | failed | unavailable
 
   const loadProfile = useCallback(async () => {
-    const p = await loadCurrentProfile();
+    // Signed-in visitors keep their saved profile; a guest falls back to the
+    // assessment this tab already produced, so no login and no bounce.
+    const p = (await loadCurrentProfile()) || loadGuestResult();
     if (!p) {
       navigate("/intake");
       return;
