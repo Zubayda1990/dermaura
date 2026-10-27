@@ -116,12 +116,22 @@ export default function SkinScan() {
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
     canvas.toBlob(async (blob) => {
+      if (!blob) {
+        setCameraIssue("unsupported");
+        return;
+      }
       setPreviewSrc(canvas.toDataURL());
       video.srcObject?.getTracks().forEach((tk) => tk.stop());
       setCameraActive(false);
       const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      setImageUri(file_uri);
+      try {
+        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+        setImageUri(file_uri);
+      } catch {
+        // Same recovery as the upload path: back to the options, explained.
+        setPreviewSrc(null);
+        setUploadIssue("failed");
+      }
     }, "image/jpeg");
   };
 

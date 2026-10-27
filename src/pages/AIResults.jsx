@@ -10,6 +10,7 @@ import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile } from "@/lib/profileSession";
 import { saveGuestResult } from "@/lib/guestResult";
 import { matchBySelection } from "@/lib/clinicalMatcher";
+import { classifyAnalysisError } from "@/lib/analysisErrors";
 import { localizeClinicalRows } from "@/lib/clinicalLocalization";
 import PullToRefresh from "@/components/PullToRefresh";
 
@@ -23,6 +24,7 @@ export default function AIResults() {
   const [selections, setSelections] = useState(null);
   const [noInput, setNoInput] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState(null);
   const [headerLabel, setHeaderLabel] = useState(null);
 
   const loadMatches = useCallback(async (sel) => {
@@ -56,6 +58,7 @@ export default function AIResults() {
 
   const viewFullResults = async () => {
     setGenerating(true);
+    setGenError(null);
     try {
       const intake = JSON.parse(sessionStorage.getItem("clinicalIntake") || "{}");
       const sel = selections || {};
@@ -97,6 +100,8 @@ export default function AIResults() {
       navigate("/results");
     } catch (e) {
       setGenerating(false);
+      // Never leave the button resetting with no explanation.
+      setGenError(t(`scan.error.${classifyAnalysisError(e)}`));
     }
   };
 
@@ -159,6 +164,12 @@ export default function AIResults() {
 
       {!loading && matches.length > 0 && (
         <footer className="fixed bottom-0 inset-x-0 bg-background/90 backdrop-blur border-t border-border px-6 py-4">
+          {genError && (
+            <div className="mb-3 bg-destructive/10 border border-destructive/20 rounded-xl p-3 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-destructive leading-relaxed">{genError}</p>
+            </div>
+          )}
           <button
             onClick={viewFullResults}
             disabled={generating}

@@ -157,6 +157,27 @@ export default function Results() {
           </motion.div>
         )}
 
+        {/* Safety Alerts — generated with the analysis and localized for display */}
+        {analysis?.safety_alerts?.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.32 }}
+            className="bg-amber-50 rounded-2xl p-5 border border-amber-200 space-y-3"
+          >
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700">{t("routine.safetyAlerts")}</h3>
+            </div>
+            {analysis.safety_alerts.map((alert, i) => (
+              <div key={i} className="text-sm text-amber-900 leading-relaxed space-y-1">
+                {alert.symptom && <p className="font-semibold">{alert.symptom}</p>}
+                {alert.advice && <p>{alert.advice}</p>}
+              </div>
+            ))}
+          </motion.div>
+        )}
+
         {/* Clinical Database Matches */}
         {analysis?.clinical_matches?.length > 0 && (
           <motion.div
