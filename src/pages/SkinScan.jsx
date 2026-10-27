@@ -18,7 +18,7 @@ export default function SkinScan() {
   const fileRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const [imageUrl, setImageUrl] = useState(null);
+  const [imageUri, setImageUri] = useState(null);
   const [previewSrc, setPreviewSrc] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
@@ -30,8 +30,9 @@ export default function SkinScan() {
     const file = e.target.files?.[0];
     if (!file) return;
     setPreviewSrc(URL.createObjectURL(file));
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    setImageUrl(file_url);
+    // Private storage: no permanent public URL exists for the selfie.
+    const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+    setImageUri(file_uri);
   };
 
   const startCamera = async () => {
@@ -58,8 +59,8 @@ export default function SkinScan() {
       video.srcObject?.getTracks().forEach((tk) => tk.stop());
       setCameraActive(false);
       const file = new File([blob], "scan.jpg", { type: "image/jpeg" });
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setImageUrl(file_url);
+      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      setImageUri(file_uri);
     }, "image/jpeg");
   };
 
@@ -69,12 +70,19 @@ export default function SkinScan() {
     const profileData = JSON.parse(sessionStorage.getItem("skinProfile") || "{}");
 
     try {
+      // The selfie lives in private storage, so the AI is handed a short-lived
+      // signed link created at analysis time — never a permanent public URL.
+      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
+        file_uri: imageUri,
+        expires_in: 300,
+      });
+
       const { analysis, routine, safetyAlerts, matchedEntries, climateData } =
-        await generateAnalysis({ profileData, imageUrl, lang });
+        await generateAnalysis({ profileData, imageUrl: signed_url, lang });
 
       const result = {
         ...profileData,
-        scan_image_url: imageUrl,
+        scan_image_url: imageUri,
         climate_data: climateData?.current || {},
         analysis_result: {
           ...analysis,
@@ -212,14 +220,14 @@ export default function SkinScan() {
                   )}
                   <Button
                     onClick={analyzeSkin}
-                    disabled={!imageUrl}
+                    disabled={!imageUri}
                     className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
                   >
                     <Sparkles className="w-4 h-4 me-2" />
-                    {imageUrl ? t("scan.analyze") : "..."}
+                    {imageUri ? t("scan.analyze") : "..."}
                   </Button>
                   <Button
-                    onClick={() => { setPreviewSrc(null); setImageUrl(null); }}
+                    onClick={() => { setPreviewSrc(null); setImageUri(null); }}
                     variant="ghost"
                     className="w-full text-muted-foreground"
                   >
