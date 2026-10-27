@@ -36,6 +36,44 @@ const concernLabel = (key, t) => {
 const severityLabel = (severity, lang) =>
   lang === "ar" ? { moderate: "متوسط", high: "مرتفع", critical: "حرج" }[severity] || severity : severity;
 
+// The report is captured at REPORT_WIDTH px and drawn across the A4 printable
+// width (~539pt), so one CSS px is ~0.77pt in print. Sizes below are chosen so
+// the smallest label still lands above 8pt and body copy above 10pt on paper.
+// Cairo has a smaller apparent size than Inter at the same font size, so the
+// Arabic scale is deliberately one step larger, with looser leading.
+const REPORT_WIDTH = 700;
+
+const typeScale = (ar) => ({
+  h1: ar ? 31 : 27,
+  brand: ar ? 20 : 18,
+  subtitle: ar ? 15.5 : 13.5,
+  meta: ar ? 13 : 11.5,
+  section: ar ? 15 : 13,
+  body: ar ? 15.5 : 13.5,
+  bodySm: ar ? 14.5 : 12.5,
+  note: ar ? 13 : 11.5,
+  chip: ar ? 14 : 12.5,
+  cardTitle: ar ? 17.5 : 15.5,
+  metric: ar ? 14 : 12.5,
+  statValue: ar ? 22 : 20,
+  statLabel: ar ? 13 : 11.5,
+  score: ar ? 27 : 24,
+  scoreLabel: ar ? 10.5 : 9.5,
+});
+
+const palette = {
+  brand: "#001A4D",
+  ink: "#1e293b",
+  label: "#475569",
+  muted: "#64748b",
+  accent: "#1e40af",
+  herb: "#166534",
+  warn: "#b91c1c",
+  warnDeep: "#7f1d1d",
+  care: "#b45309",
+  line: "#e2e8f0",
+};
+
 export default function ResultsPDFButton({ profile }) {
   const { t, isRTL, lang } = useLanguage();
   const [busy, setBusy] = useState(false);
@@ -54,14 +92,14 @@ export default function ResultsPDFButton({ profile }) {
         try { await document.fonts.ready; } catch {}
       }
       const canvas = await html2canvas(nodeRef.current, {
-        scale: 2,
+        scale: 2.5,
         backgroundColor: "#ffffff",
         useCORS: true,
       });
       const pdf = new jsPDF({ orientation: "portrait", unit: "pt", format: "a4" });
       const pageW = pdf.internal.pageSize.getWidth();
       const pageH = pdf.internal.pageSize.getHeight();
-      const margin = 24;
+      const margin = 28;
       const imgWidth = pageW - margin * 2;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       // The clinical cards are measured on the report layout (converted to PDF
@@ -111,12 +149,36 @@ export default function ResultsPDFButton({ profile }) {
   const matches = analysis.clinical_matches || [];
   const alerts = analysis.safety_alerts || [];
 
+  const ar = lang === "ar";
+  const FS = typeScale(ar);
+  const LINE = ar ? 1.9 : 1.65;
+  const LINE_SM = ar ? 1.8 : 1.55;
+
+  // Latin scientific names (Niacinamide, Salicylic Acid, botanical extracts)
+  // must not be re-ordered by the surrounding RTL paragraph, so they are
+  // isolated as an LTR run when the report is Arabic.
+  const Latin = ({ children }) =>
+    isRTL ? (
+      <span dir="ltr" style={{ unicodeBidi: "isolate", display: "inline-block" }}>{children}</span>
+    ) : (
+      <>{children}</>
+    );
+
   const Section = ({ title, children }) => (
-    <div style={{ marginBottom: 18 }}>
-      <p style={{ fontWeight: 700, fontSize: 11, color: "#001A4D", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>{title}</p>
+    <div style={{ marginBottom: 22 }}>
+      <p style={{ fontWeight: 700, fontSize: FS.section, color: palette.brand, textTransform: ar ? "none" : "uppercase", letterSpacing: ar ? 0 : 0.6, marginBottom: 10 }}>{title}</p>
       {children}
     </div>
   );
+
+  const Label = ({ children }) => (
+    <span style={{ fontSize: FS.statLabel, color: palette.label, fontWeight: ar ? 500 : 400, marginTop: 3 }}>{children}</span>
+  );
+
+  // Arabic glyphs sit thinner on paper at the same size, so the small print
+  // uses a slightly heavier weight and darker ink than the English equivalent.
+  const noteInk = ar ? "#3f4c5f" : palette.muted;
+  const note = { fontSize: FS.note, color: noteInk, fontWeight: ar ? 500 : 400, lineHeight: LINE_SM };
 
   return (
     <>
@@ -130,60 +192,60 @@ export default function ResultsPDFButton({ profile }) {
       </button>
 
       {/* Hidden printable node for PDF capture */}
-      <div ref={nodeRef} dir={isRTL ? "rtl" : "ltr"} style={{ position: "fixed", left: "-9999px", top: 0, width: "800px", background: "#fff", fontFamily: lang === "ar" ? "Cairo, sans-serif" : "Inter, sans-serif" }} className="p-10">
+      <div ref={nodeRef} dir={isRTL ? "rtl" : "ltr"} style={{ position: "fixed", left: "-9999px", top: 0, width: `${REPORT_WIDTH}px`, background: "#fff", color: palette.ink, fontFamily: ar ? "Cairo, sans-serif" : "Inter, sans-serif" }} className="p-10">
         {/* Header */}
-        <div style={{ borderBottom: "2px solid #001A4D", paddingBottom: 14, marginBottom: 18 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <span style={{ width: 28, height: 28, borderRadius: 8, background: "#001A4D", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14 }}>Z</span>
-            <span style={{ fontWeight: 700, fontSize: 16, color: "#001A4D" }}>{t("brand")}</span>
+        <div style={{ borderBottom: "2px solid #001A4D", paddingBottom: 16, marginBottom: 22 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 9, marginBottom: 8 }}>
+            <span style={{ width: 32, height: 32, borderRadius: 9, background: palette.brand, color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 16 }}>Z</span>
+            <span style={{ fontWeight: 700, fontSize: FS.brand, color: palette.brand }}>{t("brand")}</span>
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#001A4D", margin: 0 }}>{t("results.title")}</h1>
-          <p style={{ fontSize: 11, color: "#64748b", margin: "4px 0 0" }}>{t("results.subtitle")}</p>
-          <p style={{ fontSize: 10, color: "#94a3b8", margin: "6px 0 0" }}>{new Date().toLocaleDateString(lang === "ar" ? "ar" : "en")}</p>
+          <h1 style={{ fontSize: FS.h1, fontWeight: 700, color: palette.brand, margin: 0, lineHeight: ar ? 1.4 : 1.25 }}>{t("results.title")}</h1>
+          <p style={{ fontSize: FS.subtitle, color: palette.label, margin: "6px 0 0", lineHeight: LINE_SM }}>{t("results.subtitle")}</p>
+          <p style={{ fontSize: FS.meta, color: noteInk, fontWeight: ar ? 500 : 400, margin: "8px 0 0" }}>{new Date().toLocaleDateString(lang === "ar" ? "ar" : "en")}</p>
         </div>
 
         {/* Overall score + key findings */}
-        <div style={{ background: "#f4f9ff", borderRadius: 12, padding: 16, marginBottom: 18, display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 76, height: 76, borderRadius: "50%", border: "6px solid #001A4D", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <span style={{ fontSize: 22, fontWeight: 700, color: "#001A4D", lineHeight: 1 }}>{analysis.overall_score || 0}</span>
-            <span style={{ fontSize: 8, color: "#64748b", textTransform: "uppercase" }}>{t("results.overall")}</span>
+        <div data-pdf-block="true" style={{ background: "#f4f9ff", border: "1px solid #dbe7f5", borderRadius: 12, padding: 18, marginBottom: 12, display: "flex", alignItems: "center", gap: 18 }}>
+          <div style={{ width: 96, height: 96, borderRadius: "50%", border: "7px solid #001A4D", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <span style={{ fontSize: FS.score, fontWeight: 700, color: palette.brand, lineHeight: 1 }}>{analysis.overall_score || 0}</span>
+            <span style={{ fontSize: FS.scoreLabel, color: palette.label, textTransform: ar ? "none" : "uppercase", marginTop: 2 }}>{t("results.overall")}</span>
           </div>
-          <p style={{ fontSize: 11, color: "#334155", lineHeight: 1.6, margin: 0 }}>{analysis.key_findings}</p>
+          <p style={{ fontSize: FS.body, color: palette.ink, lineHeight: LINE, margin: 0 }}>{analysis.key_findings}</p>
         </div>
-        <p style={{ fontSize: 9, color: "#94a3b8", lineHeight: 1.5, margin: "0 0 18px" }}>{t("results.estimatesNote")}</p>
+        <p style={{ ...note, margin: "0 0 22px" }}>{t("results.estimatesNote")}</p>
 
         {/* Climate */}
         {climate.uv_index !== undefined && (
           <Section title={t("results.environment")}>
-            <div style={{ display: "flex", gap: 12 }}>
-              <div style={{ flex: 1, background: "#f8fafc", borderRadius: 8, padding: 10, textAlign: "center" }}>
-                <p style={{ fontSize: 16, fontWeight: 700, color: "#001A4D", margin: 0 }}>{climate.uv_index}</p>
-                <p style={{ fontSize: 9, color: "#64748b", margin: "2px 0 0" }}>{t("results.uv")}</p>
+            <div style={{ display: "flex", gap: 12 }} data-pdf-block="true">
+              <div style={{ flex: 1, background: "#f8fafc", border: "1px solid #e6edf5", borderRadius: 10, padding: 12, textAlign: "center" }}>
+                <p style={{ fontSize: FS.statValue, fontWeight: 700, color: palette.brand, margin: 0, lineHeight: 1.2 }}>{climate.uv_index}</p>
+                <Label>{t("results.uv")}</Label>
               </div>
-              <div style={{ flex: 1, background: "#f8fafc", borderRadius: 8, padding: 10, textAlign: "center" }}>
-                <p style={{ fontSize: 16, fontWeight: 700, color: "#001A4D", margin: 0 }}>{climate.relative_humidity_2m}%</p>
-                <p style={{ fontSize: 9, color: "#64748b", margin: "2px 0 0" }}>{t("results.humidity")}</p>
+              <div style={{ flex: 1, background: "#f8fafc", border: "1px solid #e6edf5", borderRadius: 10, padding: 12, textAlign: "center" }}>
+                <p style={{ fontSize: FS.statValue, fontWeight: 700, color: palette.brand, margin: 0, lineHeight: 1.2 }}>{climate.relative_humidity_2m}%</p>
+                <Label>{t("results.humidity")}</Label>
               </div>
-              <div style={{ flex: 1, background: "#f8fafc", borderRadius: 8, padding: 10, textAlign: "center" }}>
-                <p style={{ fontSize: 16, fontWeight: 700, color: "#001A4D", margin: 0 }}>{climate.temperature_2m}°</p>
-                <p style={{ fontSize: 9, color: "#64748b", margin: "2px 0 0" }}>{t("results.temp")}</p>
+              <div style={{ flex: 1, background: "#f8fafc", border: "1px solid #e6edf5", borderRadius: 10, padding: 12, textAlign: "center" }}>
+                <p style={{ fontSize: FS.statValue, fontWeight: 700, color: palette.brand, margin: 0, lineHeight: 1.2 }}>{climate.temperature_2m}°</p>
+                <Label>{t("results.temp")}</Label>
               </div>
             </div>
-            <p style={{ fontSize: 9, color: "#94a3b8", margin: "6px 0 0" }}>{t("results.weatherNote")}</p>
+            <p style={{ ...note, margin: "8px 0 0" }}>{t("results.weatherNote")}</p>
           </Section>
         )}
 
         {/* Metrics */}
         {Object.keys(scores).length > 0 && (
           <Section title={t("results.metrics")}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 16px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px 22px" }}>
               {Object.entries(scores).map(([key, val]) => (
-                <div key={key} style={{ marginBottom: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#334155", marginBottom: 2 }}>
+                <div key={key}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: FS.metric, color: palette.ink, marginBottom: 5 }}>
                     <span>{metricLabel(key, t)}</span>
-                    <span style={{ fontWeight: 600 }}>{val}</span>
+                    <span style={{ fontWeight: 700, color: palette.brand }}>{val}</span>
                   </div>
-                  <div style={{ height: 5, background: "#e2e8f0", borderRadius: 3, overflow: "hidden" }}>
+                  <div style={{ height: 8, background: "#e2e8f0", borderRadius: 4, overflow: "hidden" }}>
                     <div style={{ width: `${val}%`, height: "100%", background: "#001A4D" }} />
                   </div>
                 </div>
@@ -195,9 +257,9 @@ export default function ResultsPDFButton({ profile }) {
         {/* Detected conditions */}
         {conditions.length > 0 && (
           <Section title={t("results.conditions")}>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {conditions.map((c, i) => (
-                <span key={i} style={{ fontSize: 10, background: "#f1f5f9", color: "#334155", padding: "4px 10px", borderRadius: 12, border: "1px solid #e2e8f0" }}>{c}</span>
+                <span key={i} style={{ fontSize: FS.chip, background: "#f1f5f9", color: palette.ink, padding: "6px 12px", borderRadius: 14, border: "1px solid #dde5ee", lineHeight: 1.4 }}>{c}</span>
               ))}
             </div>
           </Section>
@@ -205,10 +267,10 @@ export default function ResultsPDFButton({ profile }) {
 
         {/* Safety alerts */}
         {alerts.length > 0 && (
-          <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 12, padding: 12, marginBottom: 18 }}>
-            <p style={{ fontWeight: 700, fontSize: 11, color: "#b91c1c", marginBottom: 6 }}>⚠ {t("routine.safetyAlerts")}</p>
+          <div data-pdf-block="true" style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 12, padding: 14, marginBottom: 22 }}>
+            <p style={{ fontWeight: 700, fontSize: FS.section, color: palette.warn, marginBottom: 8 }}>⚠ {t("routine.safetyAlerts")}</p>
             {alerts.map((a, i) => (
-              <p key={i} style={{ fontSize: 10, color: "#7f1d1d", margin: "3px 0", lineHeight: 1.5 }}>
+              <p key={i} style={{ fontSize: FS.bodySm, color: palette.warnDeep, margin: "4px 0", lineHeight: LINE_SM }}>
                 <strong>[{severityLabel(a.severity, lang)}]</strong> {a.symptom} — {a.advice}
               </p>
             ))}
@@ -222,22 +284,22 @@ export default function ResultsPDFButton({ profile }) {
               const actives = splitActiveIngredients(m.cosmetic_active_ingredient);
               const pregnancy = pregnancyStatus(m.pregnancy_safe);
               return (
-              <div key={i} data-pdf-block="true" style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: 14, marginBottom: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 8, borderBottom: "1px solid #eef2f7", marginBottom: 8, gap: 8 }}>
-                  <span style={{ fontWeight: 700, fontSize: 13, color: "#001A4D" }}>{m.skin_concern}</span>
-                  <span style={{ fontSize: 9, background: "#f1f5f9", color: "#64748b", padding: "3px 8px", borderRadius: 10, textAlign: "center", maxWidth: "55%" }}>{m.climate_type}</span>
+              <div key={i} data-pdf-block="true" style={{ border: "1px solid #dde5ee", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottom: "1px solid #eef2f7", marginBottom: 10, gap: 10 }}>
+                  <span style={{ fontWeight: 700, fontSize: FS.cardTitle, color: palette.brand, lineHeight: 1.35 }}>{m.skin_concern}</span>
+                  <span style={{ fontSize: FS.statLabel, background: "#f1f5f9", color: palette.label, padding: "4px 10px", borderRadius: 10, textAlign: "center", maxWidth: "55%", lineHeight: 1.4 }}>{m.climate_type}</span>
                 </div>
-                {m.severity_level && <p style={{ fontSize: 10, color: "#64748b", margin: "0 0 6px" }}>{t("clinical.severityQualified")}: {m.severity_level}</p>}
-                {actives.cosmetic && <p style={{ fontSize: 11, color: "#1e40af", margin: "4px 0" }}><strong>🧪 {t("clinical.active")}:</strong> {actives.cosmetic}</p>}
-                {actives.prescription.length > 0 && <p style={{ fontSize: 10, color: "#b45309", margin: "4px 0" }}><strong>{t("clinical.prescriptionNote")}</strong> {actives.prescriptionText}</p>}
-                {m.korean_herbal_extract && <p style={{ fontSize: 11, color: "#166534", margin: "4px 0" }}><strong>🌿 {t("clinical.herbQualified")}:</strong> {m.korean_herbal_extract}</p>}
-                {m.mechanism_of_action && <p style={{ fontSize: 10, color: "#64748b", margin: "4px 0", fontStyle: "italic" }}>{t("clinical.mechanismQualified")}: {m.mechanism_of_action}</p>}
-                {m.classical_formula && <p style={{ fontSize: 10, color: "#334155", margin: "4px 0" }}>{t("clinical.hanbangQualified")}: {m.classical_formula}</p>}
-                {m.lifestyle_recommendation && <p style={{ fontSize: 11, color: "#334155", margin: "4px 0" }}><strong>💡 {t("clinical.lifestyle")}:</strong> {m.lifestyle_recommendation}</p>}
-                {m.contraindications && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}><strong>⚠ {t("clinical.contraindications")}:</strong> {isBlanketFilterWarning(m.contraindications) ? `${t("clinical.conditionScope")} ` : ""}{m.contraindications}</p>}
-                {m.conflicting_ingredients && <p style={{ fontSize: 10, color: "#b91c1c", margin: "4px 0" }}>{t("clinical.conflicting")}: {m.conflicting_ingredients}</p>}
-                {pregnancy === "unverified" && <p style={{ fontSize: 10, color: "#b45309", margin: "4px 0" }}>{t("clinical.pregnancyUnverified")}</p>}
-                {pregnancy === "caution" && <p style={{ fontSize: 10, color: "#b45309", margin: "4px 0" }}>{t("clinical.pregnancyCaution")}</p>}
+                {m.severity_level && <p style={{ fontSize: FS.bodySm, color: palette.label, margin: "0 0 8px", lineHeight: LINE_SM }}>{t("clinical.severityQualified")}: {m.severity_level}</p>}
+                {actives.cosmetic && <p style={{ fontSize: FS.body, color: palette.accent, margin: "6px 0", lineHeight: LINE_SM }}><strong>🧪 {t("clinical.active")}:</strong> <Latin>{actives.cosmetic}</Latin></p>}
+                {actives.prescription.length > 0 && <p style={{ fontSize: FS.bodySm, color: palette.care, margin: "6px 0", lineHeight: LINE_SM }}><strong>{t("clinical.prescriptionNote")}</strong> <Latin>{actives.prescriptionText}</Latin></p>}
+                {m.korean_herbal_extract && <p style={{ fontSize: FS.body, color: palette.herb, margin: "6px 0", lineHeight: LINE_SM }}><strong>🌿 {t("clinical.herbQualified")}:</strong> <Latin>{m.korean_herbal_extract}</Latin></p>}
+                {m.mechanism_of_action && <p style={{ fontSize: FS.bodySm, color: palette.label, margin: "6px 0", fontStyle: "italic", lineHeight: LINE_SM }}>{t("clinical.mechanismQualified")}: {m.mechanism_of_action}</p>}
+                {m.classical_formula && <p style={{ fontSize: FS.bodySm, color: palette.ink, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.hanbangQualified")}: {m.classical_formula}</p>}
+                {m.lifestyle_recommendation && <p style={{ fontSize: FS.body, color: palette.ink, margin: "6px 0", lineHeight: LINE_SM }}><strong>💡 {t("clinical.lifestyle")}:</strong> {m.lifestyle_recommendation}</p>}
+                {m.contraindications && <p style={{ fontSize: FS.bodySm, color: palette.warn, margin: "6px 0", lineHeight: LINE_SM }}><strong>⚠ {t("clinical.contraindications")}:</strong> {isBlanketFilterWarning(m.contraindications) ? `${t("clinical.conditionScope")} ` : ""}{m.contraindications}</p>}
+                {m.conflicting_ingredients && <p style={{ fontSize: FS.bodySm, color: palette.warn, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.conflicting")}: <Latin>{m.conflicting_ingredients}</Latin></p>}
+                {pregnancy === "unverified" && <p style={{ fontSize: FS.bodySm, color: palette.care, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.pregnancyUnverified")}</p>}
+                {pregnancy === "caution" && <p style={{ fontSize: FS.bodySm, color: palette.care, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.pregnancyCaution")}</p>}
               </div>
               );
             })}
@@ -245,8 +307,8 @@ export default function ResultsPDFButton({ profile }) {
         )}
 
         {/* Disclaimer */}
-        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 10, marginTop: 12 }}>
-          <p style={{ fontSize: 9, color: "#94a3b8", lineHeight: 1.5, textAlign: "center" }}>{t("routine.disclaimer")}</p>
+        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 12, marginTop: 14 }}>
+          <p style={{ ...note, textAlign: "center", margin: 0 }}>{t("routine.disclaimer")}</p>
         </div>
       </div>
     </>
