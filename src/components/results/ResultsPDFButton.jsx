@@ -74,7 +74,7 @@ const palette = {
   line: "#e2e8f0",
 };
 
-export default function ResultsPDFButton({ profile }) {
+export default function ResultsPDFButton({ profile, ready = true }) {
   const { t, isRTL, lang } = useLanguage();
   const [busy, setBusy] = useState(false);
   const nodeRef = useRef(null);
@@ -184,7 +184,7 @@ export default function ResultsPDFButton({ profile }) {
     <>
       <button
         onClick={handleDownload}
-        disabled={busy}
+        disabled={busy || !ready}
         className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}

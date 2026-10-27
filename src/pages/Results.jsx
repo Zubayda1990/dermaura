@@ -20,6 +20,10 @@ export default function Results() {
   const navigate = useNavigate();
   const { t, isRTL, lang } = useLanguage();
   const [profile, setProfile] = useState(null);
+  // Language the rendered profile was localized for. The exported report is
+  // built from this profile, so it is only offered once it matches the
+  // interface language — an export can never mix two languages.
+  const [profileLang, setProfileLang] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -31,6 +35,7 @@ export default function Results() {
     // generated in; on the Arabic interface both are localized for display,
     // keeping scientific names in Latin script.
     setProfile(await localizeResultsContent(p, lang));
+    setProfileLang(lang);
     setLoading(false);
   }, [navigate, lang]);
 
@@ -63,7 +68,7 @@ export default function Results() {
         <div className="flex items-center justify-between mb-6">
           <BrandLogo className="h-9 sm:h-11" />
           <div className="flex items-center gap-2">
-            <ResultsPDFButton profile={profile} />
+            <ResultsPDFButton profile={profile} ready={profileLang === lang} />
             <LanguageSwitcher />
           </div>
         </div>
