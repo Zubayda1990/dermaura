@@ -10,7 +10,11 @@ import { runSafetyCheck } from "@/lib/safetyEngine";
 import { splitActiveIngredients } from "@/lib/clinicalSafety";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 
-const buildPrompt = (profileData, climateStr, matchedDatabase, knowledgeContext, lang) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
+// The prompt asks for English prose regardless of the interface language: the
+// analysis is stored as English canonical text and the interface localizes it
+// for display (see analysisLocalization). Storing the language of the moment
+// would make one interface show text in the other's language.
+const buildPrompt = (profileData, climateStr, matchedDatabase, knowledgeContext) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
 
 USER PROFILE:
 - Age range: ${profileData.age_range || "unknown"}
@@ -59,8 +63,8 @@ INSTRUCTIONS:
 Keep all explanations evidence-based, personalized, safe, and easy to understand.
 
 LANGUAGE DIRECTIVE (NON-NEGOTIABLE):
-Write ALL human-readable prose fields (key_findings, detected_conditions, step_name, product_type, instruction, lifestyle_tip, contraindications, ingredient_rationale, ingredients_to_use.reason, ingredients_to_avoid.reason, lifestyle_recommendations.recommendation and .reason, weekly_plan.day and .focus, safety_alerts.symptom and .advice) in ${lang === "ar" ? "clear professional Arabic (Modern Standard Arabic)" : "English"}.${lang === "ar" ? " Never leave English words inside these fields: every condition, concern, symptom and product-category name must be written in Arabic as well, including the names you carry over from the profile, the knowledge base or the clinical matches (e.g. \"Extreme Facial Dryness\" must become \"جفاف الوجه الشديد\", \"Compromised Skin Barrier\" → \"ضعف حاجز البشرة\", \"Chapped Skin\" → \"تشقق البشرة\", \"Low pH Cleanser\" → \"غسول منخفض الحموضة\")." : ""}
-Keep scientific ingredient names, INCI names and standardized terms (e.g. Glycerin, Beeswax, Isopropyl Palmitate, Niacinamide, Retinol, Salicylic Acid, Fitzpatrick) in their original Latin form in both languages, and keep classification codes (e.g. "Dry - D", "DSPW") in Latin. Translating a condition or concern name faithfully into Arabic is required; inventing terminology that changes its clinical meaning is not. Do not add new diagnosis or treatment claims.`;
+Write ALL human-readable prose fields (key_findings, detected_conditions, step_name, product_type, instruction, lifestyle_tip, contraindications, ingredient_rationale, ingredients_to_use.reason, ingredients_to_avoid.reason, lifestyle_recommendations.recommendation and .reason, weekly_plan.day and .focus, safety_alerts.symptom and .advice) in English. English is the canonical language this report is stored in and the language the exported PDF is built from, so never write Arabic in these fields — the interface translates the stored English for display when the reader uses Arabic.
+Keep scientific ingredient names, INCI names and standardized terms (e.g. Glycerin, Beeswax, Isopropyl Palmitate, Niacinamide, Retinol, Salicylic Acid, Fitzpatrick) in their original Latin form in both languages, and keep classification codes (e.g. "Dry - D", "DSPW") in Latin. Do not invent terminology that changes a condition's clinical meaning, and do not add new diagnosis or treatment claims.`;
 
 const RESPONSE_SCHEMA = {
   type: "object",
@@ -221,7 +225,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
       },
       knowledgeEntries
     ),
-    lang
+    "en"
   );
 
   // No substitutes: when nothing matches the profile, the prompt is told so
@@ -249,7 +253,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   let analysis;
   try {
     analysis = await base44.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(profileData, climateStr, matchedDatabase, knowledgeContext, lang),
+      prompt: buildPrompt(profileData, climateStr, matchedDatabase, knowledgeContext),
       file_urls: imageUrl ? [imageUrl] : undefined,
       response_json_schema: RESPONSE_SCHEMA,
     });
@@ -271,7 +275,9 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   }
 
   const routine = { morning: analysis.morning_routine, night: analysis.night_routine };
-  const deterministicAlerts = runSafetyCheck(routine, profileData, lang);
+  // Deterministic alerts are stored in the same canonical English as the rest
+  // of the analysis, and localized for display like every other prose field.
+  const deterministicAlerts = runSafetyCheck(routine, profileData, "en");
   const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts];
 
   return { analysis, routine, safetyAlerts, matchedEntries, climateData };
