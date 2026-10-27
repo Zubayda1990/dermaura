@@ -15,20 +15,33 @@ import { classifyAnalysisError } from "@/lib/analysisErrors";
 export default function SkinScan() {
   const navigate = useNavigate();
   const { t, isRTL, lang } = useLanguage();
-  const fileRef = useRef(null);
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const [imageUri, setImageUri] = useState(null);
   const [previewSrc, setPreviewSrc] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraIssue, setCameraIssue] = useState(null);
   const [error, setError] = useState(null);
+
+  // Camera help text lives in this page so the shared language file stays untouched.
+  const cameraNotes =
+    lang === "ar"
+      ? {
+          unsupported: "هذا المتصفح لا يدعم فتح الكاميرا داخل الصفحة. استخدم خيار رفع صورة الوجه بالأعلى.",
+          blocked: "تعذّر فتح الكاميرا. اسمح بالوصول إلى الكاميرا لهذا الموقع، أو ارفع صورة بدلاً منها.",
+        }
+      : {
+          unsupported: "This browser can't open the camera inside the page. Use the upload option above instead.",
+          blocked: "The camera couldn't be opened. Allow camera access for this site, or upload a photo instead.",
+        };
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
     setPreviewSrc(URL.createObjectURL(file));
     // Private storage: no permanent public URL exists for the selfie.
     const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
@@ -36,6 +49,13 @@ export default function SkinScan() {
   };
 
   const startCamera = async () => {
+    setCameraIssue(null);
+    // Some in-app browsers expose no camera API at all — explain that plainly
+    // instead of leaving the button doing nothing, and keep upload available.
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraIssue("unsupported");
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
       if (videoRef.current) {
@@ -43,7 +63,7 @@ export default function SkinScan() {
         setCameraActive(true);
       }
     } catch {
-      // Camera not available
+      setCameraIssue("blocked");
     }
   };
 
@@ -143,8 +163,10 @@ export default function SkinScan() {
                 </p>
               </div>
 
-              <div
-                onClick={() => fileRef.current?.click()}
+              {/* A native label opens the picker without JavaScript, so the
+                  upload keeps working inside in-app browsers. */}
+              <label
+                htmlFor="face-upload"
                 className="aspect-square max-w-sm mx-auto rounded-2xl border-2 border-dashed border-primary/30 bg-accent/30 flex flex-col items-center justify-center gap-4 cursor-pointer hover:border-primary/50 transition-colors"
               >
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
@@ -154,9 +176,15 @@ export default function SkinScan() {
                   <p className="text-sm font-medium text-foreground">{t("scan.upload")}</p>
                   <p className="text-xs text-muted-foreground mt-1">{t("scan.formats")}</p>
                 </div>
-              </div>
+              </label>
 
-              <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+              <input
+                id="face-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
 
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-border" />
@@ -168,6 +196,13 @@ export default function SkinScan() {
                 <Camera className="w-4 h-4 me-2" />
                 {t("scan.camera")}
               </Button>
+
+              {cameraIssue && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-border bg-accent/40 p-4">
+                  <AlertTriangle className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-muted-foreground leading-relaxed">{cameraNotes[cameraIssue]}</p>
+                </div>
+              )}
             </motion.div>
           )}
 
