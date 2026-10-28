@@ -1,0 +1,150 @@
+/**
+ * Phase 0 evidence-safety controls.
+ *
+ * Deterministic, client-side rules that keep unverified or out-of-scope content
+ * out of what a patient sees. They run on the way to the screen and never touch
+ * a stored record: the legacy clinical database keeps every original value, and
+ * those rows stay available in the audit queue.
+ *
+ * These checks run in the browser. They are a display safeguard, not a
+ * tamper-proof or complete server-side medical control — see
+ * base44/shared/SAFETY_CONTROLS.md.
+ *
+ * Reversible at runtime: set localStorage "zabella_safety_controls" to "off"
+ * to restore the previous presentation without a code change.
+ */
+
+import { splitActiveIngredients } from "./clinicalSafety";
+
+export const SAFETY_CONTROLS_KEY = "zabella_safety_controls";
+
+/** True unless an operator has explicitly switched the controls off. */
+export function safetyControlsEnabled() {
+  try {
+    return window.localStorage.getItem(SAFETY_CONTROLS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+// Conditions that are medical diseases rather than cosmetic concerns. A record
+// naming one of these may not generate a treatment routine; the patient is
+// referred to a licensed dermatologist instead.
+const MEDICAL_CONDITION_TERMS = [
+  /psoria/i,
+  /seborrho?eic/i,
+  /dermatitis/i,
+  /eczema/i,
+  /atopic/i,
+  /versicolor/i,
+  /leprosy|hansen/i,
+  /erythema multiforme/i,
+  /keratosis pilaris/i,
+  /rosacea/i,
+  /الصدفية/,
+  /التهاب الجلد/,
+  /الإكزيما|الاكزيما/,
+  /الوردية/,
+  /النخالية/,
+  /الجذام/,
+  /الحمامى/,
+  /التقرن/,
+];
+
+/** True when the record names a medical skin disease. */
+export function isMedicalConditionEntry(entry) {
+  const text = String(entry?.skin_concern || "");
+  return MEDICAL_CONDITION_TERMS.some((re) => re.test(text));
+}
+
+/**
+ * Splits matched clinical records into the ones usable for cosmetic routine
+ * guidance and the ones that may only produce a referral notice.
+ */
+export function partitionClinicalEntries(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const routineEligible = [];
+  const referralOnly = [];
+  list.forEach((entry) => (isMedicalConditionEntry(entry) ? referralOnly : routineEligible).push(entry));
+  return { routineEligible, referralOnly };
+}
+
+/**
+ * Removes prescription-only medicines from every routine step. A step that only
+ * carried a medicine is dropped; a step that mixed a medicine with cosmetic
+ * actives keeps the cosmetic actives. The input is never mutated.
+ *
+ * @returns {{routine: object, removed: string[]}}
+ */
+export function stripPrescriptionSteps(routine) {
+  const removed = [];
+  const cleanPhase = (steps) =>
+    (Array.isArray(steps) ? steps : []).flatMap((step) => {
+      const split = splitActiveIngredients(step?.active_ingredient);
+      if (!split.prescription.length) return [step];
+      removed.push(...split.prescription);
+      if (!split.cosmetic.trim()) return [];
+      return [{ ...step, active_ingredient: split.cosmetic }];
+    });
+
+  return {
+    routine: {
+      ...(routine || {}),
+      morning: cleanPhase(routine?.morning),
+      night: cleanPhase(routine?.night),
+    },
+    removed,
+  };
+}
+
+const ALERT_COPY = {
+  prescriptionRemoved: {
+    en: {
+      symptom: (names) => `Prescription medicine removed from your routine: "${names}"`,
+      advice: () =>
+        "A prescription-only medicine was suggested for your routine and has been removed automatically. It is not a cosmetic ingredient; whether you need it is a decision for a licensed prescriber.",
+    },
+    ar: {
+      symptom: (names) => `تمت إزالة دواء بوصفة طبية من روتينك: "${names}"`,
+      advice: () =>
+        "تم اقتراح دواء بوصفة طبية في روتينك وأُزيل تلقائيًا. إنه ليس مكوّنًا تجميليًا، وتحديد حاجتك إليه قرار يعود لطبيب مرخّص.",
+    },
+  },
+  referral: {
+    en: {
+      symptom: (name) => `Medical condition — professional referral required: ${name}`,
+      advice: () =>
+        "This is a diagnosed skin disease, not a cosmetic concern. This app does not treat it and does not build a routine for it. Please see a licensed dermatologist for assessment and treatment.",
+    },
+    ar: {
+      symptom: (name) => `حالة طبية — يلزم تحويل إلى طبيب مختص: ${name}`,
+      advice: () =>
+        "هذه حالة جلدية مرضية وليست مشكلة تجميلية. لا يعالجها هذا التطبيق ولا يبني لها روتينًا. يُرجى مراجعة طبيب جلدي مرخّص للتقييم والعلاج.",
+    },
+  },
+};
+
+const copy = (key, lang) => ALERT_COPY[key][lang === "ar" ? "ar" : "en"];
+
+/** Alert explaining that a medicine was stripped from the routine. */
+export function prescriptionRemovalAlerts(removed, lang = "en") {
+  if (!Array.isArray(removed) || removed.length === 0) return [];
+  const text = copy("prescriptionRemoved", lang);
+  return [
+    {
+      symptom: text.symptom(removed.join(", ")),
+      severity: "high",
+      advice: text.advice(),
+    },
+  ];
+}
+
+/** One referral alert per medical condition found in the matched records. */
+export function referralAlerts(entries, lang = "en") {
+  const text = copy("referral", lang);
+  return (Array.isArray(entries) ? entries : []).map((entry) => ({
+    symptom: text.symptom(entry?.skin_concern || ""),
+    severity: "critical",
+    advice: text.advice(),
+  }));
+}

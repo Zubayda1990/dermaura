@@ -14,6 +14,7 @@ import DownloadPDFButton from "@/components/routine/DownloadPDFButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import PullToRefresh from "@/components/PullToRefresh";
 import { goBack } from "@/lib/navBack";
+import { safetyControlsEnabled, stripPrescriptionSteps } from "@/lib/evidenceGuard";
 
 export default function Routine() {
   const navigate = useNavigate();
@@ -21,12 +22,22 @@ export default function Routine() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("morning");
+  const [removedMedicines, setRemovedMedicines] = useState([]);
 
   const load = useCallback(async () => {
     const p = (await loadCurrentProfile()) || loadGuestResult();
     if (!p) { navigate("/intake"); return; }
     if (!p.is_premium) { navigate("/results"); return; }
-    setProfile(await localizeRoutineContent(p, lang));
+    const localized = await localizeRoutineContent(p, lang);
+    // Phase 0: prescription-only medicines never render — including in routines
+    // that were stored before this control existed.
+    if (!safetyControlsEnabled()) {
+      setProfile(localized);
+    } else {
+      const { routine, removed } = stripPrescriptionSteps(localized.routine);
+      setProfile({ ...localized, routine });
+      setRemovedMedicines(removed);
+    }
     setLoading(false);
   }, [navigate, lang]);
 
@@ -117,6 +128,12 @@ export default function Routine() {
                 : " " + t("routine.uvModerate")}
             </p>
           </motion.div>
+        )}
+
+        {removedMedicines.length > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+            <p className="text-sm text-amber-900 leading-relaxed">{t("routine.prescriptionRemoved")}</p>
+          </div>
         )}
 
         {/* Routine Steps */}

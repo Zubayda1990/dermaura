@@ -3,6 +3,7 @@ import { FileDown, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { planPdfPages } from "@/lib/pdfPagination";
 import { splitActiveIngredients, pregnancyStatus, isBlanketFilterWarning } from "@/lib/clinicalSafety";
+import { isMedicalConditionEntry } from "@/lib/evidenceGuard";
 
 const metricLabel = (key, t) => {
   const map = {
@@ -281,6 +282,16 @@ export default function ResultsPDFButton({ profile, ready = true }) {
         {matches.length > 0 && (
           <Section title={t("results.clinicalDb")}>
             {matches.map((m, i) => {
+              // A medical disease is never printed as treatment guidance.
+              if (isMedicalConditionEntry(m)) {
+                return (
+                  <div key={i} data-pdf-block="true" style={{ border: "1px solid #f3d9a0", background: "#fffbeb", borderRadius: 12, padding: 16, marginBottom: 12 }}>
+                    <p style={{ fontWeight: 700, fontSize: FS.cardTitle, color: palette.brand, margin: "0 0 8px", lineHeight: 1.35 }}>{m.skin_concern}</p>
+                    <p style={{ fontSize: FS.bodySm, color: palette.care, fontWeight: 700, margin: "0 0 4px", lineHeight: LINE_SM }}>{t("clinical.referralTitle")}</p>
+                    <p style={{ fontSize: FS.bodySm, color: palette.ink, margin: 0, lineHeight: LINE_SM }}>{t("clinical.referralBody")}</p>
+                  </div>
+                );
+              }
               const actives = splitActiveIngredients(m.cosmetic_active_ingredient);
               const pregnancy = pregnancyStatus(m.pregnancy_safe);
               return (
@@ -300,6 +311,7 @@ export default function ResultsPDFButton({ profile, ready = true }) {
                 {m.conflicting_ingredients && <p style={{ fontSize: FS.bodySm, color: palette.warn, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.conflicting")}: <Latin>{m.conflicting_ingredients}</Latin></p>}
                 {pregnancy === "unverified" && <p style={{ fontSize: FS.bodySm, color: palette.care, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.pregnancyUnverified")}</p>}
                 {pregnancy === "caution" && <p style={{ fontSize: FS.bodySm, color: palette.care, margin: "6px 0", lineHeight: LINE_SM }}>{t("clinical.pregnancyCaution")}</p>}
+                <p style={{ fontSize: FS.bodySm, color: palette.muted, margin: "6px 0 0", paddingTop: 6, borderTop: "1px solid #eef2f7", lineHeight: LINE_SM }}>{t("clinical.evidenceUnsourced")}</p>
               </div>
               );
             })}

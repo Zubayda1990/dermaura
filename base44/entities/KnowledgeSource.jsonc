@@ -1,0 +1,128 @@
+{
+  "name": "KnowledgeSource",
+  "type": "object",
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "description": "Stable internal identifier for the source (e.g. SRC-BOLOGNIA5-2024)"
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "guideline",
+        "regulation",
+        "official_label",
+        "systematic_review",
+        "rct",
+        "observational",
+        "in_vitro",
+        "textbook",
+        "course_material",
+        "traditional_text",
+        "pharmacopoeia"
+      ],
+      "description": "Type of source, used to derive an evidence tier"
+    },
+    "title": {
+      "type": "string"
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Editors or authors, one per entry"
+    },
+    "publisher": {
+      "type": "string"
+    },
+    "edition": {
+      "type": "string"
+    },
+    "publication_date": {
+      "type": "string",
+      "description": "Edition or publication year/date as printed"
+    },
+    "update_date": {
+      "type": "string",
+      "description": "Last revision stated by the publisher"
+    },
+    "accessed_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date this source was consulted"
+    },
+    "url": {
+      "type": "string"
+    },
+    "doi": {
+      "type": "string"
+    },
+    "pmid": {
+      "type": "string"
+    },
+    "isbn": {
+      "type": "string"
+    },
+    "jurisdiction": {
+      "type": "string",
+      "description": "Regulatory jurisdiction code, e.g. JO"
+    },
+    "document_number": {
+      "type": "string",
+      "description": "Official document or instruction number for regulatory sources"
+    },
+    "locator": {
+      "type": "string",
+      "description": "Exact section, chapter or article consulted"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "verified",
+        "requires_access"
+      ],
+      "default": "unverified",
+      "description": "Whether the source text was actually read and located, or still needs access"
+    },
+    "access_note": {
+      "type": "string",
+      "description": "What is missing when a source cannot be reached"
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage URI of the uploaded document, if any"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_id",
+    "source_type",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

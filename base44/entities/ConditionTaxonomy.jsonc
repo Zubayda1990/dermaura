@@ -1,0 +1,66 @@
+{
+  "name": "ConditionTaxonomy",
+  "type": "object",
+  "properties": {
+    "condition_id": {
+      "type": "string",
+      "description": "Stable identifier (e.g. COND-ACNE-VULGARIS)"
+    },
+    "name_en": {
+      "type": "string"
+    },
+    "name_ar": {
+      "type": "string"
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "English and Arabic synonyms used for matching legacy and new records"
+    },
+    "is_medical_condition": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the condition is a disease that requires professional diagnosis or treatment"
+    },
+    "referral_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the app must show a dermatologist referral instead of treatment guidance"
+    },
+    "display_disclaimer_key": {
+      "type": "string",
+      "description": "Key of the disclaimer shown to patients for this condition"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "condition_id",
+    "name_en"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

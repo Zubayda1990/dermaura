@@ -1,0 +1,263 @@
+{
+  "name": "KnowledgeClaim",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "Stable internal claim identifier (e.g. CLM-ACNE-BPO-001)"
+    },
+    "canonical_name_en": {
+      "type": "string"
+    },
+    "canonical_name_ar": {
+      "type": "string"
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "English and Arabic synonyms used for matching"
+    },
+    "category": {
+      "type": "string",
+      "description": "Barrier, acne, pigmentation, cleansing, photoprotection, safety, etc."
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "mechanism",
+        "efficacy",
+        "safety",
+        "formulation",
+        "regulatory",
+        "traditional"
+      ],
+      "description": "What kind of statement this claim makes"
+    },
+    "claim_en": {
+      "type": "string",
+      "description": "Concise paraphrased statement in English"
+    },
+    "claim_ar": {
+      "type": "string",
+      "description": "Concise paraphrased statement in Arabic"
+    },
+    "permitted_interpretation": {
+      "type": "string",
+      "description": "How far this claim may be extended when shown to patients"
+    },
+    "banned_interpretations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Wording that must never be derived from this claim"
+    },
+    "source_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "primary_source_id": {
+      "type": "string"
+    },
+    "quoted_evidence": {
+      "type": "string",
+      "description": "Short verbatim verification quote, kept to 25 words or fewer"
+    },
+    "source_locator": {
+      "type": "string",
+      "description": "Exact page, section or article for the quote"
+    },
+    "evidence_tier": {
+      "type": "string",
+      "enum": [
+        "L1",
+        "L2",
+        "L3",
+        "L4",
+        "L5",
+        "L6",
+        "T"
+      ],
+      "description": "L1 systematic review through L6 textbook; T traditional use without clinical evidence"
+    },
+    "certainty": {
+      "type": "string",
+      "enum": [
+        "high",
+        "moderate",
+        "low",
+        "very_low",
+        "trad_only"
+      ]
+    },
+    "limitations": {
+      "type": "string"
+    },
+    "applies_only_when": {
+      "type": "string",
+      "description": "Preconditions required before this claim may be shown"
+    },
+    "known_disagreements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "condition_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "inci": {
+      "type": "string",
+      "description": "Ingredient INCI name, when the claim is ingredient-specific"
+    },
+    "concentration_min": {
+      "type": "number"
+    },
+    "concentration_max": {
+      "type": "number"
+    },
+    "formulation_constraints": {
+      "type": "string"
+    },
+    "route": {
+      "type": "string"
+    },
+    "population_included": {
+      "type": "string"
+    },
+    "population_excluded": {
+      "type": "string"
+    },
+    "jurisdiction_limits": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Jurisdiction-specific limits, each prefixed with its jurisdiction code"
+    },
+    "contraindications": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "irritation_risk": {
+      "type": "string"
+    },
+    "allergy_considerations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "medication_interactions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pregnancy_note": {
+      "type": "string"
+    },
+    "lactation_note": {
+      "type": "string"
+    },
+    "age_restriction": {
+      "type": "string"
+    },
+    "referral_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "in_review",
+        "approved",
+        "conditional",
+        "retired"
+      ],
+      "default": "draft",
+      "description": "Only approved or conditional claims may ever reach patients"
+    },
+    "reviewer_role_required": {
+      "type": "string",
+      "enum": [
+        "dermatologist",
+        "pharmacist",
+        "cosmetic_scientist",
+        "regulatory_specialist",
+        "none"
+      ],
+      "default": "dermatologist"
+    },
+    "reviewer_id": {
+      "type": "string",
+      "description": "Filled only by a qualified human reviewer"
+    },
+    "review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "next_review_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "version": {
+      "type": "integer",
+      "default": 1
+    },
+    "review_history": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Append-only decision trail, one line per status change"
+    },
+    "legacy_record_id": {
+      "type": "string",
+      "description": "ClinicalEntry id this claim is intended to replace, if any"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "claim_id",
+    "claim_en",
+    "status",
+    "evidence_tier"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

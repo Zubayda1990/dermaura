@@ -8,6 +8,13 @@ import { matchClinicalEntries } from "@/lib/clinicalMatcher";
 import { matchKnowledgeEntries, buildKnowledgeContext } from "@/lib/knowledgeBase";
 import { runSafetyCheck } from "@/lib/safetyEngine";
 import { splitActiveIngredients } from "@/lib/clinicalSafety";
+import {
+  safetyControlsEnabled,
+  partitionClinicalEntries,
+  stripPrescriptionSteps,
+  prescriptionRemovalAlerts,
+  referralAlerts,
+} from "@/lib/evidenceGuard";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 
 // The prompt asks for English prose regardless of the interface language: the
@@ -228,11 +235,19 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     "en"
   );
 
+  // Phase 0: a record naming a medical disease may not feed routine steps — it
+  // is handed to the prompt as referral-only and produces a deterministic
+  // referral alert instead of actives and herbs.
+  const controls = safetyControlsEnabled();
+  const { routineEligible, referralOnly } = controls
+    ? partitionClinicalEntries(matchedEntries)
+    : { routineEligible: matchedEntries, referralOnly: [] };
+
   // No substitutes: when nothing matches the profile, the prompt is told so
   // explicitly instead of being handed unrelated clinical rows.
   const matchedDatabase =
-    matchedEntries.length > 0
-      ? matchedEntries
+    routineEligible.length > 0
+      ? routineEligible
           .map((e) => {
             // Prescription-only items recorded in the active-ingredient field are
             // kept out of the cosmetic actives the routine is built from, and
@@ -246,6 +261,13 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
           .join("\n")
       : "No clinical record matched this profile's condition. Do not invent actives, herbal extracts, lifestyle advice or clinical references that are not listed above.";
 
+  const referralContext =
+    referralOnly.length > 0
+      ? `\n\nREFERRAL-ONLY CONDITIONS (medical diseases — do NOT build any routine step, active, herb or lifestyle advice from these; only advise seeing a licensed dermatologist): ${referralOnly
+          .map((e) => e.skin_concern)
+          .join("; ")}`
+      : "";
+
   const climateStr = climateData
     ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C`
     : "Not available";
@@ -253,7 +275,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   let analysis;
   try {
     analysis = await base44.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(profileData, climateStr, matchedDatabase, knowledgeContext),
+      prompt: buildPrompt(profileData, climateStr, `${matchedDatabase}${referralContext}`, knowledgeContext),
       file_urls: imageUrl ? [imageUrl] : undefined,
       response_json_schema: RESPONSE_SCHEMA,
     });
@@ -274,10 +296,20 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     throw err;
   }
 
-  const routine = { morning: analysis.morning_routine, night: analysis.night_routine };
+  // Phase 0: prescription-only medicines are stripped before the routine leaves
+  // this function, so neither the screen nor the exported PDF can show them.
+  const generated = { morning: analysis.morning_routine, night: analysis.night_routine };
+  const { routine, removed } = controls
+    ? stripPrescriptionSteps(generated)
+    : { routine: generated, removed: [] };
+
   // Deterministic alerts are stored in the same canonical English as the rest
   // of the analysis, and localized for display like every other prose field.
-  const deterministicAlerts = runSafetyCheck(routine, profileData, "en");
+  const deterministicAlerts = [
+    ...runSafetyCheck(routine, profileData, "en"),
+    ...(controls ? referralAlerts(referralOnly, "en") : []),
+    ...(controls ? prescriptionRemovalAlerts(removed, "en") : []),
+  ];
   const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts];
 
   return { analysis, routine, safetyAlerts, matchedEntries, climateData };

@@ -1,0 +1,72 @@
+{
+  "name": "ReviewLog",
+  "type": "object",
+  "properties": {
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "KnowledgeClaim",
+        "KnowledgeSource",
+        "ClinicalEntry",
+        "IngredientRegistry",
+        "ConditionTaxonomy"
+      ]
+    },
+    "record_id": {
+      "type": "string"
+    },
+    "from_status": {
+      "type": "string"
+    },
+    "to_status": {
+      "type": "string"
+    },
+    "actor_role": {
+      "type": "string",
+      "enum": [
+        "dermatologist",
+        "pharmacist",
+        "cosmetic_scientist",
+        "regulatory_specialist",
+        "admin",
+        "system"
+      ]
+    },
+    "decided_at": {
+      "type": "string",
+      "description": "ISO timestamp of the decision"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "Why the status changed; required for approvals"
+    }
+  },
+  "required": [
+    "record_type",
+    "record_id",
+    "to_status",
+    "actor_role"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

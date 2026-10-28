@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, FlaskConical, Leaf, Lightbulb, AlertTriangle, Stethoscope } from "lucide-react";
+import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, AlertTriangle } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
@@ -14,7 +14,7 @@ import MetricBar from "@/components/results/MetricBar";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import PullToRefresh from "@/components/PullToRefresh";
 import ResultsPDFButton from "@/components/results/ResultsPDFButton";
-import { splitActiveIngredients, isBlanketFilterWarning } from "@/lib/clinicalSafety";
+import ClinicalMatchCard from "@/components/results/ClinicalMatchCard";
 
 export default function Results() {
   const navigate = useNavigate();
@@ -184,7 +184,7 @@ export default function Results() {
         )}
 
         {/* Clinical Database Matches */}
-        {analysis?.clinical_matches?.length > 0 && (
+        {analysis?.clinical_matches?.length > 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -195,56 +195,19 @@ export default function Results() {
               <h3 className="text-sm font-semibold uppercase tracking-wider text-primary mb-1">{t("results.clinicalDb")}</h3>
               <p className="text-sm text-muted-foreground mb-4">{t("results.clinicalSubtitle")}</p>
             </div>
-            {analysis.clinical_matches.map((match, i) => {
-              const actives = splitActiveIngredients(match.cosmetic_active_ingredient);
-              return (
-              <div key={i} className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
-                  <span className="text-base font-heading font-semibold text-primary">{match.skin_concern}</span>
-                  <span className="text-sm px-2.5 py-1 rounded-full bg-accent text-muted-foreground font-medium text-center max-w-[50%]">{match.climate_type}</span>
-                </div>
-                {actives.cosmetic && (
-                  <div className="flex items-start gap-3">
-                    <FlaskConical className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">{t("clinical.active")}</p>
-                      <p className="text-sm text-foreground mt-1 leading-relaxed">{actives.cosmetic}</p>
-                    </div>
-                  </div>
-                )}
-                {actives.prescription.length > 0 && (
-                  <div className="flex items-start gap-3 bg-amber-50 -mx-1 px-3 py-3 rounded-lg">
-                    <Stethoscope className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-sm font-semibold text-amber-700 leading-relaxed">{t("clinical.prescriptionNote")}</p>
-                      <p className="text-sm text-amber-900 mt-1 leading-relaxed">{actives.prescriptionText}</p>
-                    </div>
-                  </div>
-                )}
-                <div className="flex items-start gap-3">
-                  <Leaf className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-wider text-green-600">{t("clinical.herbQualified")}</p>
-                    <p className="text-sm text-foreground mt-1 leading-relaxed">{match.korean_herbal_extract}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Lightbulb className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-wider text-amber-600">{t("clinical.lifestyle")}</p>
-                    <p className="text-sm text-foreground mt-1 leading-relaxed">{match.lifestyle_recommendation}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3 bg-red-50 -mx-1 px-3 py-3 rounded-lg">
-                  <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-sm font-semibold uppercase tracking-wider text-red-600">{t("clinical.contraindications")}</p>
-                    <p className="text-sm text-red-900 mt-1 leading-relaxed">{isBlanketFilterWarning(match.contraindications) ? `${t("clinical.conditionScope")} ` : ""}{match.contraindications}</p>
-                  </div>
-                </div>
-              </div>
-              );
-            })}
+            {analysis.clinical_matches.map((match, i) => (
+              <ClinicalMatchCard key={i} match={match} />
+            ))}
+          </motion.div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-2"
+          >
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("results.insufficientTitle")}</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">{t("results.insufficientBody")}</p>
           </motion.div>
         )}
 

@@ -1,0 +1,84 @@
+{
+  "name": "IngredientRegistry",
+  "type": "object",
+  "properties": {
+    "inci_name": {
+      "type": "string",
+      "description": "Ingredient INCI name"
+    },
+    "common_name_en": {
+      "type": "string"
+    },
+    "common_name_ar": {
+      "type": "string"
+    },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Cosmetic or clinical functions, one per entry"
+    },
+    "prescription_only": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the substance is a prescription medicine and must never appear in a cosmetic routine"
+    },
+    "pregnancy_category": {
+      "type": "string"
+    },
+    "photosensitizing": {
+      "type": "boolean",
+      "default": false
+    },
+    "jordan_limit": {
+      "type": "string",
+      "description": "Verified JFDA limit with its source reference; empty when not verified"
+    },
+    "gcc_limit": {
+      "type": "string"
+    },
+    "jordan_source_id": {
+      "type": "string",
+      "description": "KnowledgeSource id supporting the Jordan limit"
+    },
+    "jordan_status": {
+      "type": "string",
+      "enum": [
+        "verified",
+        "requires_verification",
+        "not_restricted",
+        "prohibited"
+      ],
+      "default": "requires_verification"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "inci_name"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
