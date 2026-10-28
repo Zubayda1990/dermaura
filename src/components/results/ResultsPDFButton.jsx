@@ -3,7 +3,7 @@ import { FileDown, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { planPdfPages } from "@/lib/pdfPagination";
 import { splitActiveIngredients, pregnancyStatus, isBlanketFilterWarning } from "@/lib/clinicalSafety";
-import { isMedicalConditionEntry } from "@/lib/evidenceGuard";
+import { isMedicalConditionEntry, safetyControlsEnabled } from "@/lib/evidenceGuard";
 
 const metricLabel = (key, t) => {
   const map = {
@@ -283,7 +283,7 @@ export default function ResultsPDFButton({ profile, ready = true }) {
           <Section title={t("results.clinicalDb")}>
             {matches.map((m, i) => {
               // A medical disease is never printed as treatment guidance.
-              if (isMedicalConditionEntry(m)) {
+              if (safetyControlsEnabled() && isMedicalConditionEntry(m)) {
                 return (
                   <div key={i} data-pdf-block="true" style={{ border: "1px solid #f3d9a0", background: "#fffbeb", borderRadius: 12, padding: 16, marginBottom: 12 }}>
                     <p style={{ fontWeight: 700, fontSize: FS.cardTitle, color: palette.brand, margin: "0 0 8px", lineHeight: 1.35 }}>{m.skin_concern}</p>

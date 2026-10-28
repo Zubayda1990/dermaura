@@ -2,7 +2,7 @@ import React from "react";
 import { FlaskConical, Leaf, Lightbulb, AlertTriangle, Stethoscope, ShieldAlert, FileQuestion } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import { splitActiveIngredients, isBlanketFilterWarning } from "@/lib/clinicalSafety";
-import { isMedicalConditionEntry } from "@/lib/evidenceGuard";
+import { isMedicalConditionEntry, safetyControlsEnabled } from "@/lib/evidenceGuard";
 
 /**
  * One clinical-database row, as shown to a patient.
@@ -15,7 +15,7 @@ import { isMedicalConditionEntry } from "@/lib/evidenceGuard";
 export default function ClinicalMatchCard({ match }) {
   const { t } = useLanguage();
 
-  if (isMedicalConditionEntry(match)) {
+  if (safetyControlsEnabled() && isMedicalConditionEntry(match)) {
     return (
       <div className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-3">
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
