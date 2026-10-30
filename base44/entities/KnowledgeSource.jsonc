@@ -65,8 +65,11 @@
       "type": "string"
     },
     "jurisdiction": {
-      "type": "string",
-      "description": "Regulatory jurisdiction code, e.g. JO"
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Regulatory jurisdiction codes this source applies to, one per entry (e.g. JO). Empty when the source establishes no jurisdiction-specific rule."
     },
     "document_number": {
       "type": "string",
@@ -84,7 +87,11 @@
         "requires_access"
       ],
       "default": "unverified",
-      "description": "Whether the source text was actually read and located, or still needs access"
+      "description": "Whether the source text was actually read and located, or still needs access. Verification here covers bibliographic identity only and never implies clinical approval of any claim."
+    },
+    "verification_scope": {
+      "type": "string",
+      "description": "Explicitly what was verified, e.g. 'bibliographic metadata only (title and copyright pages inspected)'. Prevents source verification being read as claim approval."
     },
     "access_note": {
       "type": "string",
@@ -93,6 +100,18 @@
     "file_uri": {
       "type": "string",
       "description": "Private storage URI of the uploaded document, if any"
+    },
+    "source_file_name": {
+      "type": "string",
+      "description": "Original file name of the supplied document as extracted"
+    },
+    "source_notes": {
+      "type": "string",
+      "description": "Verbatim extractor notes about the source file and its bibliographic basis"
+    },
+    "extraction_notes": {
+      "type": "string",
+      "description": "Provenance of the record: extraction batch and any field relocation performed on import"
     },
     "notes": {
       "type": "string"

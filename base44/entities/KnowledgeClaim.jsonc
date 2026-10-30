@@ -21,7 +21,7 @@
     },
     "category": {
       "type": "string",
-      "description": "Barrier, acne, pigmentation, cleansing, photoprotection, safety, etc."
+      "description": "Barrier, acne, pigmentation, cleansing, photoprotection, safety, etc. Free text; granular labels are kept as extracted."
     },
     "scope": {
       "type": "string",
@@ -33,7 +33,11 @@
         "regulatory",
         "traditional"
       ],
-      "description": "What kind of statement this claim makes"
+      "description": "Broad normalized scope used for retrieval grouping. The exact extracted scope wording must be preserved verbatim in scope_detail."
+    },
+    "scope_detail": {
+      "type": "string",
+      "description": "Verbatim scope label as extracted (e.g. clinical_background_referral_only, cosmetic_formulation, general_cosmetic_guidance, knowledge-governance). Never discarded when a broad scope mapping is applied."
     },
     "claim_en": {
       "type": "string",
@@ -71,6 +75,16 @@
       "type": "string",
       "description": "Exact page, section or article for the quote"
     },
+    "locator_verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "partially_verified",
+        "verified"
+      ],
+      "default": "unverified",
+      "description": "Whether the printed page/section locator has been checked against the source document. Text that the extractor itself flagged for manual confirmation stays unverified or partially_verified."
+    },
     "evidence_tier": {
       "type": "string",
       "enum": [
@@ -92,10 +106,19 @@
         "low",
         "very_low",
         "trad_only"
-      ]
+      ],
+      "description": "Broad certainty grade only. A qualified extraction such as 'moderate_for_table_summary' must not be read as stronger than moderate."
+    },
+    "certainty_qualifier": {
+      "type": "string",
+      "description": "Complete original qualified certainty wording (e.g. moderate_for_table_summary, high_for_process_rule). Preservation field only; it can never upgrade the broad certainty grade."
     },
     "limitations": {
-      "type": "string"
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One limitation per entry, preserved as extracted"
     },
     "applies_only_when": {
       "type": "string",
@@ -114,8 +137,11 @@
       }
     },
     "inci": {
-      "type": "string",
-      "description": "Ingredient INCI name, when the claim is ingredient-specific"
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ingredient INCI names, one per entry, when the claim is ingredient-specific"
     },
     "concentration_min": {
       "type": "number"
@@ -124,16 +150,25 @@
       "type": "number"
     },
     "formulation_constraints": {
-      "type": "string"
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "route": {
       "type": "string"
     },
     "population_included": {
-      "type": "string"
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "population_excluded": {
-      "type": "string"
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     },
     "jurisdiction_limits": {
       "type": "array",
@@ -199,7 +234,19 @@
         "regulatory_specialist",
         "none"
       ],
-      "default": "dermatologist"
+      "default": "dermatologist",
+      "description": "Primary reviewer role for filtering and queue assignment only. It is never the whole review requirement when reviewer_roles_required lists more roles."
+    },
+    "reviewer_roles_required": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every reviewer discipline the extraction required (e.g. dermatologist and cosmetic_scientist). Multidisciplinary requirements must not be reduced to a single role."
+    },
+    "reviewer_role_notes": {
+      "type": "string",
+      "description": "Verbatim reviewer qualification wording as extracted, including disciplines outside the role enum (e.g. allergist, occupational health)."
     },
     "reviewer_id": {
       "type": "string",
@@ -227,6 +274,14 @@
     "legacy_record_id": {
       "type": "string",
       "description": "ClinicalEntry id this claim is intended to replace, if any"
+    },
+    "requires_primary_verification": {
+      "type": "boolean",
+      "description": "True when the claim must be traced to a primary study, guideline or official label before moving beyond draft"
+    },
+    "extraction_notes": {
+      "type": "string",
+      "description": "Provenance of the record: extraction batch, source file, and any field relocation performed on import"
     },
     "notes": {
       "type": "string"
