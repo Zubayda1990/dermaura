@@ -1,0 +1,90 @@
+{
+  "name": "ReviewNote",
+  "type": "object",
+  "properties": {
+    "claim_record_id": {
+      "type": "string",
+      "description": "KnowledgeClaim record id this note refers to"
+    },
+    "claim_id": {
+      "type": "string",
+      "description": "Human-readable claim identifier (e.g. ZG-BOOK-0001), copied at note creation for readability"
+    },
+    "claim_version": {
+      "type": "integer",
+      "default": 1,
+      "description": "Version of the claim that was on screen when the note was written"
+    },
+    "claim_snapshot_en": {
+      "type": "string",
+      "description": "Read-only copy of the English claim text as seen at review time; never used to modify the claim"
+    },
+    "claim_snapshot_ar": {
+      "type": "string",
+      "description": "Read-only copy of the Arabic claim text as seen at review time; never used to modify the claim"
+    },
+    "review_scope": {
+      "type": "string",
+      "enum": [
+        "source_verification",
+        "wording",
+        "clinical",
+        "regulatory",
+        "testing",
+        "governance"
+      ],
+      "description": "Which review judgement this note records"
+    },
+    "review_outcome": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "partially_supported",
+        "unsupported",
+        "needs_more_evidence",
+        "stop_gate"
+      ],
+      "description": "Review outcome. A stop gate means the review is blocked for lack of evidence, never an approval"
+    },
+    "source_reference": {
+      "type": "string",
+      "description": "Source title or source id the reviewer checked"
+    },
+    "page_reference": {
+      "type": "string",
+      "description": "Exact printed page or section consulted in that source"
+    },
+    "rationale": {
+      "type": "string",
+      "description": "Reviewer justification for the outcome"
+    },
+    "proposed_wording": {
+      "type": "string",
+      "description": "Optional suggested rewording. Stored as an unapplied proposal and never written to the claim"
+    }
+  },
+  "required": [
+    "claim_record_id",
+    "review_scope",
+    "review_outcome",
+    "rationale"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "created_by_id": "__review_notes_are_append_only__"
+    },
+    "delete": {
+      "created_by_id": "__review_notes_are_append_only__"
+    }
+  }
+}

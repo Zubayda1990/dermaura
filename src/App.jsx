@@ -27,6 +27,7 @@ const ConditionSelect = lazy(() => import('@/pages/ConditionSelect'));
 const AIResults = lazy(() => import('@/pages/AIResults'));
 const ClinicalIntake = lazy(() => import('@/pages/ClinicalIntake'));
 const Settings = lazy(() => import('@/pages/Settings'));
+const HumanReviewCenter = lazy(() => import('@/pages/HumanReviewCenter'));
 const About = lazy(() => import('@/pages/About'));
 const HowItWorks = lazy(() => import('@/pages/HowItWorks'));
 const Contact = lazy(() => import('@/pages/Contact'));
@@ -115,6 +116,7 @@ const AuthenticatedApp = () => {
               <Route path="/conditions" element={<ConditionSelect />} />
               <Route path="/ai-results" element={<AIResults />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/review-center" element={<HumanReviewCenter />} />
               <Route path="/about" element={<About />} />
               <Route path="/how-it-works" element={<HowItWorks />} />
               <Route path="/contact" element={<Contact />} />
