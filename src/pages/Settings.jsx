@@ -1,13 +1,10 @@
 import React, { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "next-themes";
-import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
-import { useAuth } from "@/lib/AuthContext";
-import { createReviewT } from "@/lib/reviewCenterI18n";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { goBack } from "@/lib/navBack";
@@ -15,17 +12,13 @@ import PullToRefresh from "@/components/PullToRefresh";
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { t, isRTL, lang } = useLanguage();
-  const { user } = useAuth();
-  const rt = createReviewT(lang);
-  const isAdmin = user?.role === "admin";
+  const { t, isRTL } = useLanguage();
   const { theme, setTheme } = useTheme();
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
-  const FwdIcon = isRTL ? ArrowLeft : ArrowRight;
   const phrase = t("settings.deleteConfirmPhrase");
   const canDelete = confirmText.trim().toUpperCase() === phrase.toUpperCase();
   const onRefresh = useCallback(async () => {}, []);
@@ -71,25 +64,6 @@ export default function Settings() {
         <div>
           <h1 className="text-2xl font-heading font-semibold">{t("settings.title")}</h1>
         </div>
-
-        {/* Admin-only entry: internal Human Review Center */}
-        {isAdmin && (
-          <section>
-            <Link
-              to="/review-center"
-              className="flex items-center gap-3 bg-card rounded-2xl p-4 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
-            >
-              <ShieldCheck className="w-5 h-5 text-primary flex-shrink-0" />
-              <span className="flex-1">
-                <span className="block text-sm font-medium">{rt("rc.title")}</span>
-                <span className="block text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                  {rt("rc.subtitle")}
-                </span>
-              </span>
-              <FwdIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-            </Link>
-          </section>
-        )}
 
         {/* Appearance */}
         <section>
