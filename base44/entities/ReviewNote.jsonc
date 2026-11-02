@@ -1,0 +1,119 @@
+{
+  "name": "ReviewNote",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "The KnowledgeClaim.claim_id this note refers to. The claim record itself is never read-modified by a note."
+    },
+    "claim_record_id": {
+      "type": "string",
+      "description": "Database id of the KnowledgeClaim record the note was written against, for traceability only."
+    },
+    "claim_version_at_note": {
+      "type": "integer",
+      "description": "Version of the claim at the moment the note was written, so an older note is never read against a newer version."
+    },
+    "claim_status_at_note": {
+      "type": "string",
+      "description": "Status the claim had when the note was written. Snapshot only \u2014 writing a note never changes a claim's status."
+    },
+    "claim_snapshot_en": {
+      "type": "string",
+      "description": "Verbatim copy of the English claim text at note time, so the note stays readable even if the claim is later amended."
+    },
+    "note_scope": {
+      "type": "string",
+      "enum": [
+        "source",
+        "wording",
+        "clinical",
+        "regulatory",
+        "testing",
+        "governance"
+      ],
+      "description": "Which of the separate review judgments this note belongs to. Source verification, clinical approval and regulatory verification are never merged into one."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "supported",
+        "partially_supported",
+        "unsupported",
+        "needs_more_evidence",
+        "abstain"
+      ]
+    },
+    "note_text": {
+      "type": "string",
+      "description": "The reviewer's note. Append-only: it is never applied to the claim text."
+    },
+    "evidence_locator_checked": {
+      "type": "string",
+      "description": "Exact page, section or article the reviewer actually inspected."
+    },
+    "source_id": {
+      "type": "string",
+      "description": "KnowledgeSource.source_id used for this note, when applicable."
+    },
+    "proposed_wording_en": {
+      "type": "string",
+      "description": "Suggested replacement wording. Stored as a proposal only \u2014 it is never applied to the claim."
+    },
+    "proposed_wording_ar": {
+      "type": "string",
+      "description": "Suggested Arabic wording. Proposal only \u2014 never applied to the claim."
+    },
+    "reviewer_discipline": {
+      "type": "string",
+      "enum": [
+        "dermatologist",
+        "pharmacist",
+        "cosmetic_scientist",
+        "regulatory_specialist",
+        "evidence_librarian",
+        "quality_lead",
+        "governance",
+        "other"
+      ]
+    },
+    "reviewer_qualification_ref": {
+      "type": "string",
+      "description": "Reference to the reviewer's documented qualification or licence. Without it the judgment cannot support an approval decision."
+    },
+    "stop_gate": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the reviewer records a stop gate (e.g. source unavailable) rather than a verdict on the claim itself."
+    }
+  },
+  "required": [
+    "claim_id",
+    "note_scope",
+    "verdict",
+    "note_text",
+    "reviewer_discipline"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

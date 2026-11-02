@@ -1,10 +1,11 @@
 import React, { useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { useTheme } from "next-themes";
-import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { goBack } from "@/lib/navBack";
@@ -12,7 +13,10 @@ import PullToRefresh from "@/components/PullToRefresh";
 
 export default function Settings() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const ForwardIcon = isRTL ? ArrowLeft : ArrowRight;
   const { theme, setTheme } = useTheme();
   const [confirmText, setConfirmText] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -91,6 +95,32 @@ export default function Settings() {
             })}
           </div>
         </section>
+
+        {/* Admin — review center entry (admins only) */}
+        {isAdmin && (
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">
+              {lang === "ar" ? "الإدارة" : "Administration"}
+            </h2>
+            <Link
+              to="/review-center"
+              className="flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "مركز المراجعة البشرية" : "Human Review Center"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "عرض الادعاءات للقراءة فقط وإضافة ملاحظات مراجعة منفصلة"
+                    : "Read-only claims with separate review notes"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+          </section>
+        )}
 
         {/* Account / Delete */}
         <section>
