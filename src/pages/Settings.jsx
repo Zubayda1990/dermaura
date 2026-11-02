@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTheme } from "next-themes";
-import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck, FolderOpen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck, FolderOpen, ScanLine } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -132,6 +132,23 @@ export default function Settings() {
                   {lang === "ar"
                     ? "ربط ملفات PDF بسجلات المصادر في التخزين الخاص"
                     : "Link source PDFs to their records in private storage"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
+              to="/batch-audit"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <ScanLine className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "مساعد مراجعة الأدلة" : "Batch Evidence Review Assistant"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "تدقيق كل الادعاءات مقابل مصادرها مع مسودات ملاحظات بتأكيد بشري"
+                    : "Audit every claim against its source with human-confirmed note drafts"}
                 </p>
               </div>
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Loader2, Lock, Search, ShieldCheck } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Loader2, Lock, Search, ShieldCheck, ScanLine } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -31,7 +31,9 @@ export default function ReviewCenter() {
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedId, setSelectedId] = useState(
+    () => new URLSearchParams(window.location.search).get("claim") || null
+  );
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState("all");
 
@@ -182,6 +184,13 @@ export default function ReviewCenter() {
                 ? "الادعاءات معروضة للقراءة فقط. الملاحظات تُحفظ كسجلات منفصلة، ولا يُعدَّل أي ادعاء ولا تتغير حالته."
                 : "Claims are shown read-only. Notes are stored as separate records; no claim is edited and no status changes."}
             </p>
+            <Link
+              to="/batch-audit"
+              className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline min-h-[32px]"
+            >
+              <ScanLine className="w-3.5 h-3.5" />
+              {isAr ? "مساعد مراجعة الأدلة" : "Batch Evidence Review Assistant"}
+            </Link>
           </div>
         </div>
 

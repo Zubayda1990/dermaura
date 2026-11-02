@@ -38,6 +38,7 @@ const DataDeletion = lazy(() => import('@/pages/DataDeletion'));
 const PrivacyOfficer = lazy(() => import('@/pages/PrivacyOfficer'));
 const ReviewCenter = lazy(() => import('@/pages/ReviewCenter'));
 const SourceFileManager = lazy(() => import('@/pages/SourceFileManager'));
+const BatchAudit = lazy(() => import('@/pages/BatchAudit'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
@@ -128,6 +129,7 @@ const AuthenticatedApp = () => {
               <Route path="/privacy-officer" element={<PrivacyOfficer />} />
               <Route path="/review-center" element={<ReviewCenter />} />
               <Route path="/source-files" element={<SourceFileManager />} />
+              <Route path="/batch-audit" element={<BatchAudit />} />
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>
