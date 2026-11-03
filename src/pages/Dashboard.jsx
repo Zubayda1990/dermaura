@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
-import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp, Settings } from "lucide-react";
+import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp, Settings, MessageSquare } from "lucide-react";
 import { useTheme } from "next-themes";
 import BrandLogo from "@/components/BrandLogo";
 import { base44 } from "@/api/base44Client";
@@ -37,7 +37,7 @@ const DARK_CHART_COLORS = [
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { t, isRTL } = useLanguage();
+  const { t, lang, isRTL } = useLanguage();
   const { resolvedTheme } = useTheme();
   const [profiles, setProfiles] = useState(null);
 
