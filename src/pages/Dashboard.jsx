@@ -205,6 +205,33 @@ export default function Dashboard() {
           )}
         </div>
 
+        {/* Clinic assistant */}
+        <Link
+          to="/assistant"
+          className="block bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+              <MessageSquare className="w-5 h-5 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-base font-heading font-semibold">
+                {lang === "ar" ? "مساعد عيادة Zabella" : "Zabella Clinic Assistant"}
+              </p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {lang === "ar"
+                  ? "اسأل عن مكوّن أو ترطيب أو روتين — إجابات من ذاكرة التطبيق مع المصدر وحالة المراجعة"
+                  : "Ask about an ingredient, hydration or a routine — answered from the app memory with source and review status"}
+              </p>
+            </div>
+            {isRTL ? (
+              <ArrowLeft className="w-5 h-5 text-muted-foreground shrink-0" />
+            ) : (
+              <ArrowRight className="w-5 h-5 text-muted-foreground shrink-0" />
+            )}
+          </div>
+        </Link>
+
         {/* Concern Breakdown Donut */}
         <ConcernDonut data={concernData} />
 
