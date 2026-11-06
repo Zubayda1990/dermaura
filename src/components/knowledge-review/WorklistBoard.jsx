@@ -1,9 +1,9 @@
 import React from "react";
 import { MissingChips, RoleChips, StatusPill } from "@/components/knowledge-review/Badges";
-import { laneLabel, sourceTitle } from "@/lib/knowledgeReview";
+import { LANES, laneLabel, sourceTitle } from "@/lib/knowledgeReview";
 
 export default function WorklistBoard({ rows, sources, notesByClaim, isAr, onSelect }) {
-  const lanes = ["cosmetic_scientist", "dermatologist", "pharmacist", "regulatory", "source_page", "referral_only", "governance"];
+  const lanes = LANES.map((lane) => lane.key);
   return (
     <div className="space-y-4">
       {lanes.map((lane) => {

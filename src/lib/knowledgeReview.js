@@ -11,7 +11,8 @@ export const LANES = [
   { key: "pharmacist", en: "Pharmacist Review", ar: "مراجعة الصيدلي", role: "pharmacist" },
   { key: "regulatory", en: "Regulatory Verification", ar: "تحقق تنظيمي", role: "regulatory_specialist" },
   { key: "source_page", en: "Source and Page Verification", ar: "تحقق المصدر والصفحة" },
-  { key: "referral_only", en: "Referral Only", ar: "إحالة فقط" },
+  { key: "blocked", en: "Blocked — Source Identity", ar: "موقوف — هوية المصدر" },
+  { key: "referral_only", en: "Referral Only (excluded from patient recommendations)", ar: "إحالة فقط (مستبعد من توصيات المرضى)" },
   { key: "governance", en: "Governance Review", ar: "مراجعة الحوكمة" },
 ];
 
@@ -36,6 +37,7 @@ export const MISSING_LABELS = {
   unverified_source: { en: "Source unverified", ar: "المصدر غير موثّق" },
   no_file: { en: "No file attached", ar: "لا يوجد ملف مرفق" },
   no_jurisdiction: { en: "No jurisdiction recorded", ar: "لا توجد ولاية قضائية" },
+  source_identity: { en: "Source identity unconfirmed", ar: "هوية المصدر غير مؤكدة" },
 };
 
 export const laneLabel = (key, isAr) => {
@@ -66,11 +68,29 @@ export function claimSourceIds(claim) {
   return [...new Set(ids.filter(Boolean))];
 }
 
-export function claimMissing(claim) {
+export const PAGE_CONFIRMED_OUTCOMES = ["verified", "corrected"];
+
+export const pageConfirmed = (outcome) => PAGE_CONFIRMED_OUTCOMES.includes(outcome);
+
+// Reads the page-location result that was already recorded in the claim's
+// review notes, so the worklist reflects recorded verification without
+// editing the claim record itself.
+export function verificationOutcome(notes) {
+  const text = (notes || []).map((note) => note.note_text || "").join("\n");
+  if (!text) return null;
+  if (/RESULT:\s*not applicable/i.test(text)) return "not_applicable";
+  if (/RESULT:\s*page not verified as cited/i.test(text)) return "corrected";
+  if (/RESULT:\s*page not verified \(partially located\)/i.test(text)) return "partial";
+  if (/RESULT:\s*page not verified/i.test(text)) return "missing_page";
+  if (/RESULT:\s*page verified/i.test(text)) return "verified";
+  return null;
+}
+
+export function claimMissing(claim, outcome) {
   const missing = [];
   if (!String(claim.quoted_evidence || "").trim()) missing.push("no_quote");
   if (!String(claim.source_locator || "").trim()) missing.push("no_locator");
-  if (claim.locator_verification_status !== "verified") missing.push("locator_unverified");
+  if (claim.locator_verification_status !== "verified" && !pageConfirmed(outcome)) missing.push("locator_unverified");
   if (claimSourceIds(claim).length === 0) missing.push("no_source");
   if (!String(claim.claim_ar || "").trim()) missing.push("no_arabic");
   if (String(claim.scope || "").toLowerCase() === "safety" && !(claim.limitations || []).length) {
@@ -80,23 +100,41 @@ export function claimMissing(claim) {
   return missing;
 }
 
-export function classifyClaim(claim) {
+export function classifyClaim(claim, context = {}) {
+  const sources = context.sources || [];
+  const outcome = verificationOutcome(context.notes);
   const detail = String(claim.scope_detail || "").toLowerCase();
   const scope = String(claim.scope || "").toLowerCase();
   const roles = requiredRoles(claim);
-  const missing = claimMissing(claim);
+  const missing = claimMissing(claim, outcome);
   const lanes = [];
   const add = (key) => { if (!lanes.includes(key)) lanes.push(key); };
 
   if (detail.includes("referral")) add("referral_only");
   if (scope === "regulatory" || roles.includes("regulatory_specialist")) add("regulatory");
+  // Every required discipline gets its own queue: a multidisciplinary claim is
+  // never reduced to a single reviewer.
   if (roles.includes("dermatologist")) add("dermatologist");
   if (roles.includes("pharmacist")) add("pharmacist");
   if (roles.includes("cosmetic_scientist")) add("cosmetic_scientist");
-  if (missing.some((key) => ["no_quote", "no_locator", "locator_unverified", "no_source"].includes(key))) add("source_page");
+
+  const pageWorkLeft =
+    !pageConfirmed(outcome) ||
+    missing.some((key) => ["no_quote", "no_locator", "no_source"].includes(key));
+  if (pageWorkLeft) add("source_page");
+
+  const blockedSources = claimSourceIds(claim).filter((id) => {
+    const source = sources.find((item) => item.source_id === id);
+    return source && source.verification_status !== "verified";
+  });
+  if (blockedSources.length) {
+    add("blocked");
+    missing.push("source_identity");
+  }
+
   if (detail.includes("governance") || roles.length === 0) add("governance");
 
-  return { lanes, missing, state: reviewState(claim.status), roles };
+  return { lanes, missing, state: reviewState(claim.status), roles, verification: outcome, blockedSources };
 }
 
 export function classifyEntry(entry) {

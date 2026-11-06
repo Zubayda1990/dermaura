@@ -97,7 +97,17 @@ export default function KnowledgeReview() {
     };
   }, [isAdmin, isAr]);
 
-  const claimRows = useMemo(() => claims.map((claim) => ({ claim, ...classifyClaim(claim) })), [claims]);
+  const claimRows = useMemo(
+    () =>
+      claims.map((claim) => ({
+        claim,
+        ...classifyClaim(claim, {
+          sources,
+          notes: notes.filter((note) => note.claim_id === claim.claim_id),
+        }),
+      })),
+    [claims, sources, notes]
+  );
   const entryRows = useMemo(() => entries.map((entry) => ({ entry, ...classifyEntry(entry) })), [entries]);
   const sourceRows = useMemo(() => sources.map((source) => ({ source, ...classifySource(source) })), [sources]);
   const counters = useMemo(
