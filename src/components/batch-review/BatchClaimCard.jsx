@@ -1,7 +1,22 @@
 import React from "react";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
-import { evidenceLimitFromNotes, evidenceQuoteFromNotes, recordedDecision, decisionByKey } from "@/lib/batchReview";
+import {
+  evidenceLimitFromNotes,
+  evidenceQuoteFromNotes,
+  recordedDecision,
+  decisionByKey,
+  isAwaitingReopenDecision,
+} from "@/lib/batchReview";
 import BatchDecisionForm from "@/components/batch-review/BatchDecisionForm";
+import ReopenPanel from "@/components/batch-review/ReopenPanel";
+
+const STATUS_TONE = {
+  draft: "border-border bg-muted text-muted-foreground",
+  in_review: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  approved: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  conditional: "border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  retired: "border-border bg-muted text-muted-foreground",
+};
 
 const Field = ({ label, value, muted }) => (
   <div className="flex flex-col gap-0.5">
@@ -18,6 +33,7 @@ export default function BatchClaimCard({ claim, notes, sources, isAr, onRecorded
   const evidenceLimit = evidenceLimitFromNotes(notes);
   const decision = recordedDecision(notes);
   const meta = decision ? decisionByKey(decision.decisionKey) : null;
+  const awaitingDecision = isAwaitingReopenDecision(notes);
 
   return (
     <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
@@ -29,11 +45,7 @@ export default function BatchClaimCard({ claim, notes, sources, isAr, onRecorded
           </span>
         </div>
         <span
-          className={`text-[10px] px-2 py-0.5 rounded-full border ${
-            claim.status === "draft"
-              ? "border-border bg-muted text-muted-foreground"
-              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-          }`}
+          className={`text-[10px] px-2 py-0.5 rounded-full border ${STATUS_TONE[claim.status] || STATUS_TONE.draft}`}
         >
           {claim.status}
         </span>
@@ -80,17 +92,34 @@ export default function BatchClaimCard({ claim, notes, sources, isAr, onRecorded
         muted={!evidenceLimit}
       />
 
-      {decision ? (
+      {decision && (
         <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-semibold">
-              {isAr ? "القرار المسجّل" : "Recorded decision"}: {isAr ? meta?.ar : meta?.en}
+              {awaitingDecision
+                ? isAr
+                  ? "القرار السابق (محفوظ)"
+                  : "Previous decision (preserved)"
+                : isAr
+                ? "القرار المسجّل"
+                : "Recorded decision"}
+              : {isAr ? meta?.ar : meta?.en}
             </span>
             <span className="text-[10px] text-muted-foreground">{decision.reviewer}</span>
           </div>
           <p className="text-[11px] leading-relaxed text-muted-foreground whitespace-pre-line">{decision.note}</p>
         </div>
-      ) : (
+      )}
+
+      <ReopenPanel
+        claim={claim}
+        notes={notes}
+        hasDecision={Boolean(decision)}
+        isAr={isAr}
+        onChanged={onRecorded}
+      />
+
+      {(!decision || awaitingDecision) && (
         <BatchDecisionForm claim={claim} notes={notes} sources={sources} isAr={isAr} onRecorded={onRecorded} />
       )}
     </div>

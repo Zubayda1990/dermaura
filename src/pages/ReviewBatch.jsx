@@ -7,7 +7,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
 import { goBack } from "@/lib/navBack";
-import { BATCH_ONE, recordedDecision } from "@/lib/batchReview";
+import { BATCH_ONE, isAwaitingReopenDecision, recordedDecision } from "@/lib/batchReview";
 import BatchClaimCard from "@/components/batch-review/BatchClaimCard";
 import BatchDecisionTable from "@/components/batch-review/BatchDecisionTable";
 
@@ -52,7 +52,10 @@ export default function ReviewBatch() {
     notes.filter((note) => note.claim_id === claim.claim_id && !String(note.note_text || "").includes("EVIDENCE QUOTE ("));
   const auditNotesFor = (claim) => notes.filter((note) => note.claim_id === claim.claim_id);
 
-  const decided = claims.filter((claim) => recordedDecision(auditNotesFor(claim))).length;
+  const decided = claims.filter((claim) => {
+    const list = auditNotesFor(claim);
+    return recordedDecision(list) && !isAwaitingReopenDecision(list);
+  }).length;
 
   if (isLoadingAuth || !authChecked) {
     return (
