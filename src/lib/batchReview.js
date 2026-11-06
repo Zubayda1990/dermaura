@@ -95,9 +95,9 @@ export function evidenceLimitFromNotes(notes) {
 
 const DECISION_MARKER = "HUMAN REVIEW BATCH #1 — decision: ";
 
-export function recordedDecision(notes) {
-  const note = (notes || []).find((item) => (item.note_text || "").startsWith(DECISION_MARKER));
-  if (!note) return null;
+const isDecisionNote = (note) => (note.note_text || "").startsWith(DECISION_MARKER);
+
+function parseDecision(note) {
   const lines = (note.note_text || "").split("\n");
   const meta = lines[0].replace(DECISION_MARKER, "").trim().split(" · ");
   return {
@@ -108,6 +108,59 @@ export function recordedDecision(notes) {
     reviewer: note.reviewer_qualification_ref,
     at: note.created_date,
   };
+}
+
+/** The single most recent decision note, whatever its discipline. */
+export function recordedDecision(notes) {
+  const note = (notes || []).find(isDecisionNote);
+  return note ? parseDecision(note) : null;
+}
+
+/**
+ * One entry per reviewer discipline: the most recent decision that discipline
+ * recorded. Decisions from different disciplines never overwrite each other,
+ * so a multidisciplinary claim keeps every reviewer's decision independently.
+ */
+export function latestDecisionByDiscipline(notes) {
+  const map = new Map();
+  (notes || []).filter(isDecisionNote).forEach((note) => {
+    const decision = parseDecision(note);
+    const current = map.get(decision.discipline);
+    if (!current || String(decision.at || "") > String(current.at || "")) {
+      map.set(decision.discipline, decision);
+    }
+  });
+  return map;
+}
+
+/** A decision recorded before the latest reopen belongs to the previous round. */
+const countsForCurrentRound = (decision, reopen) =>
+  !reopen || String(decision.at || "") > String(reopen.created_date || "");
+
+/** Required disciplines still waiting for a decision in the current round. */
+export function pendingRoles(claim, notes) {
+  const reopen = reopenEvent(notes);
+  const latest = latestDecisionByDiscipline(notes);
+  return requiredRoles(claim).filter((role) => {
+    const decision = latest.get(role);
+    return !decision || !countsForCurrentRound(decision, reopen);
+  });
+}
+
+/**
+ * The status the claim may hold once every required discipline has decided.
+ * Null while any required discipline is still pending, and null when a required
+ * discipline rejected or asked for more evidence — one approval is never enough.
+ */
+export function finalStatusFor(claim, notes) {
+  const roles = requiredRoles(claim);
+  if (roles.length === 0) return null;
+  const reopen = reopenEvent(notes);
+  const latest = latestDecisionByDiscipline(notes);
+  const decisions = roles.map((role) => latest.get(role)).filter((item) => item && countsForCurrentRound(item, reopen));
+  if (decisions.length !== roles.length) return null;
+  if (decisions.some((item) => item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence")) return null;
+  return decisions.some((item) => item.decisionKey === "conditional") ? "conditional" : "approved";
 }
 
 const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
@@ -203,28 +256,33 @@ export async function recordBatchDecision(claim, { decisionKey, actorRole, revie
     reviewer_qualification_ref: reviewerName,
   });
 
+  // Final approval needs every required discipline. A decision recorded while
+  // any discipline is still pending leaves the claim under review.
+  const allNotes = await base44.entities.ReviewNote.filter({ claim_id: claim.claim_id });
+  const nextStatus = finalStatusFor(claim, allNotes) || "in_review";
+  const statusLine =
+    nextStatus === claim.status
+      ? `status unchanged (${nextStatus})`
+      : `${claim.status || "draft"} → ${nextStatus}`;
+
   await base44.entities.ReviewLog.create({
     record_type: "KnowledgeClaim",
     record_id: claim.claim_id,
     from_status: claim.status || "draft",
-    to_status: decision.toStatus || claim.status || "draft",
+    to_status: nextStatus,
     actor_role: logActorRole(actorRole),
     decided_at: decidedAt,
-    rationale: `Human Review Batch #1 · decision ${decision.key}${
-      decision.toStatus ? "" : " (status unchanged)"
-    } · ${reviewerName}: ${note}`,
+    rationale: `Human Review Batch #1 · ${actorRole} decision ${decision.key} · ${statusLine} · ${reviewerName}: ${note}`,
   });
 
-  if (!decision.toStatus) return claim;
-
   return base44.entities.KnowledgeClaim.update(claim.id, {
-    status: decision.toStatus,
+    status: nextStatus,
     reviewer_id: reviewerName,
     review_date: decidedAt.slice(0, 10),
     version: (claim.version || 1) + 1,
     review_history: [
       ...(claim.review_history || []),
-      `${decidedAt} · ${claim.status || "draft"} → ${decision.toStatus} · ${actorRole} · ${reviewerName}: ${note}`,
+      `${decidedAt} · ${statusLine} · ${actorRole} · ${reviewerName}: ${note}`,
     ],
   });
 }

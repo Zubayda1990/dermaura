@@ -8,11 +8,11 @@ import { DECISIONS, decisionByKey, disciplineOptions, recordBatchDecision } from
 // An in-progress decision draft is the reviewer's own typing, kept only in this
 // tab so a rebuild or reload never forces it to be re-entered. It is never a
 // recorded decision: nothing is written to the database from here.
-const draftKey = (claimId) => `batchDecisionDraft:${claimId}`;
+const draftKey = (claimId, role) => `batchDecisionDraft:${claimId}:${role || "any"}`;
 
-function readDraft(claimId) {
+function readDraft(claimId, role) {
   try {
-    return JSON.parse(sessionStorage.getItem(draftKey(claimId)) || "null") || {};
+    return JSON.parse(sessionStorage.getItem(draftKey(claimId, role)) || "null") || {};
   } catch (e) {
     return {};
   }
@@ -29,12 +29,15 @@ const TONE = {
   needs_more_evidence: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400",
 };
 
-export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecorded }) {
+export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecorded, lockedDiscipline }) {
   const options = useMemo(() => disciplineOptions(claim), [claim]);
-  const draft = useMemo(() => readDraft(claim.claim_id), [claim.claim_id]);
+  // When the claim still needs a specific discipline, that discipline is fixed:
+  // the reviewer cannot record another discipline's decision from this form.
+  const lock = lockedDiscipline || "";
+  const draft = useMemo(() => readDraft(claim.claim_id, lock), [claim.claim_id, lock]);
   const [decisionKey, setDecisionKey] = useState(draft.decisionKey || "");
   const [actorRole, setActorRole] = useState(
-    options.includes(draft.actorRole) ? draft.actorRole : options[0] || "governance"
+    lock || (options.includes(draft.actorRole) ? draft.actorRole : options[0] || "governance")
   );
   const [reviewerName, setReviewerName] = useState(draft.reviewerName || "");
   const [note, setNote] = useState(draft.note || "");
@@ -44,7 +47,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
   const decision = decisionByKey(decisionKey);
 
   useEffect(() => {
-    const key = draftKey(claim.claim_id);
+    const key = draftKey(claim.claim_id, lock);
     if (!decisionKey && !reviewerName && !note) {
       sessionStorage.removeItem(key);
       return;
@@ -53,7 +56,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
       key,
       JSON.stringify({ decisionKey, actorRole, reviewerName, note })
     );
-  }, [claim.claim_id, decisionKey, actorRole, reviewerName, note]);
+  }, [claim.claim_id, lock, decisionKey, actorRole, reviewerName, note]);
 
   // The decision itself becomes a qualifying review note, so the gate is
   // evaluated against it alongside the notes already stored. The discipline
@@ -90,7 +93,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
         reviewerName: reviewerName.trim(),
         note: note.trim(),
       });
-      sessionStorage.removeItem(draftKey(claim.claim_id));
+      sessionStorage.removeItem(draftKey(claim.claim_id, lock));
       onRecorded?.();
     } catch (e) {
       setError(
@@ -139,13 +142,17 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
         </div>
         <div>
           <label className={labelClass}>{isAr ? "التخصص" : "Discipline"}</label>
-          <select value={actorRole} onChange={(e) => setActorRole(e.target.value)} className={inputClass}>
-            {options.map((role) => (
-              <option key={role} value={role}>
-                {pick(DISCIPLINES, role, isAr ? "ar" : "en")}
-              </option>
-            ))}
-          </select>
+          {lock ? (
+            <p className={`${inputClass} bg-muted/60`}>{pick(DISCIPLINES, lock, isAr ? "ar" : "en")}</p>
+          ) : (
+            <select value={actorRole} onChange={(e) => setActorRole(e.target.value)} className={inputClass}>
+              {options.map((role) => (
+                <option key={role} value={role}>
+                  {pick(DISCIPLINES, role, isAr ? "ar" : "en")}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
 
