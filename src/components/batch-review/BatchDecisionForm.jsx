@@ -1,9 +1,22 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { canApprove, decisionChecklist } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
 import { DECISIONS, decisionByKey, disciplineOptions, recordBatchDecision } from "@/lib/batchReview";
+
+// An in-progress decision draft is the reviewer's own typing, kept only in this
+// tab so a rebuild or reload never forces it to be re-entered. It is never a
+// recorded decision: nothing is written to the database from here.
+const draftKey = (claimId) => `batchDecisionDraft:${claimId}`;
+
+function readDraft(claimId) {
+  try {
+    return JSON.parse(sessionStorage.getItem(draftKey(claimId)) || "null") || {};
+  } catch (e) {
+    return {};
+  }
+}
 
 const inputClass =
   "w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary";
@@ -18,17 +31,33 @@ const TONE = {
 
 export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecorded }) {
   const options = useMemo(() => disciplineOptions(claim), [claim]);
-  const [decisionKey, setDecisionKey] = useState("");
-  const [actorRole, setActorRole] = useState(options[0] || "governance");
-  const [reviewerName, setReviewerName] = useState("");
-  const [note, setNote] = useState("");
+  const draft = useMemo(() => readDraft(claim.claim_id), [claim.claim_id]);
+  const [decisionKey, setDecisionKey] = useState(draft.decisionKey || "");
+  const [actorRole, setActorRole] = useState(
+    options.includes(draft.actorRole) ? draft.actorRole : options[0] || "governance"
+  );
+  const [reviewerName, setReviewerName] = useState(draft.reviewerName || "");
+  const [note, setNote] = useState(draft.note || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const decision = decisionByKey(decisionKey);
 
+  useEffect(() => {
+    const key = draftKey(claim.claim_id);
+    if (!decisionKey && !reviewerName && !note) {
+      sessionStorage.removeItem(key);
+      return;
+    }
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ decisionKey, actorRole, reviewerName, note })
+    );
+  }, [claim.claim_id, decisionKey, actorRole, reviewerName, note]);
+
   // The decision itself becomes a qualifying review note, so the gate is
-  // evaluated against it alongside the notes already stored.
+  // evaluated against it alongside the notes already stored. The discipline
+  // requirement is checked against the discipline selected for this review.
   const gateItems = useMemo(() => {
     const pending = decision
       ? [
@@ -41,7 +70,9 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
           },
         ]
       : [];
-    return decisionChecklist(claim, [...(notes || []), ...pending], sources);
+    return decisionChecklist(claim, [...(notes || []), ...pending], sources, {
+      focusDiscipline: actorRole,
+    });
   }, [claim, notes, sources, decision, actorRole, reviewerName]);
 
   const gateOk = canApprove(gateItems);
@@ -59,6 +90,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
         reviewerName: reviewerName.trim(),
         note: note.trim(),
       });
+      sessionStorage.removeItem(draftKey(claim.claim_id));
       onRecorded?.();
     } catch (e) {
       setError(

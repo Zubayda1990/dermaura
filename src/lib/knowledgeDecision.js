@@ -9,9 +9,22 @@ const DISCIPLINE_LABELS = {
   regulatory_specialist: { en: "Regulatory note with qualification reference", ar: "ملاحظة تنظيمية مع مرجع مؤهل" },
 };
 
-/** Documentation requirements that must be met before a status may become approved/conditional. */
-export function decisionChecklist(claim, notes, sources) {
+/**
+ * Documentation requirements that must be met before a status may become approved/conditional.
+ *
+ * `context.focusDiscipline` is the discipline the deciding reviewer is exercising
+ * in this review. A decision is recorded by one reviewer for one discipline, so
+ * when it is supplied the discipline requirement is evaluated against that
+ * discipline's qualifying note only — never against disciplines whose notes do
+ * not exist yet. A discipline the claim does not require can never satisfy it.
+ * Every other requirement (locator, quote, Arabic wording, safety limitations,
+ * regulatory source, referral lock) is always evaluated unchanged.
+ */
+export function decisionChecklist(claim, notes, sources, context = {}) {
   const { lanes } = classifyClaim(claim);
+  const required = requiredRoles(claim);
+  const focus = String(context.focusDiscipline || "").trim().toLowerCase();
+  const rolesToCheck = focus && required.includes(focus) ? [focus] : required;
   const qualifying = (notes || []).filter(
     (note) =>
       note.claim_id === claim.claim_id &&
@@ -31,7 +44,7 @@ export function decisionChecklist(claim, notes, sources) {
     });
   }
 
-  requiredRoles(claim).forEach((role) => {
+  rolesToCheck.forEach((role) => {
     const labels = DISCIPLINE_LABELS[role] || { en: `${role} note with qualification reference`, ar: `ملاحظة ${role} مع مرجع مؤهل` };
     items.push({
       key: `note_${role}`,
