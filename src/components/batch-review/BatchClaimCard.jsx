@@ -14,7 +14,7 @@ export default function BatchClaimCard({ claim, notes, sources, isAr, onRecorded
   const disciplines = claim.reviewer_roles_required?.length
     ? claim.reviewer_roles_required
     : [claim.reviewer_role_required || "dermatologist"];
-  const quote = evidenceQuoteFromNotes(notes);
+  const quote = String(claim.quoted_evidence || "").trim() || evidenceQuoteFromNotes(notes);
   const evidenceLimit = evidenceLimitFromNotes(notes);
   const decision = recordedDecision(notes);
   const meta = decision ? decisionByKey(decision.decisionKey) : null;
