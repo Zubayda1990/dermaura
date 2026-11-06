@@ -1,0 +1,116 @@
+import { base44 } from "@/api/base44Client";
+import { REGULATORY_TYPES, claimSourceIds, classifyClaim, requiredRoles } from "@/lib/knowledgeReview";
+
+const SUPPORTING_VERDICTS = ["supported", "partially_supported"];
+const DISCIPLINE_LABELS = {
+  dermatologist: { en: "Dermatologist note with qualification reference", ar: "ملاحظة طبيب جلدية مع مرجع مؤهل" },
+  pharmacist: { en: "Pharmacist note with qualification reference", ar: "ملاحظة صيدلي مع مرجع مؤهل" },
+  cosmetic_scientist: { en: "Cosmetic scientist note with qualification reference", ar: "ملاحظة اختصاصي تجميل مع مرجع مؤهل" },
+  regulatory_specialist: { en: "Regulatory note with qualification reference", ar: "ملاحظة تنظيمية مع مرجع مؤهل" },
+};
+
+/** Documentation requirements that must be met before a status may become approved/conditional. */
+export function decisionChecklist(claim, notes, sources) {
+  const { lanes } = classifyClaim(claim);
+  const qualifying = (notes || []).filter(
+    (note) =>
+      note.claim_id === claim.claim_id &&
+      !note.stop_gate &&
+      SUPPORTING_VERDICTS.includes(note.verdict) &&
+      String(note.reviewer_qualification_ref || "").trim()
+  );
+
+  const items = [];
+  if (lanes.includes("referral_only")) {
+    items.push({
+      key: "referral_lock",
+      met: false,
+      blocking: true,
+      en: "Referral-only record: stays referral only, never cosmetic instructions",
+      ar: "سجل إحالة فقط: يبقى إحالة ولا يتحول إلى تعليمات تجميلية",
+    });
+  }
+
+  requiredRoles(claim).forEach((role) => {
+    const labels = DISCIPLINE_LABELS[role] || { en: `${role} note with qualification reference`, ar: `ملاحظة ${role} مع مرجع مؤهل` };
+    items.push({
+      key: `note_${role}`,
+      met: qualifying.some((note) => note.reviewer_discipline === role),
+      en: labels.en,
+      ar: labels.ar,
+    });
+  });
+
+  items.push({
+    key: "locator",
+    met: claim.locator_verification_status === "verified",
+    en: "Printed locator verified against the source file",
+    ar: "المحدد المطبوع مُتحقَّق منه مقابل ملف المصدر",
+  });
+  items.push({
+    key: "quote",
+    met: Boolean(String(claim.quoted_evidence || "").trim()),
+    en: "Verbatim evidence quote stored",
+    ar: "اقتباس دليل حرفي مخزّن",
+  });
+  items.push({
+    key: "arabic",
+    met: Boolean(String(claim.claim_ar || "").trim()),
+    en: "Arabic patient-facing wording present",
+    ar: "الصياغة العربية الموجّهة للمستخدم موجودة",
+  });
+
+  if (String(claim.scope || "").toLowerCase() === "safety") {
+    items.push({
+      key: "limitations",
+      met: (claim.limitations || []).length > 0,
+      en: "Limitations recorded",
+      ar: "القيود مسجّلة",
+    });
+  }
+
+  if (lanes.includes("regulatory")) {
+    const backed = claimSourceIds(claim).some((sourceId) => {
+      const source = (sources || []).find((item) => item.source_id === sourceId);
+      if (!source || source.verification_status !== "verified") return false;
+      return REGULATORY_TYPES.includes(source.source_type) || (source.jurisdiction || []).includes("JO");
+    });
+    items.push({
+      key: "regulatory_source",
+      met: backed,
+      en: "Verified official regulatory source (current, Jordan-relevant)",
+      ar: "مصدر تنظيمي رسمي موثّق وحديث وذو صلة بالأردن",
+    });
+  }
+
+  return items;
+}
+
+export const canApprove = (items) => items.every((item) => item.met);
+
+/** Writes the audit trail first, then the claim status. Any failure leaves the claim untouched. */
+export async function submitDecision(claim, { toStatus, actorRole, reviewerName, rationale }) {
+  const decidedAt = new Date().toISOString();
+  await base44.entities.ReviewLog.create({
+    record_type: "KnowledgeClaim",
+    record_id: claim.claim_id,
+    from_status: claim.status || "draft",
+    to_status: toStatus,
+    actor_role: actorRole,
+    decided_at: decidedAt,
+    rationale,
+  });
+
+  const history = [
+    ...(claim.review_history || []),
+    `${decidedAt} · ${claim.status || "draft"} → ${toStatus} · ${actorRole} · ${reviewerName}: ${rationale}`,
+  ];
+
+  return base44.entities.KnowledgeClaim.update(claim.id, {
+    status: toStatus,
+    reviewer_id: reviewerName,
+    review_date: decidedAt.slice(0, 10),
+    version: (claim.version || 1) + 1,
+    review_history: history,
+  });
+}
