@@ -69,7 +69,7 @@ export default function BatchClaimCard({ claim, notes, sources, isAr, onRecorded
         <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
           {isAr ? "الاقتباس الدليلي المتحقق" : "Exact verified evidence quote"}
         </span>
-        <p className="mt-1 text-xs leading-relaxed border-s-2 border-primary/30 ps-3 text-foreground/90">
+        <p className="mt-1 text-xs leading-relaxed whitespace-pre-line border-s-2 border-primary/30 ps-3 text-foreground/90">
           {quote || (isAr ? "لم يُعثر على اقتباس داعم مطابق" : "Exact supporting quote not located")}
         </p>
       </div>
