@@ -1,0 +1,98 @@
+import React from "react";
+import { DISCIPLINES, pick } from "@/lib/reviewCenter";
+import { evidenceLimitFromNotes, evidenceQuoteFromNotes, recordedDecision, decisionByKey } from "@/lib/batchReview";
+import BatchDecisionForm from "@/components/batch-review/BatchDecisionForm";
+
+const Field = ({ label, value, muted }) => (
+  <div className="flex flex-col gap-0.5">
+    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
+    <span className={`text-xs leading-relaxed break-words ${muted ? "text-muted-foreground" : ""}`}>{value || "—"}</span>
+  </div>
+);
+
+export default function BatchClaimCard({ claim, notes, sources, isAr, onRecorded }) {
+  const disciplines = claim.reviewer_roles_required?.length
+    ? claim.reviewer_roles_required
+    : [claim.reviewer_role_required || "dermatologist"];
+  const quote = evidenceQuoteFromNotes(notes);
+  const evidenceLimit = evidenceLimitFromNotes(notes);
+  const decision = recordedDecision(notes);
+  const meta = decision ? decisionByKey(decision.decisionKey) : null;
+
+  return (
+    <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-xs font-semibold">{claim.claim_id}</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded border border-border bg-accent/60 text-muted-foreground">
+            v{claim.version || 1}
+          </span>
+        </div>
+        <span
+          className={`text-[10px] px-2 py-0.5 rounded-full border ${
+            claim.status === "draft"
+              ? "border-border bg-muted text-muted-foreground"
+              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+          }`}
+        >
+          {claim.status}
+        </span>
+      </div>
+
+      <div className="rounded-xl bg-muted/50 p-3 space-y-2">
+        <p className="text-sm leading-relaxed text-foreground" dir="ltr">
+          {claim.claim_en}
+        </p>
+        <p className="text-sm leading-relaxed text-foreground/80" dir="rtl">
+          {claim.claim_ar || "—"}
+        </p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={isAr ? "معرّف المصدر" : "Source ID"} value={claim.primary_source_id || (claim.source_ids || []).join(", ")} />
+        <Field
+          label={isAr ? "المحدد المتحقق (صفحة)" : "Verified page locator"}
+          value={`${claim.source_locator || "—"} · ${claim.locator_verification_status || "unverified"}`}
+        />
+        <Field
+          label={isAr ? "التخصصات المطلوبة" : "Reviewer discipline(s)"}
+          value={disciplines.map((role) => pick(DISCIPLINES, role, isAr ? "ar" : "en")).join(" · ")}
+        />
+        <Field
+          label={isAr ? "قيد السلامة" : "Safety limitation"}
+          value={(claim.limitations || []).join(" · ")}
+          muted={!(claim.limitations || []).length}
+        />
+      </div>
+
+      <div>
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+          {isAr ? "الاقتباس الدليلي المتحقق" : "Exact verified evidence quote"}
+        </span>
+        <p className="mt-1 text-xs leading-relaxed border-s-2 border-primary/30 ps-3 text-foreground/90">
+          {quote || (isAr ? "لم يُعثر على اقتباس داعم مطابق" : "Exact supporting quote not located")}
+        </p>
+      </div>
+
+      <Field
+        label={isAr ? "قيد الدليل المتبقي" : "Remaining evidence limitation"}
+        value={evidenceLimit}
+        muted={!evidenceLimit}
+      />
+
+      {decision ? (
+        <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold">
+              {isAr ? "القرار المسجّل" : "Recorded decision"}: {isAr ? meta?.ar : meta?.en}
+            </span>
+            <span className="text-[10px] text-muted-foreground">{decision.reviewer}</span>
+          </div>
+          <p className="text-[11px] leading-relaxed text-muted-foreground whitespace-pre-line">{decision.note}</p>
+        </div>
+      ) : (
+        <BatchDecisionForm claim={claim} notes={notes} sources={sources} isAr={isAr} onRecorded={onRecorded} />
+      )}
+    </div>
+  );
+}

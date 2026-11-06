@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ClipboardList, Loader2, Lock } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Loader2, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -248,6 +248,14 @@ export default function KnowledgeReview() {
             </p>
           </div>
         </div>
+
+        <Link
+          to="/review-batch"
+          className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-border bg-card text-[11px] font-medium text-muted-foreground hover:border-primary/40 min-h-[38px]"
+        >
+          <ClipboardCheck className="w-3.5 h-3.5" />
+          {isAr ? "المراجعة البشرية · الدفعة الأولى" : "Human Review · Batch #1"}
+        </Link>
 
         {loadError && (
           <div className="mt-4 rounded-2xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
