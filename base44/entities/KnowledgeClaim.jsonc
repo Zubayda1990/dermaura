@@ -83,7 +83,28 @@
         "verified"
       ],
       "default": "unverified",
-      "description": "Whether the printed page/section locator has been checked against the source document. Text that the extractor itself flagged for manual confirmation stays unverified or partially_verified."
+      "description": "Whether the printed page/section locator has been checked against the source document. Text that the extractor itself flagged for manual confirmation stays unverified or partially_verified. A locator checked during evidence preparation is recorded in evidence_provenance instead and never raises this field, because preparation is not review."
+    },
+    "evidence_status": {
+      "type": "string",
+      "enum": [
+        "not_assessed",
+        "direct",
+        "partial",
+        "not_found"
+      ],
+      "default": "not_assessed",
+      "description": "Claim-level evidence state after evidence preparation. 'direct' means a verbatim passage supporting the evidence-bearing statement was located in the stored file; 'partial' means only part of the statement is supported. It describes the evidence only: it never approves a claim and never implies source identity verification."
+    },
+    "evidence_provenance": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Where the synchronized evidence came from: source_id, verification method, evidence-level verification status, exact PDF page, printed page, section or table heading, and the preparation record it was taken from. Records evidence preparation only, never source identity verification or a decision."
+    },
+    "wording_normalization": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Audit trail for wording narrowed to match the verified evidence: the previous English and Arabic claim text, the reason, and the evidence basis. Applying it never changes a claim's status."
     },
     "evidence_tier": {
       "type": "string",

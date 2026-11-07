@@ -4,6 +4,7 @@ import { buildEvidencePack } from "@/lib/evidencePack";
 import EvidencePackTable from "@/components/evidence-pack/EvidencePackTable";
 import ExternalCorroboration from "@/components/evidence-pack/ExternalCorroboration";
 import EvidencePreparation from "@/components/evidence-pack/EvidencePreparation";
+import EvidenceNormalization from "@/components/evidence-pack/EvidenceNormalization";
 import SourceIdentityWorklist from "@/components/evidence-pack/SourceIdentityWorklist";
 import RegulatoryWorklist from "@/components/evidence-pack/RegulatoryWorklist";
 import PartialGovernanceWorklist from "@/components/evidence-pack/PartialGovernanceWorklist";
@@ -28,6 +29,7 @@ export default function EvidencePackStatus({ claims, sources, notesByClaim, evid
 
       <ExternalCorroboration bolognia={bolognia} isAr={isAr} />
       <EvidencePackTable rows={rows} isAr={isAr} />
+      <EvidenceNormalization claims={claims} isAr={isAr} />
       <EvidencePreparation rows={evidencePrep} isAr={isAr} />
       <SourceIdentityWorklist rows={groupA} bolognia={bolognia} isAr={isAr} />
       <RegulatoryWorklist rows={groupB} isAr={isAr} />

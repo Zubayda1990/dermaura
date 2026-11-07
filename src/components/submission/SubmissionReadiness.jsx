@@ -5,6 +5,7 @@ import ReadinessSummary from "@/components/submission/ReadinessSummary";
 import ReadinessGroup from "@/components/submission/ReadinessGroup";
 import SubmissionBlockersTable from "@/components/submission/SubmissionBlockersTable";
 import NextActions from "@/components/submission/NextActions";
+import EvidenceStateSummary from "@/components/submission/EvidenceStateSummary";
 
 export default function SubmissionReadiness({ claims, sources, notesByClaim, evidencePrep, isAr }) {
   // Evidence-preparation metadata is displayed only; readiness keys are untouched.
@@ -32,6 +33,8 @@ export default function SubmissionReadiness({ claims, sources, notesByClaim, evi
           <ReadinessSummary summary={summary} isAr={isAr} />
         </div>
       </div>
+
+      <EvidenceStateSummary claims={claims} sources={sources} isAr={isAr} />
 
       {groups.map((group) => (
         <ReadinessGroup key={group.key} group={group} prepByClaim={prepByClaim} isAr={isAr} />

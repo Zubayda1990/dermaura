@@ -1,6 +1,6 @@
 import React from "react";
 import { evidenceLabel, blockerFor, roleList } from "@/lib/submissionReadiness";
-import { locatorLabel, statusMeta } from "@/lib/evidencePreparation";
+import { evidenceStateLabel } from "@/lib/evidenceNormalization";
 
 export default function ReadinessClaimRow({ row, prep, isAr }) {
   const { blocker, action } = blockerFor(row, isAr);
@@ -36,18 +36,23 @@ export default function ReadinessClaimRow({ row, prep, isAr }) {
         </p>
       )}
 
-      {prep && (
+      {row.claim.evidence_status && row.claim.evidence_status !== "not_assessed" && (
         <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {isAr ? "تحضير الدليل" : "Evidence preparation"}:{" "}
-          <span className="font-medium">
-            {isAr ? statusMeta(prep.evidence_status).ar : statusMeta(prep.evidence_status).en}
-          </span>
-          {" · "}
-          {prep.printed_page ? `printed p. ${prep.printed_page}` : "—"}
-          {" · "}
-          {locatorLabel(prep.locator_check, isAr)}
+          {isAr ? "الدليل على مستوى الادعاء" : "Claim-level evidence"}:{" "}
+          <span className="font-medium">{evidenceStateLabel(row.claim.evidence_status, isAr)}</span>
+          {prep?.pdf_page ? <span dir="ltr"> · PDF p. {prep.pdf_page}</span> : null}
         </p>
       )}
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        {isAr ? "هوية المصدر" : "Source identity"}:{" "}
+        {row.facts.identityBlocked
+          ? isAr
+            ? "موقوفة — لم تُرفع"
+            : "blocked — not cleared"
+          : isAr
+            ? "متحققة"
+            : "verified"}
+      </p>
 
       <p className="mt-1.5 text-[11px] leading-relaxed text-foreground/90">{blocker}</p>
       <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
