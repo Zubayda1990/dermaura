@@ -27,6 +27,7 @@ import SourceTable from "@/components/knowledge-review/SourceTable";
 import ActivityLog from "@/components/knowledge-review/ActivityLog";
 import BatchReadinessSummary from "@/components/knowledge-review/BatchReadinessSummary";
 import FinalReviewSprint from "@/components/knowledge-review/FinalReviewSprint";
+import SubmissionReadiness from "@/components/submission/SubmissionReadiness";
 
 const TABS = [
   { key: "overview", en: "Overview", ar: "نظرة عامة" },
@@ -35,6 +36,7 @@ const TABS = [
   { key: "entries", en: "Entries", ar: "السجلات" },
   { key: "sources", en: "Sources", ar: "المصادر" },
   { key: "sprint", en: "Final Review Sprint", ar: "سبرنت المراجعة النهائية" },
+  { key: "readiness", en: "Submission Readiness", ar: "جاهزية التقديم" },
 ];
 const EMPTY_FILTERS = { q: "", state: "all", lane: "all", source: "all" };
 
@@ -336,7 +338,7 @@ export default function KnowledgeReview() {
               </div>
             )}
 
-            {tab !== "overview" && tab !== "worklists" && tab !== "sprint" && (
+            {tab !== "overview" && tab !== "worklists" && tab !== "sprint" && tab !== "readiness" && (
               <div className="mt-4">
                 <ReviewToolbar filters={filters} onChange={setFilters} sources={sources} isAr={isAr} resultCount={resultCount} />
               </div>
@@ -434,6 +436,17 @@ export default function KnowledgeReview() {
                   }
                 }}
               />
+            )}
+
+            {tab === "readiness" && (
+              <div className="mt-4">
+                <SubmissionReadiness
+                  claims={claims}
+                  sources={sources}
+                  notesByClaim={notesByClaim}
+                  isAr={isAr}
+                />
+              </div>
             )}
           </>
         )}
