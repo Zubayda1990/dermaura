@@ -50,6 +50,12 @@ export default function MasterQueueQueueSection({ queue, isAr }) {
         </p>
         <p className="mt-0.5 text-[10px] leading-relaxed">{isAr ? queue.dependencyAr : queue.dependencyEn}</p>
       </div>
+
+      {queue.noteEn && (
+        <p className="mt-1.5 border-t border-border/70 pt-1.5 text-[10px] leading-relaxed text-muted-foreground">
+          {isAr ? queue.noteAr : queue.noteEn}
+        </p>
+      )}
     </section>
   );
 }

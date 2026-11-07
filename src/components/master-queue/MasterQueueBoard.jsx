@@ -1,8 +1,10 @@
 import React, { useMemo } from "react";
-import { AlertTriangle, GitBranch, Layers, ShieldAlert } from "lucide-react";
+import { Layers } from "lucide-react";
 import { buildMasterQueue } from "@/lib/masterReviewQueue";
 import MasterQueueQueueSection from "@/components/master-queue/MasterQueueQueueSection";
 import MasterQueueClaimCard from "@/components/master-queue/MasterQueueClaimCard";
+import MasterQueueStatusTable from "@/components/master-queue/MasterQueueStatusTable";
+import MasterQueueClosingSummary from "@/components/master-queue/MasterQueueClosingSummary";
 
 const SUMMARY_FIELDS = [
   { key: "total", en: "Total claims", ar: "إجمالي الادعاءات" },
@@ -20,7 +22,7 @@ const SUMMARY_FIELDS = [
 ];
 
 export default function MasterQueueBoard({ claims, sources, notesByClaim, evidencePrep, isAr }) {
-  const { rows, queues, summary, criticalPath, held } = useMemo(
+  const { rows, queues, summary, criticalPath } = useMemo(
     () => buildMasterQueue(claims, sources, notesByClaim, evidencePrep),
     [claims, sources, notesByClaim, evidencePrep]
   );
@@ -63,20 +65,7 @@ export default function MasterQueueBoard({ claims, sources, notesByClaim, eviden
         ))}
       </div>
 
-      {held.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3.5">
-          <p className="flex items-center gap-1.5 text-[11px] font-medium">
-            <AlertTriangle className="w-3.5 h-3.5" />
-            {isAr ? "خارج الطوابير الستة — يلزم تحضير أولًا" : "Held outside the six queues — preparation required first"}
-          </p>
-          <p className="mt-1 font-mono text-[10px]">{held.map((row) => row.id).join(" · ")}</p>
-          <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-            {isAr
-              ? "لا يوجد سجل تحضير دليل وحالة الدليل غير مُقيَّمة، لذا لا يمكن تصنيفه كجاهز للمراجعة البشرية. تحضير الدليل لا يغيّر أي حالة."
-              : "No evidence preparation record exists and the evidence status is not assessed, so it cannot be classed as ready for human review. Completing preparation changes no status."}
-          </p>
-        </div>
-      )}
+      <MasterQueueStatusTable rows={rows} isAr={isAr} />
 
       <section className="rounded-2xl border border-border bg-card p-4">
         <h2 className="text-sm font-heading font-semibold">
@@ -94,36 +83,7 @@ export default function MasterQueueBoard({ claims, sources, notesByClaim, eviden
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-card p-4">
-        <p className="flex items-center gap-1.5 text-sm font-heading font-semibold">
-          <GitBranch className="w-4 h-4" />
-          {isAr ? "المسار الحرج" : "Critical path"}
-        </p>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-          {isAr
-            ? "الحد الأدنى من الإجراءات المتبقية فقط لنقل المسودات التسع عشرة إلى المراجعة البشرية النهائية."
-            : "Only the minimum remaining actions needed to move the nineteen drafts toward final human review."}
-        </p>
-        <ol className="mt-2 space-y-1.5">
-          {criticalPath.map((step, index) => (
-            <li key={index} className="flex gap-2 text-[11px] leading-relaxed">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-semibold tabular-nums">
-                {index + 1}
-              </span>
-              <span>{isAr ? step.ar : step.en}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <div className="rounded-2xl border border-destructive/25 bg-destructive/5 p-4">
-        <p className="flex items-start gap-2 text-xs font-medium leading-relaxed text-destructive">
-          <ShieldAlert className="w-4 h-4 mt-0.5 shrink-0" />
-          {isAr
-            ? "لا تُفسَّر هذه القائمة كاعتماد. أي انتقال من مسودة إلى معتمد أو مشروط يتطلب قرارًا بشريًا مؤهلًا ومسجّلًا بمرجع مؤهل."
-            : "This queue is not an approval. Any move from draft to approved or conditional requires a documented, qualified human decision with a credential reference."}
-        </p>
-      </div>
+      <MasterQueueClosingSummary summary={summary} criticalPath={criticalPath} isAr={isAr} />
     </div>
   );
 }

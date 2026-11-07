@@ -75,6 +75,50 @@ export const blockerLabel = (key, isAr) => {
   return meta ? (isAr ? meta.ar : meta.en) : key;
 };
 
+// One controlling queue per claim. Queue B stays the controlling submission
+// blocker for the nine Bolognia claims; their referral-only scope is a use
+// restriction, never an approval and never a bypass of that gate.
+const PRIMARY_QUEUE = {
+  REVIEWER: "A",
+  SOURCE_IDENTITY: "B",
+  PRIMARY_TRACE: "C",
+  REGULATORY: "D",
+  REFERRAL_SCOPE: "E",
+  GOVERNANCE: "F",
+  EVIDENCE_NOT_PREPARED: "U",
+};
+
+const BLOCKING_LAYER = {
+  SOURCE_IDENTITY: "SOURCE_IDENTITY",
+  PRIMARY_TRACE: "PRIMARY_EVIDENCE",
+  EVIDENCE_NOT_PREPARED: "UNASSESSED",
+  EVIDENCE_PARTIAL: "EVIDENCE_PREPARATION",
+  REGULATORY: "REGULATORY_SOURCE",
+  REFERRAL_SCOPE: "REFERRAL_SCOPE",
+  GOVERNANCE: "GOVERNANCE",
+  REVIEWER: "QUALIFIED_HUMAN_REVIEW",
+};
+
+export const BLOCKING_LAYERS = {
+  SOURCE_IDENTITY: { en: "Source identity", ar: "هوية المصدر" },
+  PRIMARY_EVIDENCE: { en: "Primary evidence", ar: "الدليل الأولي" },
+  EVIDENCE_PREPARATION: { en: "Evidence preparation", ar: "تحضير الدليل" },
+  REGULATORY_SOURCE: { en: "Regulatory source", ar: "مصدر تنظيمي" },
+  QUALIFIED_HUMAN_REVIEW: { en: "Qualified human review", ar: "مراجعة بشرية مؤهلة" },
+  REFERRAL_SCOPE: { en: "Referral scope", ar: "نطاق الإحالة" },
+  GOVERNANCE: { en: "Governance", ar: "حوكمة" },
+  UNASSESSED: { en: "Unassessed", ar: "غير مُقيَّم" },
+};
+
+export const blockingLayerLabel = (key, isAr) => {
+  const meta = BLOCKING_LAYERS[key];
+  return meta ? (isAr ? meta.ar : meta.en) : key;
+};
+
+// Maps the internal blocker key (e.g. PRIMARY_TRACE) to its blocking layer label.
+const blockingLayerLabelOf = (blockerKey, isAr) =>
+  blockingLayerLabel(BLOCKING_LAYER[blockerKey] || "QUALIFIED_HUMAN_REVIEW", isAr);
+
 const REGULATORY_DOCS = {
   "ZG-ANTIP-0003": {
     en: "Approved Jordanian specification (المواصفات المعتمدة) for aluminium salts, or a current official JFDA instrument stating the limit.",
@@ -216,6 +260,8 @@ const queueDefs = [
     hintAr: "الدليل محضّر من الملف المخزن، لكن هوية الملف نفسه غير متحققة داخليًا.",
     dependencyEn: "Resolve the stored file's identity (front matter / verified copy). No claim may be decided on an unproven file.",
     dependencyAr: "حل هوية الملف المخزن (الصفحات الأولى / نسخة موثقة). ولا يجوز البتّ في ادعاء على ملف غير مثبت.",
+    noteEn: "Controlling submission blocker for all nine Bolognia claims. Referral-only scope below does not lift it.",
+    noteAr: "العائق الحاكم للتقديم في الادعاءات التسعة. ونطاق الإحالة أدناه لا يرفعه.",
     tone: "border-violet-500/30 bg-violet-500/5",
   },
   {
@@ -246,6 +292,8 @@ const queueDefs = [
     hintAr: "معلومات خلفية فقط، ولا يجوز أن تصبح إرشادًا علاجيًا.",
     dependencyEn: "A dermatologist confirms the wording stays referral-only and adds no diagnosis or treatment rule.",
     dependencyAr: "يؤكد طبيب الجلدية بقاء الصياغة إحالة فقط دون قاعدة تشخيص أو علاج.",
+    noteEn: "A use restriction only. The nine Bolognia claims listed here remain controlled by Queue B and are not approved or cleared by appearing in this queue.",
+    noteAr: "قيد على الاستخدام فقط. الادعاءات التسعة المدرجة هنا تبقى خاضعة للطابور B، ولا يعني إدراجها هنا أي اعتماد أو تجاوز.",
     tone: "border-indigo-500/30 bg-indigo-500/5",
   },
   {
@@ -257,6 +305,18 @@ const queueDefs = [
     dependencyEn: "A governance reviewer records it as internal process documentation.",
     dependencyAr: "يسجّلها مراجع الحوكمة كتوثيق إجراء داخلي.",
     tone: "border-sky-500/30 bg-sky-500/5",
+  },
+  {
+    key: "U",
+    en: "Unassessed — evidence preparation required",
+    ar: "غير مُقيَّم — يلزم تحضير الدليل",
+    hintEn: "Evidence status genuinely unassessed: no preparation record and no passage-level locator exist.",
+    hintAr: "حالة الدليل غير مُقيَّمة فعلًا: لا يوجد سجل تحضير ولا محدد على مستوى المقطع.",
+    dependencyEn: "Locate and quote the supporting passage in the stored file first. Preparation changes no status.",
+    dependencyAr: "تحديد المقطع الداعم واقتباسه من الملف المخزن أولًا. والتحضير لا يغيّر أي حالة.",
+    noteEn: "Not a readiness state and not a review verdict — the claim simply has no assessed evidence yet.",
+    noteAr: "ليست حالة جاهزية ولا حكمًا مراجعةً — الادعاء ببساطة بلا دليل مُقيَّم بعد.",
+    tone: "border-amber-500/30 bg-amber-500/5",
   },
 ];
 
@@ -337,6 +397,7 @@ export function buildMasterQueue(claims = [], sources = [], notesByClaim, eviden
       if (regulatoryDoc) queues.push("D");
       if (referralOnly) queues.push("E");
       if (governanceOnly) queues.push("F");
+      if (primary === "EVIDENCE_NOT_PREPARED") queues.push("U");
 
       return {
         id: claim.claim_id,
@@ -368,6 +429,30 @@ export function buildMasterQueue(claims = [], sources = [], notesByClaim, eviden
         reviewerId: claim.reviewer_id || null,
         qualificationPresent,
         queues,
+        primaryQueue: PRIMARY_QUEUE[primary] || "A",
+        blockingLayer: BLOCKING_LAYER[primary] || "QUALIFIED_HUMAN_REVIEW",
+        reviewerIdentityStatus: claim.reviewer_id
+          ? { en: "Recorded", ar: "مسجّلة" }
+          : { en: "Missing — no reviewer identity", ar: "مفقودة — لا توجد هوية مراجع" },
+        qualificationStatus: qualificationPresent
+          ? { en: "Recorded", ar: "مسجّل" }
+          : { en: "Missing — no credential reference", ar: "مفقود — لا يوجد مرجع مؤهل" },
+        regulatoryDependency: regulatoryDoc
+          ? { required: true, ...regulatoryDoc }
+          : { required: false, en: "None recorded", ar: "لا توجد تبعية تنظيمية" },
+        referralScopeLabel: referralOnly
+          ? identityBlocked && !governanceOnly
+            ? {
+                en: "Yes — use restriction only; source identity still controls",
+                ar: "نعم — قيد استخدام فقط؛ هوية المصدر ما زالت حاكمة",
+              }
+            : { en: "Yes — background/referral only", ar: "نعم — خلفية/إحالة فقط" }
+          : { en: "No", ar: "لا" },
+        submissionReadiness: {
+          en: `Not submission-ready — ${blockingLayerLabelOf(primary)} unresolved`,
+          ar: `غير جاهز للتقديم — ${blockingLayerLabelOf(primary, true)} غير محسوم`,
+        },
+        nextDependency: NEXT_ACTION[claim.claim_id] || { en: "—", ar: "—" },
         held: primary === "EVIDENCE_NOT_PREPARED",
       };
     })
@@ -409,32 +494,62 @@ export function buildMasterQueue(claims = [], sources = [], notesByClaim, eviden
     missingQualificationRefs: rows.filter((row) => !row.qualificationPresent).length,
     missingRegulatoryDocs: rows.filter((row) => row.regulatoryDocRequired).length,
     roleCounts,
+    // Closing block: each figure counts a distinct blocking dependency.
+    sourceIdentityDrafts: rows.filter((row) => row.queues.includes("B")).length,
+    primaryEvidenceDrafts: rows.filter((row) => row.primary === "PRIMARY_TRACE").length,
+    evidencePreparationDrafts: rows.filter((row) => row.evidenceLabel === "partial").length,
+    regulatoryDrafts: rows.filter((row) => row.regulatoryDocRequired).length,
+    qualifiedHumanReviewDrafts: rows.filter((row) => row.qualifiedReviewerRequired).length,
+    referralOnlyDrafts: rows.filter((row) => row.referralOnly).length,
+    governanceDrafts: rows.filter((row) => row.governanceOnly).length,
+    unassessedDrafts: rows.filter((row) => row.primaryQueue === "U").length,
+    noQueueDrafts: rows.filter((row) => row.queues.length === 0).length,
+    submissionReadyDrafts: 0,
   };
 
+  // Ordered by actual blocking sequence: a later layer cannot clear before the
+  // layer above it, and the reviewer layer only acts once each claim's own
+  // dependency is resolved.
   const criticalPath = [
     {
-      en: `Assign qualified reviewers and record a credential reference: dermatologist (${roleCounts.dermatologist || 0}), cosmetic scientist (${roleCounts.cosmetic_scientist || 0}), pharmacist (${roleCounts.pharmacist || 0}), regulatory specialist (${roleCounts.regulatory_specialist || 0}). No identity or credential exists on any of the ${rows.length} drafts.`,
-      ar: `تعيين مراجعين مؤهلين وتسجيل مرجع مؤهل: طبيب جلدية (${roleCounts.dermatologist || 0})، اختصاصي علوم تجميل (${roleCounts.cosmetic_scientist || 0})، صيدلي (${roleCounts.pharmacist || 0})، اختصاصي تنظيمي (${roleCounts.regulatory_specialist || 0}). لا توجد هوية أو مؤهل على أي من المسودات ${rows.length}.`,
+      layer: "SOURCE_IDENTITY",
+      en: "Resolve the Bolognia stored-file identity (front matter or a verified copy). One gate controls nine claims; referral-only scope does not lift it.",
+      ar: "حل هوية ملف Bolognia المخزن (الصفحات الأولى أو نسخة موثقة). بوابة واحدة تحكم تسعة ادعاءات، ونطاق الإحالة لا يرفعها.",
     },
     {
-      en: "Obtain the two Jordanian documents (approved specification for aluminium salts; current JFDA instrument) — the only two regulatory blockers.",
-      ar: "الحصول على المستندين الأردنيين (المواصفات المعتمدة لأملاح الألومنيوم؛ أداة المؤسسة الحالية) — وهما العائقان التنظيميان الوحيدان.",
+      layer: "UNASSESSED",
+      en: "Locate and quote the supporting passage for ZG-BOOK-0005. It has no preparation record and no passage-level locator, so its evidence is genuinely unassessed.",
+      ar: "تحديد المقطع الداعم واقتباسه لـ ZG-BOOK-0005. لا يوجد سجل تحضير ولا محدد على مستوى المقطع، لذا دليله غير مُقيَّم فعلًا.",
     },
     {
-      en: "Resolve the Bolognia stored-file identity (front matter or a verified copy). This is the single gate in front of nine claims.",
-      ar: "حل هوية ملف Bolognia المخزن (الصفحات الأولى أو نسخة موثقة). وهو البوابة الوحيدة أمام تسعة ادعاءات.",
+      layer: "PRIMARY_EVIDENCE",
+      en: "Acquire the primary studies cited for ZG-BOOK-0001 (refs 1–2), ZG-BOOK-0002 (4, 6, 29–31) and ZG-BOOK-0004 (95–97).",
+      ar: "الحصول على الدراسات الأولية المستشهد بها لـ ZG-BOOK-0001 (1–2) و-0002 (4، 6، 29–31) و-0004 (95–97).",
     },
     {
-      en: "Acquire the cited primary studies for ZG-BOOK-0001, -0002 and -0004, and prepare evidence once for ZG-BOOK-0005.",
-      ar: "الحصول على الدراسات الأولية المستشهد بها لـ ZG-BOOK-0001 و-0002 و-0004، وتحضير الدليل مرة واحدة لـ ZG-BOOK-0005.",
+      layer: "EVIDENCE_PREPARATION",
+      en: "Narrow ZG-BOOK-0011 to -0014 to what the source states. This is preparation only and can run before identity clears.",
+      ar: "تضييق ZG-BOOK-0011 إلى -0014 إلى ما يذكره المصدر. وهذا تحضير فقط ويمكن تنفيذه قبل حل الهوية.",
     },
     {
-      en: "Narrow the four partial-evidence claims (ZG-BOOK-0011 to -0014) to what the source actually states.",
-      ar: "تضييق الادعاءات الأربعة ذات الدليل الجزئي (ZG-BOOK-0011 إلى -0014) إلى ما يذكره المصدر فعلًا.",
+      layer: "REGULATORY_SOURCE",
+      en: "Obtain the two Jordanian documents: the approved specification for aluminium salts (ZG-ANTIP-0003) and a current JFDA instrument (ZG-ANTIP-0009).",
+      ar: "الحصول على المستندين الأردنيين: المواصفات المعتمدة لأملاح الألومنيوم (ZG-ANTIP-0003) وأداة المؤسسة الحالية (ZG-ANTIP-0009).",
     },
     {
-      en: "Governance sign-off on ZG-BOOK-0016 as internal process documentation.",
-      ar: "اعتماد الحوكمة لـ ZG-BOOK-0016 كتوثيق إجراء داخلي.",
+      layer: "REFERRAL_SCOPE",
+      en: "Confirm referral-only wording for ZG-ANTIP-0008 and ZG-ANTIP-0010, and again for the nine Bolognia claims once identity clears.",
+      ar: "تأكيد صياغة الإحالة لـ ZG-ANTIP-0008 و-0010، ثم للادعاءات التسعة بعد حل الهوية.",
+    },
+    {
+      layer: "GOVERNANCE",
+      en: "Governance records ZG-BOOK-0016 as internal process documentation, outside clinical approval metrics.",
+      ar: "تسجّل الحوكمة ZG-BOOK-0016 كتوثيق إجراء داخلي خارج مقاييس الاعتماد السريري.",
+    },
+    {
+      layer: "QUALIFIED_HUMAN_REVIEW",
+      en: `Assign and credential reviewers only after each claim's own layer clears: dermatologist (${roleCounts.dermatologist || 0}), cosmetic scientist (${roleCounts.cosmetic_scientist || 0}), pharmacist (${roleCounts.pharmacist || 0}), regulatory specialist (${roleCounts.regulatory_specialist || 0}). No identity or credential exists on any of the ${rows.length} drafts.`,
+      ar: `تعيين المراجعين وتسجيل مؤهلاتهم بعد تجاوز طبقة كل ادعاء: طبيب جلدية (${roleCounts.dermatologist || 0})، اختصاصي علوم تجميل (${roleCounts.cosmetic_scientist || 0})، صيدلي (${roleCounts.pharmacist || 0})، اختصاصي تنظيمي (${roleCounts.regulatory_specialist || 0}). ولا توجد هوية أو مؤهل على أي من المسودات ${rows.length}.`,
     },
   ];
 
