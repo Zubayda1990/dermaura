@@ -87,11 +87,37 @@
         "requires_access"
       ],
       "default": "unverified",
-      "description": "Whether the source text was actually read and located, or still needs access. Verification here covers bibliographic identity only and never implies clinical approval of any claim."
+      "description": "Whether the source text was actually read and located, or still needs access. Verification here covers bibliographic identity only and never implies clinical approval of any claim. External bibliographic corroboration never sets this to 'verified': only inspection of the supplied document itself can."
     },
     "verification_scope": {
       "type": "string",
       "description": "Explicitly what was verified, e.g. 'bibliographic metadata only (title and copyright pages inspected)'. Prevents source verification being read as claim approval."
+    },
+    "identity_verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "internally_verified",
+        "externally_corroborated_internal_identity_gap",
+        "requires_access"
+      ],
+      "description": "Identity-only status kept separate from verification_status. 'externally_corroborated_internal_identity_gap' means the published work's bibliographic identity was corroborated from the publisher's own record while the supplied file's exact identity stays unproven because its front matter is absent. It never clears a source-identity block and never constitutes a claim approval."
+    },
+    "identity_verification_note": {
+      "type": "string",
+      "description": "States plainly what the external corroboration does and does not establish, and why the supplied file remains unproven."
+    },
+    "external_corroboration": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Publisher-published bibliographic record used as corroboration for the WORK, with official URL, retrieval date and the limits of what it proves. Never evidence about the contents of the supplied file."
+    },
+    "corroboration_applies_to_claims": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "claim_id values this corroboration record was linked to, one per entry. Linking records the evidence and never changes a claim's status."
     },
     "access_note": {
       "type": "string",

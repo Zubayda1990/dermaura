@@ -17,6 +17,7 @@ const HEAD = [
 
 const TONE = {
   verified: "text-emerald-700 dark:text-emerald-400",
+  corroborated: "text-amber-700 dark:text-amber-400",
   unverified: "text-destructive",
   missing: "text-destructive",
   masked: "text-amber-700 dark:text-amber-400",

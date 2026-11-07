@@ -38,8 +38,8 @@ export const READINESS_CATEGORIES = [
     key: "source_identity",
     en: "Source Identity Blocked",
     ar: "موقوف بهوية المصدر",
-    hintEn: "Bolognia source identity unconfirmed — these claims can never appear as ready for approval.",
-    hintAr: "هوية مصدر Bolognia غير مؤكدة — لا تظهر هذه الادعاءات كجاهزة للاعتماد.",
+    hintEn: "Bibliographic identity externally corroborated, but the stored PDF's exact identity stays internally unproven — these claims can never appear as ready for approval.",
+    hintAr: "الهوية الببليوغرافية مؤيدة خارجيًا، لكن هوية ملف PDF المخزَّن غير مثبتة داخليًا — لا تظهر هذه الادعاءات كجاهزة للاعتماد.",
   },
   {
     key: "partial",
@@ -169,6 +169,19 @@ export function blockerFor(row, isAr) {
 
   if (key === "source_identity") {
     const missingQuote = facts.hasQuote ? "" : isAr ? " ولا يوجد اقتباس دليل مخزَّن." : " No verbatim evidence quote is stored either.";
+    const corroborated = (facts.linked || []).some(
+      (source) => source.identity_verification_status === "externally_corroborated_internal_identity_gap"
+    );
+    if (corroborated) {
+      return {
+        blocker: isAr
+          ? `الهوية الببليوغرافية للعمل مؤيدة خارجيًا من بيانات الناشر الرسمية (استُرجعت في 2026-11-07)؛ لكن هوية ملف PDF المخزَّن (SRC-BOLOGNIA-2024-5E) غير مثبتة داخليًا لأن مقدمات الملف مفقودة. المحدد المطبوع ${claim.locator_verification_status || "unverified"}.${missingQuote}`
+          : `Bibliographic identity of the work externally corroborated from the publisher's official record (retrieved 2026-11-07); exact identity of the stored PDF (SRC-BOLOGNIA-2024-5E) remains internally unproven because its front matter is absent. Printed locator ${claim.locator_verification_status || "unverified"}.${missingQuote}`,
+        action: isAr
+          ? "الحصول على نسخة تحمل صفحة عنوان وحقوق وطبعة وISBN، ثم إعادة التحقق من كل صفحة مطبوعة مقابلها. لا يرفع التأييد الخارجي وحده هذا الإيقاف، ولا يجوز اختراع أرقام صفحات."
+          : "Obtain a copy carrying a title page, copyright page, edition and ISBN, then re-verify each printed page against it. External corroboration alone does not clear this block, and page numbers must not be invented.",
+      };
+    }
     return {
       blocker: isAr
         ? `هوية مصدر Bolognia (SRC-BOLOGNIA-2024-5E) غير مؤكدة؛ المحدد المطبوع ${claim.locator_verification_status || "unverified"}.${missingQuote}`
@@ -291,8 +304,8 @@ export function nextActions(rows = [], isAr) {
       count: 1,
     },
     {
-      en: "Obtain a verifiable Bolognia title/copyright/edition/ISBN source before reviewing ZG-BOOK-0007–0015.",
-      ar: "الحصول على مصدر Bolognia يمكن التحقق منه (عنوان/حقوق/طبعة/ISBN) قبل مراجعة ZG-BOOK-0007–0015.",
+      en: "Obtain a Bolognia copy whose front matter proves the exact edition before reviewing ZG-BOOK-0007–0015 — the work's identity is already externally corroborated.",
+      ar: "الحصول على نسخة من Bolognia تثبت مقدماتها الطبعة الدقيقة قبل مراجعة ZG-BOOK-0007–0015 — هوية العمل مؤيدة خارجيًا بالفعل.",
       count: BOLOGNIA_BLOCKED_IDS.length,
     },
   ];

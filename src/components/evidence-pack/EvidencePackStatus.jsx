@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Eye } from "lucide-react";
 import { buildEvidencePack } from "@/lib/evidencePack";
 import EvidencePackTable from "@/components/evidence-pack/EvidencePackTable";
+import ExternalCorroboration from "@/components/evidence-pack/ExternalCorroboration";
 import SourceIdentityWorklist from "@/components/evidence-pack/SourceIdentityWorklist";
 import RegulatoryWorklist from "@/components/evidence-pack/RegulatoryWorklist";
 import PartialGovernanceWorklist from "@/components/evidence-pack/PartialGovernanceWorklist";
@@ -24,6 +25,7 @@ export default function EvidencePackStatus({ claims, sources, notesByClaim, isAr
         </p>
       </div>
 
+      <ExternalCorroboration bolognia={bolognia} isAr={isAr} />
       <EvidencePackTable rows={rows} isAr={isAr} />
       <SourceIdentityWorklist rows={groupA} bolognia={bolognia} isAr={isAr} />
       <RegulatoryWorklist rows={groupB} isAr={isAr} />

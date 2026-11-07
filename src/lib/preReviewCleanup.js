@@ -126,6 +126,20 @@ export function classifyCleanup(claim, sources, notes) {
   const identityGap = linked.length !== ids.length || linked.some((source) => source.verification_status !== "verified");
   if (identityGap) {
     const names = linked.map((source) => source.source_id).join(", ") || ids.join(", ");
+    // Publisher-published metadata corroborates the work, never the supplied file.
+    // The block therefore stays and only its description changes.
+    const corroborated = linked.length > 0 && linked.every(
+      (source) => source.identity_verification_status === "externally_corroborated_internal_identity_gap"
+    );
+    if (corroborated) {
+      return {
+        key: "source_identity",
+        detail: {
+          en: `${names}: bibliographic identity externally corroborated; exact stored-PDF identity remains internally unproven (front matter absent).`,
+          ar: `${names}: الهوية الببليوغرافية مؤيدة خارجيًا؛ وهوية ملف PDF المخزَّن غير مثبتة داخليًا (المقدمات مفقودة).`,
+        },
+      };
+    }
     return {
       key: "source_identity",
       detail: {

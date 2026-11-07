@@ -3,8 +3,8 @@ import { Ban, FileSearch } from "lucide-react";
 import { BIBLIOGRAPHIC_ELEMENTS } from "@/lib/evidencePack";
 
 const WAITING = {
-  en: "Waiting for verified source copy or reliable bibliographic confirmation.",
-  ar: "بانتظار نسخة مصدر موثّقة أو تأكيد ببليوغرافي موثوق.",
+  en: "Blocked: bibliographic identity externally corroborated; exact stored-PDF identity remains internally unproven.",
+  ar: "موقوف: الهوية الببليوغرافية مؤيدة خارجيًا؛ وهوية ملف PDF المخزَّن غير مثبتة داخليًا.",
 };
 
 export default function SourceIdentityWorklist({ rows, bolognia, isAr }) {
@@ -32,6 +32,11 @@ export default function SourceIdentityWorklist({ rows, bolognia, isAr }) {
             </li>
           ))}
         </ul>
+        <p className="mt-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-1.5 text-[10px] leading-relaxed text-muted-foreground">
+          {isAr
+            ? "التأييد الخارجي يسجّل الآن هذه القيم الخمس للعمل من سجل الناشر، لكنه لا يملأ مقدمات الملف الناقصة ولا يثبت أن الملف هو تلك الطبعة. لذلك يبقى الإيقاف قائمًا."
+            : "External publisher corroboration now records all five values for the work, but it neither fills the file's missing front matter nor proves the file is that edition. The block therefore stands."}
+        </p>
         <p className="mt-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-muted-foreground">
           <Ban className="w-3 h-3 mt-0.5 shrink-0" />
           {isAr

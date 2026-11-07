@@ -31,10 +31,21 @@ export function identityStatus(claim, sources) {
     return { key: "missing", en: "Linked source record missing", ar: "سجل المصدر المرتبط مفقود" };
   }
   if (unverified.length) {
+    const names = unverified.map((source) => source.source_id).join(", ");
+    const corroborated = unverified.every(
+      (source) => source.identity_verification_status === "externally_corroborated_internal_identity_gap"
+    );
+    if (corroborated) {
+      return {
+        key: "corroborated",
+        en: `${names} — externally corroborated (official publisher metadata); exact stored-PDF identity unproven`,
+        ar: `${names} — مؤيدة خارجيًا (بيانات الناشر الرسمية)؛ وهوية ملف PDF المخزَّن غير مثبتة`,
+      };
+    }
     return {
       key: "unverified",
-      en: `${unverified.map((source) => source.source_id).join(", ")} — bibliographic identity unverified`,
-      ar: `${unverified.map((source) => source.source_id).join(", ")} — الهوية الببليوغرافية غير موثّقة`,
+      en: `${names} — bibliographic identity unverified`,
+      ar: `${names} — الهوية الببليوغرافية غير موثّقة`,
     };
   }
   return { key: "verified", en: "Bibliographic identity verified", ar: "الهوية الببليوغرافية موثّقة" };
@@ -108,6 +119,17 @@ export const BOLOGNIA_IDS = [
   "ZG-BOOK-0015",
 ];
 
+const NEXT_BY_CATEGORY = {
+  source_identity: {
+    en: "Supply a copy whose front matter proves the exact edition, then re-verify the cited pages against it. External corroboration alone does not clear this block.",
+    ar: "توفير نسخة تثبت مقدماتها الطبعة الدقيقة، ثم إعادة التحقق من الصفحات المذكورة مقابلها. التأييد الخارجي وحده لا يرفع هذا الإيقاف.",
+  },
+  regulatory_current: {
+    en: "Attach the current official regulatory instrument that carries the rule. No figure is calculated, inferred or imported.",
+    ar: "إرفاق الأداة التنظيمية الرسمية الحالية الحاملة للقاعدة. لا يُحسب أو يُستنتج أو يُستورد أي رقم.",
+  },
+};
+
 export function buildEvidencePack(claims = [], sources = [], notesByClaim) {
   const drafts = (claims || []).filter((claim) => String(claim.status || "").toLowerCase() === "draft");
 
@@ -140,7 +162,7 @@ export function buildEvidencePack(claims = [], sources = [], notesByClaim) {
         bolognia: isBolognia,
         category: category.key,
         blocker: override?.blocker || category.detail,
-        next: override?.next || {
+        next: override?.next || NEXT_BY_CATEGORY[category.key] || {
           en: "Assign the listed discipline. No reviewer identity or qualification may be pre-filled.",
           ar: "تعيين التخصص المذكور. لا تُعبَّأ هوية المراجع أو مؤهله مسبقًا.",
         },
@@ -217,7 +239,7 @@ const buildChecklist = (rows) => {
       ar: "أدلة تتطلب نسخة مصدر موثّقة",
       tone: "purple",
       items: [
-        { en: "A copy of the cited textbook whose title page, copyright page, editor list, edition and ISBN are legible.", ar: "نسخة من الكتاب المذكور تُقرأ فيها صفحة العنوان والحقوق وقائمة المحررين والطبعة وISBN.", claims: bologniaRows },
+        { en: "A copy of the cited textbook whose title page, copyright page, editor list, edition and ISBN are legible. The work's identity is already corroborated from the publisher's own record; what is missing is proof that the stored file is that exact edition.", ar: "نسخة من الكتاب المذكور تُقرأ فيها صفحة العنوان والحقوق وقائمة المحررين والطبعة وISBN. هوية العمل مؤيدة بالفعل من سجل الناشر نفسه؛ والناقص هو إثبات أن الملف المخزَّن هو تلك الطبعة بعينها.", claims: bologniaRows },
       ],
     },
   ].map((group) => ({ ...group, items: group.items.filter((item) => item.claims.length > 0) }));
