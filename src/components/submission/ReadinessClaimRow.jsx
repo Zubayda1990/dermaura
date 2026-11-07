@@ -1,7 +1,8 @@
 import React from "react";
 import { evidenceLabel, blockerFor, roleList } from "@/lib/submissionReadiness";
+import { locatorLabel, statusMeta } from "@/lib/evidencePreparation";
 
-export default function ReadinessClaimRow({ row, isAr }) {
+export default function ReadinessClaimRow({ row, prep, isAr }) {
   const { blocker, action } = blockerFor(row, isAr);
   const title = isAr ? row.titleAr : row.titleEn;
 
@@ -32,6 +33,19 @@ export default function ReadinessClaimRow({ row, isAr }) {
               {isAr ? "مرجع مؤهل مفقود" : "qualification reference missing"}: {roleList(row.qualificationMissing, isAr)}
             </span>
           )}
+        </p>
+      )}
+
+      {prep && (
+        <p className="text-[11px] leading-relaxed text-muted-foreground">
+          {isAr ? "تحضير الدليل" : "Evidence preparation"}:{" "}
+          <span className="font-medium">
+            {isAr ? statusMeta(prep.evidence_status).ar : statusMeta(prep.evidence_status).en}
+          </span>
+          {" · "}
+          {prep.printed_page ? `printed p. ${prep.printed_page}` : "—"}
+          {" · "}
+          {locatorLabel(prep.locator_check, isAr)}
         </p>
       )}
 

@@ -1,7 +1,7 @@
 import React from "react";
 import ReadinessClaimRow from "@/components/submission/ReadinessClaimRow";
 
-export default function ReadinessGroup({ group, isAr }) {
+export default function ReadinessGroup({ group, prepByClaim, isAr }) {
   return (
     <section className="rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
@@ -25,7 +25,7 @@ export default function ReadinessGroup({ group, isAr }) {
       ) : (
         <ul className="mt-3 space-y-2">
           {group.rows.map((row) => (
-            <ReadinessClaimRow key={row.id} row={row} isAr={isAr} />
+            <ReadinessClaimRow key={row.id} row={row} prep={prepByClaim?.get(row.id)} isAr={isAr} />
           ))}
         </ul>
       )}

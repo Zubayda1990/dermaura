@@ -1,0 +1,140 @@
+{
+  "name": "EvidencePreparation",
+  "type": "object",
+  "properties": {
+    "claim_id": {
+      "type": "string",
+      "description": "KnowledgeClaim.claim_id this preparation record was produced for"
+    },
+    "source_id": {
+      "type": "string",
+      "description": "KnowledgeSource.source_id of the file that was inspected"
+    },
+    "claim_wording": {
+      "type": "string",
+      "description": "Verbatim copy of the claim text at audit time. Snapshot only; the claim record itself is never edited by this record."
+    },
+    "discipline": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Required reviewer disciplines as recorded on the claim, one per entry"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "scope_detail": {
+      "type": "string"
+    },
+    "evidence_status": {
+      "type": "string",
+      "enum": [
+        "direct_evidence_found",
+        "partial_evidence_found",
+        "not_found_in_current_file"
+      ],
+      "description": "Outcome of searching the stored file. 'not_found_in_current_file' means no direct supporting passage was located; no substitute quote is ever written."
+    },
+    "evidence_strength": {
+      "type": "string",
+      "enum": [
+        "direct",
+        "partial",
+        "not_found"
+      ]
+    },
+    "quote": {
+      "type": "string",
+      "description": "Verbatim passage from the stored file, or empty when nothing was found. Preparation metadata only: it never overwrites the claim's own quoted_evidence field."
+    },
+    "quote_second": {
+      "type": "string",
+      "description": "Second verbatim passage when the support is split across two printed pages"
+    },
+    "pdf_page": {
+      "type": "string",
+      "description": "PDF page number inside the stored file"
+    },
+    "printed_page": {
+      "type": "string",
+      "description": "Printed page number as shown in the page header of the file"
+    },
+    "printed_page_second": {
+      "type": "string"
+    },
+    "heading": {
+      "type": "string",
+      "description": "Chapter and section heading visible at the passage"
+    },
+    "locator_check": {
+      "type": "string",
+      "enum": [
+        "locator_verified",
+        "locator_corrected",
+        "locator_unverified"
+      ],
+      "description": "Whether the claim's recorded locator matched the file. The claim's own locator_verification_status field is never changed by this record."
+    },
+    "recorded_locator": {
+      "type": "string",
+      "description": "Locator text as it stood on the claim at audit time, preserved for comparison"
+    },
+    "wording_mismatch": {
+      "type": "string",
+      "description": "Where the claim wording goes beyond or differs from the source. Never resolved here."
+    },
+    "sufficient_for_complete_claim": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the located evidence supports the complete evidence-bearing statement of the claim"
+    },
+    "recommendation": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Audit notes, including any text-layer limitations such as dropped fi/fl ligatures or end-of-line hyphenation"
+    },
+    "audit_type": {
+      "type": "string",
+      "default": "evidence_preparation",
+      "description": "Marks the record as evidence preparation only. It carries no reviewer identity, no qualification and no decision."
+    },
+    "audited_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "decision_state_unchanged": {
+      "type": "boolean",
+      "default": true,
+      "description": "True confirms no approval, conditional approval or rejection was recorded by this operation"
+    }
+  },
+  "required": [
+    "claim_id",
+    "evidence_status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

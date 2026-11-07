@@ -6,7 +6,12 @@ import ReadinessGroup from "@/components/submission/ReadinessGroup";
 import SubmissionBlockersTable from "@/components/submission/SubmissionBlockersTable";
 import NextActions from "@/components/submission/NextActions";
 
-export default function SubmissionReadiness({ claims, sources, notesByClaim, isAr }) {
+export default function SubmissionReadiness({ claims, sources, notesByClaim, evidencePrep, isAr }) {
+  // Evidence-preparation metadata is displayed only; readiness keys are untouched.
+  const prepByClaim = useMemo(
+    () => new Map((evidencePrep || []).map((record) => [record.claim_id, record])),
+    [evidencePrep]
+  );
   const { rows, groups, summary } = useMemo(
     () => buildReadiness(claims, sources, notesByClaim),
     [claims, sources, notesByClaim]
@@ -29,7 +34,7 @@ export default function SubmissionReadiness({ claims, sources, notesByClaim, isA
       </div>
 
       {groups.map((group) => (
-        <ReadinessGroup key={group.key} group={group} isAr={isAr} />
+        <ReadinessGroup key={group.key} group={group} prepByClaim={prepByClaim} isAr={isAr} />
       ))}
 
       <SubmissionBlockersTable rows={blockers} isAr={isAr} />

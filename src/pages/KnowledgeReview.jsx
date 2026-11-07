@@ -57,6 +57,7 @@ export default function KnowledgeReview() {
   const [sources, setSources] = useState([]);
   const [notes, setNotes] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [evidencePrep, setEvidencePrep] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState("overview");
@@ -74,12 +75,13 @@ export default function KnowledgeReview() {
     let active = true;
     (async () => {
       try {
-        const [claimList, entryList, sourceList, noteList, logList] = await Promise.all([
+        const [claimList, entryList, sourceList, noteList, logList, prepList] = await Promise.all([
           base44.entities.KnowledgeClaim.list(),
           base44.entities.KnowledgeEntry.list(),
           base44.entities.KnowledgeSource.list(),
           base44.entities.ReviewNote.list("-created_date"),
           base44.entities.ReviewLog.list("-created_date"),
+          base44.entities.EvidencePreparation.list(),
         ]);
         if (!active) return;
         setClaims(
@@ -89,6 +91,7 @@ export default function KnowledgeReview() {
         setSources(sourceList || []);
         setNotes(noteList || []);
         setLogs(logList || []);
+        setEvidencePrep(prepList || []);
       } catch (e) {
         if (active) {
           setLoadError(
@@ -440,7 +443,13 @@ export default function KnowledgeReview() {
 
             {tab === "evidence" && (
               <div className="mt-4">
-                <EvidencePackStatus claims={claims} sources={sources} notesByClaim={notesByClaim} isAr={isAr} />
+                <EvidencePackStatus
+                  claims={claims}
+                  sources={sources}
+                  notesByClaim={notesByClaim}
+                  evidencePrep={evidencePrep}
+                  isAr={isAr}
+                />
               </div>
             )}
 
@@ -469,6 +478,7 @@ export default function KnowledgeReview() {
                   claims={claims}
                   sources={sources}
                   notesByClaim={notesByClaim}
+                  evidencePrep={evidencePrep}
                   isAr={isAr}
                 />
               </div>
