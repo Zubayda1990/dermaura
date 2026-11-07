@@ -6,10 +6,10 @@ import { roleList } from "@/lib/submissionReadiness";
 const cell = "px-3 py-2.5 text-[10px] leading-relaxed align-top";
 const head = "px-3 py-2 text-start font-medium";
 
-export default function NonBologniaClosure({ claims, sources, notesByClaim, isAr }) {
+export default function NonBologniaClosure({ claims, sources, notesByClaim, evidencePrep, isAr }) {
   const { rows, summary } = useMemo(
-    () => buildClosure(claims, sources, notesByClaim),
-    [claims, sources, notesByClaim]
+    () => buildClosure(claims, sources, notesByClaim, evidencePrep),
+    [claims, sources, notesByClaim, evidencePrep]
   );
 
   if (rows.length === 0) return null;

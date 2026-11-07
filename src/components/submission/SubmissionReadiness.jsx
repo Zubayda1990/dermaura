@@ -7,6 +7,7 @@ import SubmissionBlockersTable from "@/components/submission/SubmissionBlockersT
 import NextActions from "@/components/submission/NextActions";
 import EvidenceStateSummary from "@/components/submission/EvidenceStateSummary";
 import NonBologniaClosure from "@/components/submission/NonBologniaClosure";
+import PreparationClosureGroups from "@/components/submission/PreparationClosureGroups";
 
 export default function SubmissionReadiness({ claims, sources, notesByClaim, evidencePrep, isAr }) {
   // Evidence-preparation metadata is displayed only; readiness keys are untouched.
@@ -37,7 +38,21 @@ export default function SubmissionReadiness({ claims, sources, notesByClaim, evi
 
       <EvidenceStateSummary claims={claims} sources={sources} isAr={isAr} />
 
-      <NonBologniaClosure claims={claims} sources={sources} notesByClaim={notesByClaim} isAr={isAr} />
+      <PreparationClosureGroups
+        claims={claims}
+        sources={sources}
+        notesByClaim={notesByClaim}
+        evidencePrep={evidencePrep}
+        isAr={isAr}
+      />
+
+      <NonBologniaClosure
+        claims={claims}
+        sources={sources}
+        notesByClaim={notesByClaim}
+        evidencePrep={evidencePrep}
+        isAr={isAr}
+      />
 
       {groups.map((group) => (
         <ReadinessGroup key={group.key} group={group} prepByClaim={prepByClaim} isAr={isAr} />

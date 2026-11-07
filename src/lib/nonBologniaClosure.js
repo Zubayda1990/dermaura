@@ -191,22 +191,25 @@ const isRegulatoryScope = (claim) =>
 const isGovernance = (claim) => /governance/i.test(String(claim.scope_detail || ""));
 const isReferral = (claim) => /referral/i.test(String(claim.scope_detail || ""));
 
-export function classifyClosure(claim) {
+export function classifyClosure(claim, prep) {
   const secondaries = new Set();
   const roles = requiredRoles(claim);
   const masked = MASKED.test(String(claim.quoted_evidence || ""));
+  // A direct preparation result means the evidence work is done; what is left is
+  // the human decision, never an approval.
+  const prepared = !!prep && prep.evidence_strength === "direct";
   let primary;
 
   if (isGovernance(claim)) primary = "GOVERNANCE_REVIEW_REQUIRED";
   else if (isRegulatoryScope(claim)) primary = "REGULATORY_SOURCE_REQUIRED";
   else if (isReferral(claim)) primary = "REFERRAL_SCOPE_REVIEW";
-  else if (masked || claim.locator_verification_status === "partially_verified") primary = "PARTIAL_EVIDENCE";
-  else if (claim.requires_primary_verification) primary = "EVIDENCE_RECHECK";
+  else if (!prepared && (masked || claim.locator_verification_status === "partially_verified")) primary = "PARTIAL_EVIDENCE";
+  else if (!prepared && claim.requires_primary_verification) primary = "EVIDENCE_RECHECK";
   else primary = "QUALIFIED_REVIEWER_REQUIRED";
 
   if (roles.length) secondaries.add("QUALIFIED_REVIEWER_REQUIRED");
-  if (masked) secondaries.add("PARTIAL_EVIDENCE");
-  if (claim.requires_primary_verification || claim.locator_verification_status !== "verified") secondaries.add("EVIDENCE_RECHECK");
+  if (!prepared && masked) secondaries.add("PARTIAL_EVIDENCE");
+  if (!prepared && (claim.requires_primary_verification || claim.locator_verification_status !== "verified")) secondaries.add("EVIDENCE_RECHECK");
   if (isRegulatoryScope(claim)) secondaries.add("REGULATORY_SOURCE_REQUIRED");
   if (isReferral(claim)) secondaries.add("REFERRAL_SCOPE_REVIEW");
   if (isGovernance(claim)) secondaries.add("GOVERNANCE_REVIEW_REQUIRED");
@@ -215,11 +218,23 @@ export function classifyClosure(claim) {
   return { primary, secondary: [...secondaries], roles, masked };
 }
 
-export function buildClosure(claims = [], sources = [], notesByClaim) {
+export function buildClosure(claims = [], sources = [], notesByClaim, evidencePrep) {
+  // Newest preparation record per claim carries the completed work.
+  const prepByClaim = new Map();
+  (evidencePrep || [])
+    .filter((record) => SCOPE_CLAIM_IDS.includes(record.claim_id))
+    .forEach((record) => {
+      const current = prepByClaim.get(record.claim_id);
+      if (!current || String(record.created_date || "") > String(current.created_date || "")) {
+        prepByClaim.set(record.claim_id, record);
+      }
+    });
+
   const rows = (claims || [])
     .filter((claim) => SCOPE_CLAIM_IDS.includes(claim.claim_id))
     .map((claim) => {
-      const { primary, secondary, roles } = classifyClosure(claim);
+      const preparation = prepByClaim.get(claim.claim_id) || null;
+      const { primary, secondary, roles } = classifyClosure(claim, preparation);
       const notes = notesByClaim?.get(claim.claim_id) || [];
       const qualificationPresent = notes.some(
         (note) =>
@@ -227,8 +242,12 @@ export function buildClosure(claims = [], sources = [], notesByClaim) {
           String(note.reviewer_qualification_ref || "").trim() &&
           !selfDeclaredNonCredential(note.reviewer_qualification_ref)
       );
-      const prep = PREP_TASKS[claim.claim_id] || { en: [], ar: [] };
+      const workDone = !!preparation;
+      const prep = workDone ? { en: [], ar: [] } : PREP_TASKS[claim.claim_id] || { en: [], ar: [] };
       const regulatory = REGULATORY_NEEDS[claim.claim_id] || null;
+      const primaryTraceOpen =
+        !!claim.requires_primary_verification &&
+        (preparation ? /not on file/i.test(String(preparation.recommendation || "")) : true);
       return {
         claim,
         id: claim.claim_id,
@@ -248,6 +267,13 @@ export function buildClosure(claims = [], sources = [], notesByClaim) {
         qualificationPresent,
         prepTasks: prep,
         canPrepareNow: prep.en.length > 0,
+        preparation,
+        workDone,
+        primaryTraceOpen,
+        completedOn: preparation?.audited_at || null,
+        completedEvidence: preparation?.evidence_status || null,
+        completedPage: preparation?.printed_page || null,
+        remainingAction: preparation?.recommendation || null,
         nextAction: NEXT_ACTION[primary] || NEXT_ACTION.QUALIFIED_REVIEWER_REQUIRED,
         notesCount: notes.length,
       };
@@ -284,6 +310,10 @@ export function buildClosure(claims = [], sources = [], notesByClaim) {
         (row) => row.primary === "QUALIFIED_REVIEWER_REQUIRED" || row.primary === "READY_FOR_HUMAN_REVIEW"
       ).length,
       preparableNow: rows.filter((row) => row.canPrepareNow).length,
+      preparationCompleted: rows.filter((row) => row.workDone).length,
+      humanReviewPending: rows.filter((row) => !row.reviewerId || !row.qualificationPresent).length,
+      evidenceDependency: rows.filter((row) => row.primaryTraceOpen).length,
+      regulatoryDependency: rows.filter((row) => !!row.regulatory).length,
     },
   };
 }

@@ -14,10 +14,10 @@ const NOTE_SCOPE = {
 
 const DECISIONS = ["APPROVE", "CONDITIONAL", "REJECT", "NEEDS_MORE_EVIDENCE"];
 
-export default function ReviewerInputPack({ claims, sources, notesByClaim, isAr }) {
+export default function ReviewerInputPack({ claims, sources, notesByClaim, evidencePrep, isAr }) {
   const { rows, groups, summary } = useMemo(
-    () => buildClosure(claims, sources, notesByClaim),
-    [claims, sources, notesByClaim]
+    () => buildClosure(claims, sources, notesByClaim, evidencePrep),
+    [claims, sources, notesByClaim, evidencePrep]
   );
 
   if (rows.length === 0) return null;
@@ -33,8 +33,8 @@ export default function ReviewerInputPack({ claims, sources, notesByClaim, isAr 
             </h2>
             <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
               {isAr
-                ? `${summary.total} ادعاءً مسودة خارج نطاق إيقاف Bolognia. كل ما يحتاجه المراجع في مكان واحد: الصياغة، الدليل، المحدد، التخصص، وما يتبقى من عمل. لا هوية ولا مؤهل ولا قرار مُعبأ مسبقًا.`
-                : `${summary.total} draft claims outside the Bolognia source-identity gate. Everything a reviewer needs is in one place: wording, evidence, locator, discipline and the work still outstanding. No identity, credential or decision is pre-filled.`}
+                ? `${summary.total} ادعاءً مسودة خارج نطاق إيقاف Bolognia، منها ${summary.preparationCompleted} أُنجز تحضير دليلها. كل ما يحتاجه المراجع في مكان واحد: الصياغة، الدليل، المحدد، التخصص، وما يتبقى. اكتمال التحضير لا يعني جاهزية التقديم. لا هوية ولا مؤهل ولا قرار مُعبأ مسبقًا.`
+                : `${summary.total} draft claims outside the Bolognia source-identity gate, ${summary.preparationCompleted} of them with evidence preparation complete. Everything a reviewer needs is in one place: wording, evidence, locator, discipline and what is left. Completed preparation is not submission readiness. No identity, credential or decision is pre-filled.`}
             </p>
           </div>
         </div>
@@ -126,6 +126,17 @@ export default function ReviewerInputPack({ claims, sources, notesByClaim, isAr 
               </div>
             </dl>
 
+            {row.workDone && (
+              <div className="mt-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5">
+                <p className="text-[10px] font-medium text-emerald-800 dark:text-emerald-300">
+                  {isAr ? "العمل المنجز — تحضير فقط، بلا قرار" : "Work completed — preparation only, no decision"}
+                </p>
+                <p className="mt-0.5 text-[10px] leading-relaxed" dir="ltr">
+                  {row.completedEvidence || "—"} · verified {row.completedOn || "—"} · printed p. {row.completedPage || "—"}
+                </p>
+              </div>
+            )}
+
             {row.prepTasks.en.length > 0 && (
               <div className="mt-2 rounded-lg border border-border bg-muted/30 px-2.5 py-1.5">
                 <p className="text-[10px] font-medium text-muted-foreground">
@@ -138,6 +149,33 @@ export default function ReviewerInputPack({ claims, sources, notesByClaim, isAr 
                 </ul>
               </div>
             )}
+
+            <div className="mt-2 space-y-1 rounded-lg border border-border px-2.5 py-1.5 text-[10px] leading-relaxed">
+              <p>
+                <span className="text-muted-foreground">{isAr ? "الإجراء المتبقي: " : "Remaining action: "}</span>
+                {row.remainingAction || (isAr ? row.nextAction.ar : row.nextAction.en)}
+              </p>
+              <p>
+                <span className="text-muted-foreground">{isAr ? "الحالة التنظيمية: " : "Regulatory status: "}</span>
+                {row.regulatory
+                  ? isAr
+                    ? "موقوف — مستند رسمي مفقود"
+                    : "Blocked — official document missing"
+                  : isAr
+                    ? "لا تبعية تنظيمية"
+                    : "No regulatory dependency"}
+              </p>
+              <p>
+                <span className="text-muted-foreground">{isAr ? "تبعية الدليل: " : "Evidence dependency: "}</span>
+                {row.primaryTraceOpen
+                  ? isAr
+                    ? "المصادر الأولية غير متوفرة"
+                    : "Primary sources not on file"
+                  : isAr
+                    ? "لا شيء متبقٍ"
+                    : "None remaining"}
+              </p>
+            </div>
 
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] text-muted-foreground">{isAr ? "خيارات القرار:" : "Decision options:"}</span>

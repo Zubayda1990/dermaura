@@ -480,6 +480,7 @@ export default function KnowledgeReview() {
                   claims={claims}
                   sources={sources}
                   notesByClaim={notesByClaim}
+                  evidencePrep={evidencePrep}
                   isAr={isAr}
                 />
               </div>
