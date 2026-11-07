@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { StatusPill } from "@/components/knowledge-review/Badges";
 import ClaimFacts from "@/components/knowledge-review/ClaimFacts";
 import DecisionChecklist from "@/components/knowledge-review/DecisionChecklist";
-import DecisionForm from "@/components/knowledge-review/DecisionForm";
+import DisciplineDecisions from "@/components/knowledge-review/DisciplineDecisions";
 import ReviewNoteList from "@/components/review/ReviewNoteList";
 import ReviewNoteForm from "@/components/review/ReviewNoteForm";
 import { requiredRoles } from "@/lib/knowledgeReview";
@@ -10,13 +10,6 @@ import { requiredRoles } from "@/lib/knowledgeReview";
 export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onNoteSaved, onDecided }) {
   const title = (isAr ? claim.canonical_name_ar || claim.canonical_name_en : claim.canonical_name_en) || claim.claim_id;
   const roles = requiredRoles(claim);
-  // Reviewer identity, note and discipline for the decision being recorded, held
-  // here so the approval checklist and the decision form read one state.
-  const [pending, setPending] = useState({ discipline: roles[0] || "", reviewerName: "", note: "" });
-
-  useEffect(() => {
-    setPending((prev) => ({ ...prev, discipline: roles[0] || "", note: "" }));
-  }, [claim.claim_id]);
 
   return (
     <div className="space-y-4">
@@ -32,18 +25,17 @@ export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onN
       </div>
 
       <ClaimFacts claim={claim} row={row} sources={sources} isAr={isAr} />
-      <DecisionChecklist claim={claim} notes={notes} sources={sources} isAr={isAr} pending={pending} />
+      {/* No focus discipline: the readiness list below covers every required discipline. */}
+      <DecisionChecklist claim={claim} notes={notes} sources={sources} isAr={isAr} pending={{}} />
 
-      {/* The decision form sits on the claim itself, above the note history, so a
+      {/* One decision area per required discipline, on the claim itself, so a
           reviewer never has to reach Edit mode or change a status to find it. */}
-      <DecisionForm
+      <DisciplineDecisions
         claim={claim}
         notes={notes}
         sources={sources}
         roles={roles}
         isAr={isAr}
-        pending={pending}
-        onPendingChange={setPending}
         onDecided={onDecided}
       />
 

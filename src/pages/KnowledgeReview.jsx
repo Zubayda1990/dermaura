@@ -25,6 +25,7 @@ import WorklistBoard from "@/components/knowledge-review/WorklistBoard";
 import EntryTable from "@/components/knowledge-review/EntryTable";
 import SourceTable from "@/components/knowledge-review/SourceTable";
 import ActivityLog from "@/components/knowledge-review/ActivityLog";
+import BatchReadinessSummary from "@/components/knowledge-review/BatchReadinessSummary";
 
 const TABS = [
   { key: "overview", en: "Overview", ar: "نظرة عامة" },
@@ -289,6 +290,21 @@ export default function KnowledgeReview() {
                 </button>
               ))}
             </div>
+
+            {tab === "overview" && (
+              <div className="mt-4">
+                <BatchReadinessSummary
+                  claims={claims}
+                  sources={sources}
+                  notesByClaim={notesByClaim}
+                  isAr={isAr}
+                  onSelect={(id) => {
+                    setSelectedId(id);
+                    setTab("claims");
+                  }}
+                />
+              </div>
+            )}
 
             {tab === "overview" && (
               <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">

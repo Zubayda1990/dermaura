@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/button";
 import { canApprove, decisionChecklist, submitDecision } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
 
-// The four explicit human-review decisions. Approval and conditional approval
-// stay gated by the documentation checks; reject and "needs more evidence"
-// record the reviewer's judgment without approving anything.
+// One decision area, for exactly one required discipline. The discipline is locked
+// by the caller: a reviewer cannot record another discipline's decision here.
 const DECISIONS = [
   { key: "approve", en: "Approve", ar: "اعتماد", toStatus: "approved", gated: true },
   { key: "conditional", en: "Conditional", ar: "اعتماد مشروط", toStatus: "conditional", gated: true },
@@ -31,34 +30,36 @@ const inputClass =
   "w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary";
 const labelClass = "block text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5";
 
-export default function DecisionForm({ claim, notes, sources, roles = [], isAr, pending, onPendingChange, onDecided }) {
-  // The discipline this decision is recorded under. A claim with one required
-  // discipline is locked to it; a multidisciplinary claim lets the reviewer pick
-  // which of its required disciplines they are deciding for — never a free role.
-  // Identity, note and discipline are held by the panel so the approval checklist
-  // above reads exactly the values this form will submit.
-  const assigned = roles[0] || "";
-  const discipline = roles.length > 1 ? pending?.discipline || assigned : assigned;
-  const reviewerName = pending?.reviewerName || "";
-  const note = pending?.note || "";
-  const update = (patch) => onPendingChange?.({ ...(pending || {}), ...patch });
+export default function DecisionForm({ claim, notes, sources, roles = [], lockedDiscipline, isAr, onDecided }) {
+  const discipline = lockedDiscipline || roles[0] || "";
+  const [reviewerName, setReviewerName] = useState("");
+  const [qualificationRef, setQualificationRef] = useState("");
+  const [note, setNote] = useState("");
   const [decisionKey, setDecisionKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const decision = DECISIONS.find((item) => item.key === decisionKey) || null;
 
   const gateItems = useMemo(
-    () =>
-      decisionChecklist(claim, notes, sources, {
-        focusDiscipline: discipline,
-        reviewerName,
-        note,
-      }),
+    () => decisionChecklist(claim, notes, sources, { focusDiscipline: discipline, reviewerName, note }),
     [claim, notes, sources, discipline, reviewerName, note]
   );
-  const blocked = Boolean(decision?.gated) && !canApprove(gateItems);
-  const complete =
-    Boolean(decision) && reviewerName.trim().length >= 2 && note.trim().length >= 10;
+
+  // A documented qualification reference for this discipline is what a decision
+  // rests on. It is never invented: either a signed note on file carries one, or
+  // the reviewer types their own reference here.
+  const qualificationOnFile = (notes || []).some(
+    (item) =>
+      item.claim_id === claim.claim_id &&
+      !item.stop_gate &&
+      item.reviewer_discipline === discipline &&
+      String(item.reviewer_qualification_ref || "").trim()
+  );
+  const qualificationMet = Boolean(qualificationOnFile) || qualificationRef.trim().length >= 2;
+
+  const unmet = gateItems.filter((item) => !item.met);
+  const blocked = Boolean(decision?.gated) && (unmet.length > 0 || !qualificationMet);
+  const complete = Boolean(decision) && reviewerName.trim().length >= 2 && note.trim().length >= 10;
 
   const handleSubmit = async () => {
     if (!complete || blocked) return;
@@ -69,10 +70,12 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
         toStatus: decision.toStatus,
         actorRole: discipline,
         reviewerName: reviewerName.trim(),
-        rationale: `${decisionKey} · ${note.trim()}`,
+        rationale: `${discipline} · ${decisionKey} · ${note.trim()}${
+          qualificationRef.trim() ? ` · qualification ref: ${qualificationRef.trim()}` : ""
+        }`,
       });
       setDecisionKey("");
-      update({ note: "" });
+      setNote("");
       onDecided?.(updated);
     } catch (e) {
       setError(
@@ -87,13 +90,19 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
 
   return (
     <div className="rounded-2xl border border-border bg-card p-4">
-      <h3 className="text-sm font-heading font-semibold">
-        {isAr ? "قرار المراجعة البشرية" : "Human review decision"}
-      </h3>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-sm font-heading font-semibold">
+          {isAr ? "قرار المراجعة البشرية" : "Human review decision"}
+        </h3>
+        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2 py-1 text-[10px] font-medium">
+          <Lock className="w-3 h-3 shrink-0 text-muted-foreground" />
+          {discipline ? pick(DISCIPLINES, discipline, isAr ? "ar" : "en") : isAr ? "غير محدد" : "Not assigned"}
+        </span>
+      </div>
       <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
         {isAr
-          ? "اختر قرارًا صريحًا. يُسجَّل كل قرار في سجل المراجعة مع هوية المراجع وتخصصه والمبرر."
-          : "Choose an explicit decision. Every decision is written to the review log with reviewer identity, discipline and rationale."}
+          ? "التخصص مقفل على هذا القسم. كل قرار يُسجَّل بهوية المراجع ومرجعه المؤهل ومبرره."
+          : "The discipline is locked to this area. Every decision records reviewer identity, qualification reference and rationale."}
       </p>
 
       <div className="mt-3">
@@ -123,37 +132,21 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
           <label className={labelClass}>{isAr ? "هوية المراجع" : "Reviewer identity"}</label>
           <input
             value={reviewerName}
-            onChange={(event) => update({ reviewerName: event.target.value })}
+            onChange={(event) => setReviewerName(event.target.value)}
             className={inputClass}
             autoComplete="off"
           />
         </div>
         <div>
-          <label className={labelClass}>{isAr ? "التخصص المطلوب" : "Required discipline"}</label>
-          {roles.length > 1 ? (
-            <select
-              value={discipline}
-              onChange={(event) => update({ discipline: event.target.value })}
-              className={inputClass}
-            >
-              {roles.map((role) => (
-                <option key={role} value={role}>
-                  {pick(DISCIPLINES, role, isAr ? "ar" : "en")}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <p className={`${inputClass} bg-muted/60 flex items-center gap-1.5`}>
-              <Lock className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
-              <span className="truncate">
-                {assigned
-                  ? pick(DISCIPLINES, assigned, isAr ? "ar" : "en")
-                  : isAr
-                    ? "غير محدد"
-                    : "Not assigned"}
-              </span>
-            </p>
-          )}
+          <label className={labelClass}>{isAr ? "مرجع المؤهل" : "Qualification reference"}</label>
+          <input
+            value={qualificationOnFile ? (isAr ? "مسجّل في ملاحظة موقّعة" : "On file in a signed note") : qualificationRef}
+            onChange={(event) => setQualificationRef(event.target.value)}
+            disabled={qualificationOnFile}
+            className={`${inputClass} ${qualificationOnFile ? "bg-muted/60 text-muted-foreground" : ""}`}
+            placeholder={isAr ? "رقم الترخيص أو مرجع المؤهل" : "Licence or credential reference"}
+            autoComplete="off"
+          />
         </div>
       </div>
 
@@ -161,7 +154,7 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
         <label className={labelClass}>{isAr ? "ملاحظة المراجع (إلزامية)" : "Reviewer note (required)"}</label>
         <textarea
           value={note}
-          onChange={(event) => update({ note: event.target.value })}
+          onChange={(event) => setNote(event.target.value)}
           rows={3}
           className={`${inputClass} resize-y leading-relaxed`}
           placeholder={isAr ? "ما الذي تحقّق، وعلى أي أساس؟" : "What was verified, and on what basis?"}
@@ -169,12 +162,26 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
       </div>
 
       {blocked && (
-        <p className="mt-3 flex items-start gap-2 text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed">
-          <ShieldAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-          {isAr
-            ? "الاعتماد مقفل: لم تُستوفَ متطلبات المراجعة والتوثيق بعد. يمكن تسجيل «رفض» أو «يحتاج دليلًا إضافيًا» فقط."
-            : "Approval is locked: the review and documentation requirements are not met yet. Only Reject or Needs more evidence can be recorded."}
-        </p>
+        <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+          <p className="flex items-start gap-2 text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed">
+            <ShieldAlert className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+            {isAr
+              ? "الاعتماد والاعتماد المشروط مقفلان لهذا التخصص. يمكن تسجيل «رفض» أو «يحتاج دليلًا إضافيًا» فقط."
+              : "Approval and conditional approval are blocked for this discipline. Only Reject or Needs more evidence can be recorded."}
+          </p>
+          <ul className="mt-2 space-y-1 text-[11px] text-amber-700 dark:text-amber-400">
+            {!qualificationMet && (
+              <li>
+                {isAr
+                  ? "• مرجع مؤهل مفقود لهذا التخصص — مطلوب قبل الاعتماد."
+                  : "• Missing requirement: documented qualification reference for this discipline."}
+              </li>
+            )}
+            {unmet.map((item) => (
+              <li key={item.key}>• {isAr ? item.ar : item.en}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
 
