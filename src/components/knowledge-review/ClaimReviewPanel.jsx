@@ -5,9 +5,11 @@ import DecisionChecklist from "@/components/knowledge-review/DecisionChecklist";
 import DecisionForm from "@/components/knowledge-review/DecisionForm";
 import ReviewNoteList from "@/components/review/ReviewNoteList";
 import ReviewNoteForm from "@/components/review/ReviewNoteForm";
+import { requiredRoles } from "@/lib/knowledgeReview";
 
 export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onNoteSaved, onDecided }) {
   const title = (isAr ? claim.canonical_name_ar || claim.canonical_name_en : claim.canonical_name_en) || claim.claim_id;
+  const roles = requiredRoles(claim);
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-border bg-card p-4">
@@ -24,6 +26,17 @@ export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onN
       <ClaimFacts claim={claim} row={row} sources={sources} isAr={isAr} />
       <DecisionChecklist claim={claim} notes={notes} sources={sources} isAr={isAr} />
 
+      {/* The decision form sits on the claim itself, above the note history, so a
+          reviewer never has to reach Edit mode or change a status to find it. */}
+      <DecisionForm
+        claim={claim}
+        notes={notes}
+        sources={sources}
+        roles={roles}
+        isAr={isAr}
+        onDecided={onDecided}
+      />
+
       <div>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-sm font-heading font-semibold">{isAr ? "ملاحظات المراجعة" : "Review notes"}</h3>
@@ -35,7 +48,6 @@ export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onN
       </div>
 
       <ReviewNoteForm claim={claim} onSaved={onNoteSaved} />
-      <DecisionForm claim={claim} notes={notes} sources={sources} isAr={isAr} onDecided={onDecided} />
     </div>
   );
 }
