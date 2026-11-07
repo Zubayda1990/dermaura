@@ -30,6 +30,7 @@ import FinalReviewSprint from "@/components/knowledge-review/FinalReviewSprint";
 import SubmissionReadiness from "@/components/submission/SubmissionReadiness";
 import PreReviewCleanup from "@/components/pre-review/PreReviewCleanup";
 import EvidencePackStatus from "@/components/evidence-pack/EvidencePackStatus";
+import ReviewerInputPack from "@/components/knowledge-review/ReviewerInputPack";
 
 const TABS = [
   { key: "overview", en: "Overview", ar: "نظرة عامة" },
@@ -37,6 +38,7 @@ const TABS = [
   { key: "worklists", en: "Worklists", ar: "قوائم العمل" },
   { key: "entries", en: "Entries", ar: "السجلات" },
   { key: "sources", en: "Sources", ar: "المصادر" },
+  { key: "input-pack", en: "Reviewer Input Pack", ar: "حزمة مدخلات المراجع" },
   { key: "cleanup", en: "Pre-Review Cleanup", ar: "تنظيف ما قبل المراجعة" },
   { key: "evidence", en: "Evidence Pack", ar: "حزمة الأدلة" },
   { key: "sprint", en: "Final Review Sprint", ar: "سبرنت المراجعة النهائية" },
@@ -354,7 +356,7 @@ export default function KnowledgeReview() {
               </div>
             )}
 
-            {tab !== "overview" && tab !== "worklists" && tab !== "cleanup" && tab !== "evidence" && tab !== "sprint" && tab !== "readiness" && (
+            {tab !== "overview" && tab !== "worklists" && tab !== "cleanup" && tab !== "evidence" && tab !== "sprint" && tab !== "readiness" && tab !== "input-pack" && (
               <div className="mt-4">
                 <ReviewToolbar filters={filters} onChange={setFilters} sources={sources} isAr={isAr} resultCount={resultCount} />
               </div>
@@ -470,6 +472,17 @@ export default function KnowledgeReview() {
                   }
                 }}
               />
+            )}
+
+            {tab === "input-pack" && (
+              <div className="mt-4">
+                <ReviewerInputPack
+                  claims={claims}
+                  sources={sources}
+                  notesByClaim={notesByClaim}
+                  isAr={isAr}
+                />
+              </div>
             )}
 
             {tab === "readiness" && (
