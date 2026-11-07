@@ -31,9 +31,11 @@ import SubmissionReadiness from "@/components/submission/SubmissionReadiness";
 import PreReviewCleanup from "@/components/pre-review/PreReviewCleanup";
 import EvidencePackStatus from "@/components/evidence-pack/EvidencePackStatus";
 import ReviewerInputPack from "@/components/knowledge-review/ReviewerInputPack";
+import MasterQueueBoard from "@/components/master-queue/MasterQueueBoard";
 
 const TABS = [
   { key: "overview", en: "Overview", ar: "نظرة عامة" },
+  { key: "master", en: "Master Queue", ar: "قائمة المراجعة الرئيسية" },
   { key: "claims", en: "Claims", ar: "الادعاءات" },
   { key: "worklists", en: "Worklists", ar: "قوائم العمل" },
   { key: "entries", en: "Entries", ar: "السجلات" },
@@ -356,9 +358,21 @@ export default function KnowledgeReview() {
               </div>
             )}
 
-            {tab !== "overview" && tab !== "worklists" && tab !== "cleanup" && tab !== "evidence" && tab !== "sprint" && tab !== "readiness" && tab !== "input-pack" && (
+            {tab !== "overview" && tab !== "master" && tab !== "worklists" && tab !== "cleanup" && tab !== "evidence" && tab !== "sprint" && tab !== "readiness" && tab !== "input-pack" && (
               <div className="mt-4">
                 <ReviewToolbar filters={filters} onChange={setFilters} sources={sources} isAr={isAr} resultCount={resultCount} />
+              </div>
+            )}
+
+            {tab === "master" && (
+              <div className="mt-4">
+                <MasterQueueBoard
+                  claims={claims}
+                  sources={sources}
+                  notesByClaim={notesByClaim}
+                  evidencePrep={evidencePrep}
+                  isAr={isAr}
+                />
               </div>
             )}
 
