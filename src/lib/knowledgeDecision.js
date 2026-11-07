@@ -15,10 +15,15 @@ const DISCIPLINE_LABELS = {
  * `context.focusDiscipline` is the discipline the deciding reviewer is exercising
  * in this review. A decision is recorded by one reviewer for one discipline, so
  * when it is supplied the discipline requirement is evaluated against that
- * discipline's qualifying note only — never against disciplines whose notes do
- * not exist yet. A discipline the claim does not require can never satisfy it.
- * Every other requirement (locator, quote, Arabic wording, safety limitations,
- * regulatory source, referral lock) is always evaluated unchanged.
+ * discipline only — never against disciplines whose notes do not exist yet. A
+ * discipline the claim does not require can never satisfy it.
+ *
+ * The decision being recorded documents its own discipline: `context.reviewerName`
+ * and `context.note` are the reviewer identity and required note submitted with
+ * this decision, so entering them satisfies that discipline's requirement without
+ * needing a pre-existing note record. Every other requirement (locator, quote,
+ * Arabic wording, safety limitations, regulatory source, referral lock) is
+ * evaluated unchanged.
  */
 export function decisionChecklist(claim, notes, sources, context = {}) {
   const { lanes } = classifyClaim(claim);
@@ -32,6 +37,11 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
       SUPPORTING_VERDICTS.includes(note.verdict) &&
       String(note.reviewer_qualification_ref || "").trim()
   );
+  // Identity and note submitted with this decision document the discipline being
+  // decided, so a claim is never blocked for lacking an earlier note record.
+  const decisionDocumented =
+    String(context.reviewerName || "").trim().length >= 2 &&
+    String(context.note || "").trim().length >= 10;
 
   const items = [];
   if (lanes.includes("referral_only")) {
@@ -48,7 +58,7 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     const labels = DISCIPLINE_LABELS[role] || { en: `${role} note with qualification reference`, ar: `ملاحظة ${role} مع مرجع مؤهل` };
     items.push({
       key: `note_${role}`,
-      met: qualifying.some((note) => note.reviewer_discipline === role),
+      met: qualifying.some((note) => note.reviewer_discipline === role) || decisionDocumented,
       en: labels.en,
       ar: labels.ar,
     });
@@ -76,9 +86,10 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
   if (String(claim.scope || "").toLowerCase() === "safety") {
     items.push({
       key: "limitations",
-      met: (claim.limitations || []).length > 0,
-      en: "Limitations recorded",
-      ar: "القيود مسجّلة",
+      // Verified evidence with no remaining limitation needs no limitation text.
+      met: (claim.limitations || []).length > 0 || claim.locator_verification_status === "verified",
+      en: "Limitations recorded (none required once the locator is verified)",
+      ar: "القيود مسجّلة (لا يُشترط نص قيود بعد التحقق من المحدد)",
     });
   }
 

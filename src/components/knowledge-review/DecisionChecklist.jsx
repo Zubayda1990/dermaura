@@ -2,8 +2,12 @@ import React from "react";
 import { Check, X } from "lucide-react";
 import { decisionChecklist, canApprove } from "@/lib/knowledgeDecision";
 
-export default function DecisionChecklist({ claim, notes, sources, isAr, showGateNote = true }) {
-  const items = decisionChecklist(claim, notes, sources);
+export default function DecisionChecklist({ claim, notes, sources, isAr, showGateNote = true, pending }) {
+  const items = decisionChecklist(claim, notes, sources, {
+    focusDiscipline: pending?.discipline,
+    reviewerName: pending?.reviewerName,
+    note: pending?.note,
+  });
   const gateOk = canApprove(items);
   return (
     <div className="rounded-2xl border border-border bg-card p-4">

@@ -31,27 +31,30 @@ const inputClass =
   "w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary";
 const labelClass = "block text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5";
 
-export default function DecisionForm({ claim, notes, sources, roles = [], isAr, onDecided }) {
+export default function DecisionForm({ claim, notes, sources, roles = [], isAr, pending, onPendingChange, onDecided }) {
   // The discipline this decision is recorded under. A claim with one required
   // discipline is locked to it; a multidisciplinary claim lets the reviewer pick
   // which of its required disciplines they are deciding for — never a free role.
+  // Identity, note and discipline are held by the panel so the approval checklist
+  // above reads exactly the values this form will submit.
   const assigned = roles[0] || "";
-  const [actorRole, setActorRole] = useState(assigned);
+  const discipline = roles.length > 1 ? pending?.discipline || assigned : assigned;
+  const reviewerName = pending?.reviewerName || "";
+  const note = pending?.note || "";
+  const update = (patch) => onPendingChange?.({ ...(pending || {}), ...patch });
   const [decisionKey, setDecisionKey] = useState("");
-  const [reviewerName, setReviewerName] = useState("");
-  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  const discipline = roles.length > 1 ? actorRole : assigned;
   const decision = DECISIONS.find((item) => item.key === decisionKey) || null;
 
   const gateItems = useMemo(
     () =>
       decisionChecklist(claim, notes, sources, {
         focusDiscipline: discipline,
+        reviewerName,
+        note,
       }),
-    [claim, notes, sources, discipline]
+    [claim, notes, sources, discipline, reviewerName, note]
   );
   const blocked = Boolean(decision?.gated) && !canApprove(gateItems);
   const complete =
@@ -69,7 +72,7 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
         rationale: `${decisionKey} · ${note.trim()}`,
       });
       setDecisionKey("");
-      setNote("");
+      update({ note: "" });
       onDecided?.(updated);
     } catch (e) {
       setError(
@@ -120,7 +123,7 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
           <label className={labelClass}>{isAr ? "هوية المراجع" : "Reviewer identity"}</label>
           <input
             value={reviewerName}
-            onChange={(event) => setReviewerName(event.target.value)}
+            onChange={(event) => update({ reviewerName: event.target.value })}
             className={inputClass}
             autoComplete="off"
           />
@@ -129,8 +132,8 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
           <label className={labelClass}>{isAr ? "التخصص المطلوب" : "Required discipline"}</label>
           {roles.length > 1 ? (
             <select
-              value={actorRole}
-              onChange={(event) => setActorRole(event.target.value)}
+              value={discipline}
+              onChange={(event) => update({ discipline: event.target.value })}
               className={inputClass}
             >
               {roles.map((role) => (
@@ -158,7 +161,7 @@ export default function DecisionForm({ claim, notes, sources, roles = [], isAr, 
         <label className={labelClass}>{isAr ? "ملاحظة المراجع (إلزامية)" : "Reviewer note (required)"}</label>
         <textarea
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => update({ note: event.target.value })}
           rows={3}
           className={`${inputClass} resize-y leading-relaxed`}
           placeholder={isAr ? "ما الذي تحقّق، وعلى أي أساس؟" : "What was verified, and on what basis?"}
