@@ -26,6 +26,7 @@ import EntryTable from "@/components/knowledge-review/EntryTable";
 import SourceTable from "@/components/knowledge-review/SourceTable";
 import ActivityLog from "@/components/knowledge-review/ActivityLog";
 import BatchReadinessSummary from "@/components/knowledge-review/BatchReadinessSummary";
+import FinalReviewSprint from "@/components/knowledge-review/FinalReviewSprint";
 
 const TABS = [
   { key: "overview", en: "Overview", ar: "نظرة عامة" },
@@ -33,6 +34,7 @@ const TABS = [
   { key: "worklists", en: "Worklists", ar: "قوائم العمل" },
   { key: "entries", en: "Entries", ar: "السجلات" },
   { key: "sources", en: "Sources", ar: "المصادر" },
+  { key: "sprint", en: "Final Review Sprint", ar: "سبرنت المراجعة النهائية" },
 ];
 const EMPTY_FILTERS = { q: "", state: "all", lane: "all", source: "all" };
 
@@ -334,7 +336,7 @@ export default function KnowledgeReview() {
               </div>
             )}
 
-            {tab !== "overview" && tab !== "worklists" && (
+            {tab !== "overview" && tab !== "worklists" && tab !== "sprint" && (
               <div className="mt-4">
                 <ReviewToolbar filters={filters} onChange={setFilters} sources={sources} isAr={isAr} resultCount={resultCount} />
               </div>
@@ -413,6 +415,25 @@ export default function KnowledgeReview() {
               <div className="mt-4">
                 <SourceTable rows={filteredSources} isAr={isAr} />
               </div>
+            )}
+
+            {tab === "sprint" && (
+              <FinalReviewSprint
+                claims={claims}
+                sources={sources}
+                notesByClaim={notesByClaim}
+                logs={logs}
+                isAr={isAr}
+                onDecided={async (updated) => {
+                  setClaims((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                  try {
+                    const fresh = await base44.entities.ReviewLog.list("-created_date");
+                    setLogs(fresh || []);
+                  } catch (e) {
+                    setLogs((prev) => prev);
+                  }
+                }}
+              />
             )}
           </>
         )}
