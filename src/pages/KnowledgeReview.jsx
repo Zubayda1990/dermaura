@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Loader2, Lock } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Loader2, Lock, UserCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -254,13 +254,22 @@ export default function KnowledgeReview() {
           </div>
         </div>
 
-        <Link
-          to="/review-batch"
-          className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-border bg-card text-[11px] font-medium text-muted-foreground hover:border-primary/40 min-h-[38px]"
-        >
-          <ClipboardCheck className="w-3.5 h-3.5" />
-          {isAr ? "المراجعة البشرية · الدفعة الأولى" : "Human Review · Batch #1"}
-        </Link>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            to="/review-batch"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-border bg-card text-[11px] font-medium text-muted-foreground hover:border-primary/40 min-h-[38px]"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5" />
+            {isAr ? "المراجعة البشرية · الدفعة الأولى" : "Human Review · Batch #1"}
+          </Link>
+          <Link
+            to="/reviewer-readiness"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border border-border bg-card text-[11px] font-medium text-muted-foreground hover:border-primary/40 min-h-[38px]"
+          >
+            <UserCheck className="w-3.5 h-3.5" />
+            {isAr ? "جاهزية المراجعين" : "Reviewer Readiness"}
+          </Link>
+        </div>
 
         {loadError && (
           <div className="mt-4 rounded-2xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
