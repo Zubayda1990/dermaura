@@ -1,0 +1,171 @@
+{
+  "name": "EvidenceGap",
+  "type": "object",
+  "properties": {
+    "gap_key": {
+      "type": "string",
+      "description": "Stable key for one recorded gap, e.g. GAP-CLM-SKIN-SPF-001-01."
+    },
+    "claim_key": {
+      "type": "string",
+      "description": "HealthClaim.claim_key affected by the gap, when the gap is claim-specific."
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "general_health",
+        "lifestyle",
+        "nutrition_hydration",
+        "sleep_recovery",
+        "physical_activity",
+        "skin_health",
+        "hair_scalp",
+        "nail_health",
+        "cosmetic_science",
+        "formulation",
+        "dermatology_clinical",
+        "medications_topical",
+        "supplements_safety",
+        "pregnancy_lactation",
+        "mental_wellbeing",
+        "red_flags_referral",
+        "preventive_health",
+        "public_health",
+        "country_regulatory"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "green",
+        "green",
+        "green",
+        "pink",
+        "pink",
+        "pink",
+        "purple",
+        "purple",
+        "blue",
+        "blue",
+        "yellow",
+        "pink",
+        "green",
+        "red",
+        "green",
+        "green",
+        "purple"
+      ],
+      "description": "Knowledge domain the gap sits in, when it is not claim-specific."
+    },
+    "gap_type": {
+      "type": "string",
+      "enum": [
+        "no_source_identified",
+        "source_unavailable",
+        "source_unreadable",
+        "locator_unverified",
+        "quote_unreadable",
+        "conflicting_evidence_unresolved",
+        "no_guideline_exists",
+        "regulatory_instrument_unverified",
+        "jurisdiction_not_covered",
+        "historical_source_only",
+        "translation_pending"
+      ],
+      "enumColors": [
+        "red",
+        "red",
+        "yellow",
+        "yellow",
+        "yellow",
+        "yellow",
+        "red",
+        "red",
+        "yellow",
+        "gray",
+        "gray"
+      ],
+      "description": "Why the evidence is missing or unusable."
+    },
+    "description": {
+      "type": "string",
+      "description": "Plain statement of what is missing. A gap is never phrased as support."
+    },
+    "what_would_close_it": {
+      "type": "string",
+      "description": "The specific document, locator or decision that would resolve the gap."
+    },
+    "blocking_stage": {
+      "type": "string",
+      "enum": [
+        "evidence",
+        "review",
+        "approval",
+        "display"
+      ],
+      "enumColors": [
+        "yellow",
+        "yellow",
+        "red",
+        "red"
+      ],
+      "default": "approval",
+      "description": "Which stage of the source-to-approval chain this gap blocks."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_progress",
+        "closed"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "green"
+      ],
+      "default": "open"
+    },
+    "detected_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "closed_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "closing_evidence_key": {
+      "type": "string",
+      "description": "EvidenceItem.evidence_key that closed the gap, when one did."
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "gap_key",
+    "gap_type",
+    "description"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,404 @@
+{
+  "name": "HealthClaim",
+  "type": "object",
+  "properties": {
+    "claim_key": {
+      "type": "string",
+      "description": "Stable key for a future knowledge-base claim, e.g. CLM-SKIN-SPF-001. Separate from legacy KnowledgeClaim records, which are not migrated in this pass."
+    },
+    "primary_domain": {
+      "type": "string",
+      "enum": [
+        "general_health",
+        "lifestyle",
+        "nutrition_hydration",
+        "sleep_recovery",
+        "physical_activity",
+        "skin_health",
+        "hair_scalp",
+        "nail_health",
+        "cosmetic_science",
+        "formulation",
+        "dermatology_clinical",
+        "medications_topical",
+        "supplements_safety",
+        "pregnancy_lactation",
+        "mental_wellbeing",
+        "red_flags_referral",
+        "preventive_health",
+        "public_health",
+        "country_regulatory"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "green",
+        "green",
+        "green",
+        "pink",
+        "pink",
+        "pink",
+        "purple",
+        "purple",
+        "blue",
+        "blue",
+        "yellow",
+        "pink",
+        "green",
+        "red",
+        "green",
+        "green",
+        "purple"
+      ],
+      "description": "Primary knowledge-base domain of the claim."
+    },
+    "secondary_domains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "general_health",
+          "lifestyle",
+          "nutrition_hydration",
+          "sleep_recovery",
+          "physical_activity",
+          "skin_health",
+          "hair_scalp",
+          "nail_health",
+          "cosmetic_science",
+          "formulation",
+          "dermatology_clinical",
+          "medications_topical",
+          "supplements_safety",
+          "pregnancy_lactation",
+          "mental_wellbeing",
+          "red_flags_referral",
+          "preventive_health",
+          "public_health",
+          "country_regulatory"
+        ]
+      },
+      "description": "Any additional domains the claim touches, one per entry.",
+      "default": []
+    },
+    "claim_en": {
+      "type": "string"
+    },
+    "claim_ar": {
+      "type": "string"
+    },
+    "claim_scope": {
+      "type": "string",
+      "enum": [
+        "general_health",
+        "lifestyle",
+        "nutrition",
+        "skin_health",
+        "dermatology",
+        "hair_scalp",
+        "cosmetic_science",
+        "formulation",
+        "medication",
+        "supplement",
+        "safety",
+        "referral_only",
+        "regulatory",
+        "governance"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "green",
+        "pink",
+        "blue",
+        "pink",
+        "purple",
+        "purple",
+        "blue",
+        "yellow",
+        "red",
+        "red",
+        "purple",
+        "gray"
+      ],
+      "description": "Controlled claim scope, used to route review and to constrain display."
+    },
+    "clinical_scope": {
+      "type": "string",
+      "description": "What clinical ground the claim may occupy: population, condition severity, route and setting. Never broader than the supporting evidence."
+    },
+    "safety_scope": {
+      "type": "string",
+      "description": "Safety boundaries for this claim: contraindications, populations excluded, referral triggers and the conservative floor it may never go below."
+    },
+    "regulatory_scope": {
+      "type": "string",
+      "description": "Any regulatory dimension the claim touches. Regulatory claims require a jurisdiction and a current official source before use."
+    },
+    "jurisdiction": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Jurisdiction codes this claim's regulatory content applies to, one per entry. Required for regulatory_scope claims.",
+      "default": []
+    },
+    "evidence_requirement": {
+      "type": "string",
+      "enum": [
+        "primary_required",
+        "guideline_required",
+        "regulatory_required",
+        "secondary_sufficient",
+        "background_only"
+      ],
+      "enumColors": [
+        "green",
+        "green",
+        "purple",
+        "blue",
+        "gray"
+      ],
+      "description": "The minimum evidence class this claim must be traceable to before it may be approved."
+    },
+    "required_reviewer_disciplines": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dermatologist",
+          "pharmacist",
+          "cosmetic_scientist",
+          "regulatory_specialist",
+          "physician",
+          "nutritionist",
+          "evidence_librarian",
+          "governance"
+        ]
+      },
+      "description": "Every discipline that must review this claim, one per entry. Multidisciplinary requirements are never reduced to a single reviewer.",
+      "default": []
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "evidence_located",
+        "locator_verified",
+        "source_identity_verified",
+        "fully_verified"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "yellow",
+        "blue",
+        "green"
+      ],
+      "default": "unverified",
+      "description": "Provenance verification of the claim. Source identity must be verified before approval (rule 1) and evidence must be locatable (rule 2)."
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "requirement_defined",
+        "awaiting_reviewer",
+        "in_review",
+        "decisions_incomplete",
+        "review_complete"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "yellow",
+        "yellow",
+        "yellow",
+        "green"
+      ],
+      "default": "not_started",
+      "description": "State of the human review requirement. Never set by a migration or by an automated process."
+    },
+    "claim_status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "draft",
+        "evidence_pending",
+        "in_review",
+        "approved",
+        "conditional",
+        "blocked",
+        "retired"
+      ],
+      "enumColors": [
+        "gray",
+        "gray",
+        "yellow",
+        "yellow",
+        "green",
+        "yellow",
+        "red",
+        "gray"
+      ],
+      "default": "proposed",
+      "description": "Lifecycle state of the claim. Only approved or conditional claims may ever reach patients."
+    },
+    "approval_status": {
+      "type": "string",
+      "enum": [
+        "not_assessed",
+        "not_approvable",
+        "eligible_for_decision",
+        "approved",
+        "conditional",
+        "rejected"
+      ],
+      "enumColors": [
+        "gray",
+        "red",
+        "yellow",
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "not_assessed",
+      "description": "Approval gate. Approval is a human decision recorded elsewhere by a qualified reviewer; no schema or migration may set an approving value."
+    },
+    "permitted_interpretation": {
+      "type": "string",
+      "description": "How far this claim may be extended when shown to a user."
+    },
+    "banned_interpretations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Wording that must never be derived from this claim, one per entry."
+    },
+    "is_historical": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the claim states a historical position only and must be displayed as historical, never as current guidance."
+    },
+    "historical_note": {
+      "type": "string"
+    },
+    "conflict_present": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when linked evidence disagrees. Conflicts stay visible; they are never silently resolved."
+    },
+    "gap_present": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the claim depends on evidence that is missing, unreadable or untraceable. Missing evidence is shown as a gap, never as support."
+    },
+    "primary_source_key": {
+      "type": "string",
+      "description": "EvidenceSource.source_key of the main supporting source, for fast routing and display."
+    },
+    "primary_evidence_key": {
+      "type": "string",
+      "description": "EvidenceItem.evidence_key of the main supporting item."
+    },
+    "provenance_snapshot": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Read-only resolved snapshot of the source-to-evidence chain (source_tier, source_type, publisher, identifiers, locator, evidence_strength, evidence_status) for audit display. The linked records remain authoritative; this snapshot never overrides them."
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Condition identifiers the claim applies to, one per entry.",
+      "default": []
+    },
+    "inci": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Ingredient INCI names, one per entry, when ingredient-specific."
+    },
+    "concentration_min": {
+      "type": "number"
+    },
+    "concentration_max": {
+      "type": "number"
+    },
+    "concentration_unit": {
+      "type": "string",
+      "enum": [
+        "percent",
+        "ppm",
+        "mg_per_ml",
+        "iu",
+        "not_applicable"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "blue",
+        "blue",
+        "gray"
+      ]
+    },
+    "referral_criteria": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Red-flag and escalation criteria, one per entry. Safety and referral claims stay conservative."
+    },
+    "contraindications": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pregnancy_note": {
+      "type": "string"
+    },
+    "lactation_note": {
+      "type": "string"
+    },
+    "age_restriction": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "claim_key",
+    "claim_en",
+    "primary_domain",
+    "claim_scope",
+    "evidence_requirement",
+    "claim_status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

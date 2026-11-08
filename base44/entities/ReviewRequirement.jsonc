@@ -1,0 +1,118 @@
+{
+  "name": "ReviewRequirement",
+  "type": "object",
+  "properties": {
+    "requirement_key": {
+      "type": "string",
+      "description": "Stable key for one claim/discipline review requirement, e.g. RR-CLM-SKIN-SPF-001-DERM."
+    },
+    "claim_key": {
+      "type": "string",
+      "description": "HealthClaim.claim_key this requirement belongs to."
+    },
+    "discipline": {
+      "type": "string",
+      "enum": [
+        "dermatologist",
+        "pharmacist",
+        "cosmetic_scientist",
+        "regulatory_specialist",
+        "physician",
+        "nutritionist",
+        "evidence_librarian",
+        "governance"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "purple",
+        "purple",
+        "blue",
+        "green",
+        "gray",
+        "gray"
+      ],
+      "description": "Required reviewer discipline for this claim."
+    },
+    "requirement_level": {
+      "type": "string",
+      "enum": [
+        "primary",
+        "secondary",
+        "consult_only"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "gray"
+      ],
+      "default": "primary",
+      "description": "primary: the claim cannot progress without this discipline. secondary: required sign-off after the primary. consult_only: advice recorded, not a gate."
+    },
+    "is_blocking": {
+      "type": "boolean",
+      "default": true,
+      "description": "True when the claim may not be approved until this requirement is satisfied."
+    },
+    "scope_covered": {
+      "type": "string",
+      "description": "Which part of the claim this discipline must rule on: clinical, safety, formulation, regulatory or evidence traceability."
+    },
+    "rationale": {
+      "type": "string",
+      "description": "Why this discipline is required for this claim."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "required",
+        "assignment_pending",
+        "assigned",
+        "decision_recorded",
+        "waived"
+      ],
+      "enumColors": [
+        "yellow",
+        "yellow",
+        "blue",
+        "green",
+        "gray"
+      ],
+      "default": "required",
+      "description": "State of this requirement only. A decision is recorded by a qualified human reviewer and is never created by schema or migration."
+    },
+    "assignment_note": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requirement_key",
+    "claim_key",
+    "discipline"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

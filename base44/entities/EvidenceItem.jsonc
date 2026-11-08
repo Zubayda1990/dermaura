@@ -1,0 +1,178 @@
+{
+  "name": "EvidenceItem",
+  "type": "object",
+  "properties": {
+    "evidence_key": {
+      "type": "string",
+      "description": "Stable key for this evidence item, e.g. EV-WHO-2023-041. One item is one locatable passage or finding."
+    },
+    "source_key": {
+      "type": "string",
+      "description": "EvidenceSource.source_key this item was taken from. Evidence is never recorded without a source."
+    },
+    "evidence_locator": {
+      "type": "string",
+      "description": "Exact page, section, table, article or paragraph the evidence sits at. Required: evidence must be traceable to a specific locator."
+    },
+    "evidence_quote": {
+      "type": "string",
+      "description": "Short verbatim passage (25 words or fewer). Optional when a precise summary is used instead."
+    },
+    "evidence_summary": {
+      "type": "string",
+      "description": "Precise, non-inflating summary of what the located passage states. Never broader than the quoted text."
+    },
+    "evidence_strength": {
+      "type": "string",
+      "enum": [
+        "systematic_review_meta_analysis",
+        "guideline",
+        "randomized_controlled_trial",
+        "cohort_or_case_control",
+        "observational",
+        "expert_consensus",
+        "academic_textbook",
+        "regulatory_document",
+        "educational_reference"
+      ],
+      "enumColors": [
+        "green",
+        "green",
+        "green",
+        "blue",
+        "blue",
+        "yellow",
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "Controlled evidence-strength category of this item."
+    },
+    "evidence_status": {
+      "type": "string",
+      "enum": [
+        "direct",
+        "partial",
+        "conflicting",
+        "not_found",
+        "not_assessed"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red",
+        "red",
+        "gray"
+      ],
+      "default": "not_assessed",
+      "description": "Whether the located text fully supports, partly supports, contradicts or fails to support the statement it was recorded for."
+    },
+    "supports_statement": {
+      "type": "string",
+      "description": "The single evidence-bearing statement this item was recorded against. Keeps the evidence tied to exact wording."
+    },
+    "relation": {
+      "type": "string",
+      "enum": [
+        "supports",
+        "partially_supports",
+        "contradicts",
+        "inconclusive",
+        "contextual"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red",
+        "gray",
+        "blue"
+      ],
+      "description": "Direction of the evidence relative to its statement. Contradicting evidence is recorded, never discarded."
+    },
+    "conflict_group": {
+      "type": "string",
+      "description": "Shared key linking this item to opposing evidence on the same question, so conflicting evidence stays visible."
+    },
+    "population": {
+      "type": "string",
+      "description": "Population the finding applies to, when stated."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "One limitation per entry, as stated in the source."
+    },
+    "is_historical_evidence": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the item comes from a historical source and may only support historical statements."
+    },
+    "is_gap": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this item records that no evidence was found. Missing evidence is represented explicitly as a gap, never as support."
+    },
+    "gap_reason": {
+      "type": "string"
+    },
+    "traceability_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "True only when a human has checked that the locator and quote actually exist in the registered source document."
+    },
+    "traceability_note": {
+      "type": "string"
+    },
+    "recorded_by_discipline": {
+      "type": "string",
+      "enum": [
+        "evidence_librarian",
+        "governance",
+        "regulatory_specialist",
+        "clinical_reviewer",
+        "system"
+      ],
+      "enumColors": [
+        "gray",
+        "gray",
+        "purple",
+        "blue",
+        "gray"
+      ],
+      "default": "system"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_key",
+    "source_key",
+    "evidence_locator",
+    "evidence_strength"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

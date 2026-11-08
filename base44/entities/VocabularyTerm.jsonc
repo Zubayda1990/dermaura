@@ -1,0 +1,95 @@
+{
+  "name": "VocabularyTerm",
+  "type": "object",
+  "properties": {
+    "vocabulary": {
+      "type": "string",
+      "enum": [
+        "source_tier",
+        "source_role",
+        "source_type",
+        "evidence_strength",
+        "claim_scope",
+        "evidence_requirement",
+        "knowledge_domain",
+        "reviewer_discipline",
+        "claim_status",
+        "verification_status",
+        "gap_type"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "blue",
+        "green",
+        "purple",
+        "green",
+        "pink",
+        "yellow",
+        "gray",
+        "gray",
+        "red"
+      ],
+      "description": "Which controlled vocabulary this term belongs to."
+    },
+    "term": {
+      "type": "string",
+      "description": "Stored machine value, exactly as used in the enums."
+    },
+    "label_en": {
+      "type": "string"
+    },
+    "label_ar": {
+      "type": "string"
+    },
+    "definition_en": {
+      "type": "string",
+      "description": "Plain-language definition so the term is applied consistently by future curators."
+    },
+    "definition_ar": {
+      "type": "string"
+    },
+    "order": {
+      "type": "integer",
+      "description": "Display order within its vocabulary."
+    },
+    "is_permitted_as_evidence": {
+      "type": "boolean",
+      "default": true,
+      "description": "False for terms that may never act as evidence (discovery aids, aggregator summaries, blogs, commercial sites, social media)."
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "vocabulary",
+    "term"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,296 @@
+{
+  "name": "EvidenceSource",
+  "type": "object",
+  "properties": {
+    "source_key": {
+      "type": "string",
+      "description": "Stable registry key for this source, e.g. SRC-WHO-2023-AIRQUALITY. Never reused or reassigned."
+    },
+    "source_tier": {
+      "type": "string",
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "enumColors": [
+        "green",
+        "green",
+        "blue",
+        "purple",
+        "gray"
+      ],
+      "description": "A: WHO/CDC/NIH/PubMed-indexed primary research/FDA/EMA/NICE/Cochrane/major specialty guidelines. B: peer-reviewed systematic reviews, meta-analyses, RCTs, high-quality observational studies, academic textbooks. C: recognized professional and specialty societies. D: national regulatory authorities and country-specific official guidance. E: secondary educational sources and reputable professional references."
+    },
+    "source_role": {
+      "type": "string",
+      "enum": [
+        "primary_evidence",
+        "secondary_evidence",
+        "guideline",
+        "regulatory",
+        "background_reference",
+        "discovery_only"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "green",
+        "purple",
+        "gray",
+        "red"
+      ],
+      "description": "What this source may be used for. discovery_only sources can never carry a claim."
+    },
+    "source_type": {
+      "type": "string",
+      "enum": [
+        "guideline",
+        "systematic_review",
+        "meta_analysis",
+        "randomized_controlled_trial",
+        "cohort_or_case_control",
+        "observational",
+        "expert_consensus",
+        "academic_textbook",
+        "regulatory_document",
+        "official_label",
+        "educational_reference",
+        "ai_generated_summary",
+        "search_engine_snippet",
+        "aggregator_summary",
+        "blog_or_commercial_site",
+        "social_media"
+      ],
+      "enumColors": [
+        "green",
+        "green",
+        "green",
+        "green",
+        "blue",
+        "blue",
+        "yellow",
+        "blue",
+        "purple",
+        "purple",
+        "gray",
+        "red",
+        "red",
+        "red",
+        "red",
+        "red"
+      ],
+      "description": "Physical/documentary form of the source. The last six values are non-evidentiary and are recorded only so they can be recognised and blocked."
+    },
+    "is_discovery_aid": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for AI summaries, search snippets, aggregator summaries (Consensus, Vera and similar), blogs, commercial sites and social media. A discovery aid may point to an original source but can never itself be evidence."
+    },
+    "discovery_aid_note": {
+      "type": "string",
+      "description": "For discovery aids: the original source that must be obtained and registered separately before any claim may use this material."
+    },
+    "publisher_organization": {
+      "type": "string",
+      "description": "Issuing or publishing organization, e.g. World Health Organization, Elsevier, Jordan Food and Drug Administration."
+    },
+    "title": {
+      "type": "string"
+    },
+    "authors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Authors or editors, one per entry."
+    },
+    "edition_version": {
+      "type": "string",
+      "description": "Edition or version as printed, e.g. '5th edition', 'v2.1'."
+    },
+    "publication_date": {
+      "type": "string",
+      "description": "Publication or edition date as printed."
+    },
+    "update_date": {
+      "type": "string",
+      "description": "Last revision or update stated by the publisher."
+    },
+    "accessed_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "doi": {
+      "type": "string"
+    },
+    "pmid": {
+      "type": "string"
+    },
+    "isbn": {
+      "type": "string"
+    },
+    "official_document_number": {
+      "type": "string",
+      "description": "Official instrument, directive or instruction number for regulatory and guideline sources."
+    },
+    "official_url": {
+      "type": "string"
+    },
+    "jurisdiction": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "ISO-style jurisdiction codes this source governs or applies to, one per entry. Empty when the source establishes no jurisdiction-specific rule.",
+      "default": []
+    },
+    "knowledge_domains": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "general_health",
+          "lifestyle",
+          "nutrition_hydration",
+          "sleep_recovery",
+          "physical_activity",
+          "skin_health",
+          "hair_scalp",
+          "nail_health",
+          "cosmetic_science",
+          "formulation",
+          "dermatology_clinical",
+          "medications_topical",
+          "supplements_safety",
+          "pregnancy_lactation",
+          "mental_wellbeing",
+          "red_flags_referral",
+          "preventive_health",
+          "public_health",
+          "country_regulatory"
+        ]
+      },
+      "description": "Knowledge-base domains this source contributes to, one per entry."
+    },
+    "is_historical": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the source is superseded, retired or no longer current guidance. Historical sources may only support historical statements and must be displayed as historical."
+    },
+    "historical_note": {
+      "type": "string",
+      "description": "Why the source is historical and what superseded it, if known."
+    },
+    "currency_status": {
+      "type": "string",
+      "enum": [
+        "current",
+        "superseded",
+        "historical",
+        "unknown"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "gray",
+        "yellow"
+      ],
+      "default": "unknown",
+      "description": "Whether the source is still current guidance. Regulatory sources must be re-checked against the issuing authority before use."
+    },
+    "currentness_checked_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "identity_verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "partially_verified",
+        "verified",
+        "requires_access"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "green",
+        "yellow"
+      ],
+      "default": "unverified",
+      "description": "Whether the source's bibliographic identity has been confirmed against the document itself. A source identity must be verified before any claim built on it may be approved."
+    },
+    "identity_verified_discipline": {
+      "type": "string",
+      "enum": [
+        "evidence_librarian",
+        "governance",
+        "regulatory_specialist",
+        "clinical_reviewer",
+        "none"
+      ],
+      "enumColors": [
+        "gray",
+        "gray",
+        "purple",
+        "blue",
+        "gray"
+      ],
+      "default": "none"
+    },
+    "identity_verification_note": {
+      "type": "string",
+      "description": "What was verified and how. External corroboration of a work's identity never clears a source-identity block by itself."
+    },
+    "access_note": {
+      "type": "string",
+      "description": "What is missing when the source could not be reached or read."
+    },
+    "file_uri": {
+      "type": "string",
+      "description": "Private storage URI of the supplied document, if any."
+    },
+    "conflict_group_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Conflict groups this source participates in, so opposing evidence stays visible rather than being resolved away.",
+      "default": []
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_key",
+    "source_tier",
+    "source_role",
+    "source_type",
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

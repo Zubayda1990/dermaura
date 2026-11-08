@@ -1,0 +1,99 @@
+{
+  "name": "GovernanceRule",
+  "type": "object",
+  "properties": {
+    "rule_key": {
+      "type": "string",
+      "description": "Stable rule key, e.g. GOV-01."
+    },
+    "title_en": {
+      "type": "string"
+    },
+    "title_ar": {
+      "type": "string"
+    },
+    "statement_en": {
+      "type": "string",
+      "description": "The rule as a single enforceable statement."
+    },
+    "statement_ar": {
+      "type": "string"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "source",
+        "evidence",
+        "claim",
+        "scope",
+        "review",
+        "approval"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "yellow",
+        "purple",
+        "yellow",
+        "green"
+      ],
+      "description": "Which layer of the source-to-approval chain the rule governs."
+    },
+    "enforcement": {
+      "type": "string",
+      "enum": [
+        "schema_constraint",
+        "required_record",
+        "reviewer_gate",
+        "display_gate",
+        "manual_control"
+      ],
+      "enumColors": [
+        "blue",
+        "blue",
+        "red",
+        "red",
+        "gray"
+      ],
+      "description": "How the rule is enforced: by the schema, by a required linked record, by a reviewer gate, by what may be displayed, or by a documented manual control."
+    },
+    "enforced_by": {
+      "type": "string",
+      "description": "The field, entity or control that carries the rule."
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule_key",
+    "statement_en",
+    "stage"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

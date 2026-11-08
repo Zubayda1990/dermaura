@@ -1,0 +1,95 @@
+{
+  "name": "JurisdictionProfile",
+  "type": "object",
+  "properties": {
+    "jurisdiction_code": {
+      "type": "string",
+      "description": "ISO-style jurisdiction code, e.g. JO, SA, AE, GB, US, EU."
+    },
+    "country_name_en": {
+      "type": "string"
+    },
+    "country_name_ar": {
+      "type": "string"
+    },
+    "regulatory_authority": {
+      "type": "string",
+      "description": "The authority that issues binding instruments for this jurisdiction."
+    },
+    "authority_url": {
+      "type": "string"
+    },
+    "current_instrument_keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "EvidenceSource.source_key values of instruments currently in force here, one per entry.",
+      "default": []
+    },
+    "currency_checked_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date the instrument list was last checked against the authority. Regulatory claims require a current official source."
+    },
+    "currency_status": {
+      "type": "string",
+      "enum": [
+        "verified_current",
+        "partially_verified",
+        "unverified",
+        "outdated"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red",
+        "gray"
+      ],
+      "default": "unverified",
+      "description": "Whether the jurisdiction's instrument set has been confirmed current."
+    },
+    "requires_jurisdiction_specific_review": {
+      "type": "boolean",
+      "default": true,
+      "description": "True when claims with regulatory_scope must be reviewed against this jurisdiction's own instruments rather than another jurisdiction's limits."
+    },
+    "known_gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Known unresolved verification gaps for this jurisdiction, one per entry.",
+      "default": []
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "jurisdiction_code",
+    "regulatory_authority"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "name": "ClaimEvidenceLink",
+  "type": "object",
+  "properties": {
+    "link_key": {
+      "type": "string",
+      "description": "Stable key for the claim-to-evidence link, e.g. LNK-CLM-SKIN-SPF-001-EV-WHO-041."
+    },
+    "claim_key": {
+      "type": "string",
+      "description": "HealthClaim.claim_key being supported or contested."
+    },
+    "evidence_key": {
+      "type": "string",
+      "description": "EvidenceItem.evidence_key linked to the claim."
+    },
+    "relation": {
+      "type": "string",
+      "enum": [
+        "supports",
+        "partially_supports",
+        "contradicts",
+        "inconclusive",
+        "contextual"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red",
+        "gray",
+        "blue"
+      ],
+      "description": "How this evidence bears on the claim. Contradicting and inconclusive evidence remain linked and visible."
+    },
+    "conflict_group": {
+      "type": "string",
+      "description": "Key shared by opposing links on the same question, so the disagreement can be shown as a set instead of being resolved away."
+    },
+    "conflict_visible": {
+      "type": "boolean",
+      "default": true,
+      "description": "Must remain true whenever the link contradicts or qualifies other linked evidence."
+    },
+    "weight_note": {
+      "type": "string",
+      "description": "Why this evidence does or does not carry the claim, including any disagreement with other links."
+    },
+    "is_primary_support": {
+      "type": "boolean",
+      "default": false,
+      "description": "True for the one link treated as the claim's main support, if any."
+    },
+    "covers_statement_part": {
+      "type": "string",
+      "description": "Which part of the claim wording this evidence actually covers, so partial support is never read as full support."
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "link_key",
+    "claim_key",
+    "evidence_key",
+    "relation"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
