@@ -4,7 +4,7 @@
   "properties": {
     "source_key": {
       "type": "string",
-      "description": "Stable registry key for this source, e.g. SRC-WHO-2023-AIRQUALITY. Never reused or reassigned."
+      "description": "Stable registry key for this source, e.g. SRC-WHO-AIRQUALITY. Never reused or reassigned."
     },
     "source_tier": {
       "type": "string",
@@ -22,7 +22,7 @@
         "purple",
         "gray"
       ],
-      "description": "A: WHO/CDC/NIH/PubMed-indexed primary research/FDA/EMA/NICE/Cochrane/major specialty guidelines. B: peer-reviewed systematic reviews, meta-analyses, RCTs, high-quality observational studies, academic textbooks. C: recognized professional and specialty societies. D: national regulatory authorities and country-specific official guidance. E: secondary educational sources and reputable professional references."
+      "description": "A: WHO/NIH/CDC/FDA/EMA/NICE and equivalent top-level authoritative bodies. B: peer-reviewed systematic reviews, meta-analyses, RCTs, high-quality observational research, recognized academic textbooks. C: recognized professional and specialty societies. D: national regulatory authorities and jurisdiction-specific official instruments. E: secondary educational/professional references and discovery aids."
     },
     "source_role": {
       "type": "string",
@@ -62,7 +62,10 @@
         "search_engine_snippet",
         "aggregator_summary",
         "blog_or_commercial_site",
-        "social_media"
+        "social_media",
+        "authoritative_organization",
+        "professional_society",
+        "peer_reviewed_literature"
       ],
       "enumColors": [
         "green",
@@ -80,14 +83,27 @@
         "red",
         "red",
         "red",
-        "red"
+        "red",
+        "blue",
+        "purple",
+        "green"
       ],
-      "description": "Physical/documentary form of the source. The last six values are non-evidentiary and are recorded only so they can be recognised and blocked."
+      "description": "Physical/documentary form of the source. The non-evidentiary values (ai_generated_summary, search_engine_snippet, aggregator_summary, blog_or_commercial_site, social_media) are recorded only so they can be recognised and blocked. authoritative_organization and professional_society record a body itself rather than one of its documents, and never replace the guideline or instrument record for a specific publication."
     },
     "is_discovery_aid": {
       "type": "boolean",
       "default": false,
       "description": "True for AI summaries, search snippets, aggregator summaries (Consensus, Vera and similar), blogs, commercial sites and social media. A discovery aid may point to an original source but can never itself be evidence."
+    },
+    "is_permitted_as_evidence": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this record may ever carry a claim. Must be false for every discovery aid and every non-evidentiary source type. Being well known, authoritative or widely cited never sets this to true; only the source's own role does."
+    },
+    "discovery_original_source_required": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when this record may only be used to locate an original source, which must be obtained and registered separately before any claim can rely on the material."
     },
     "discovery_aid_note": {
       "type": "string",
@@ -96,6 +112,10 @@
     "publisher_organization": {
       "type": "string",
       "description": "Issuing or publishing organization, e.g. World Health Organization, Elsevier, Jordan Food and Drug Administration."
+    },
+    "organization": {
+      "type": "string",
+      "description": "Named body the source belongs to or is issued by, kept separate from the publisher. For a regulatory instrument this is the authority; for a journal article it is the issuing society or institution."
     },
     "title": {
       "type": "string"
@@ -222,6 +242,21 @@
       "default": "unverified",
       "description": "Whether the source's bibliographic identity has been confirmed against the document itself. A source identity must be verified before any claim built on it may be approved."
     },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "unverified",
+        "requires_access",
+        "verified"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "green"
+      ],
+      "default": "unverified",
+      "description": "Overall verification state of the registered source family. Registration never implies verification: a source may be well known and authoritative and still unverified until its own document is inspected."
+    },
     "identity_verified_discipline": {
       "type": "string",
       "enum": [
@@ -259,6 +294,10 @@
       },
       "description": "Conflict groups this source participates in, so opposing evidence stays visible rather than being resolved away.",
       "default": []
+    },
+    "source_notes": {
+      "type": "string",
+      "description": "Registration notes: what this family covers, what it may never be used for, and what still has to be obtained before it can support a claim."
     },
     "notes": {
       "type": "string"
