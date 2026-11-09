@@ -143,6 +143,28 @@
       "type": "string",
       "description": "Last revision or update stated by the publisher."
     },
+    "language": {
+      "type": "string",
+      "enum": [
+        "en",
+        "ar",
+        "fr",
+        "de",
+        "es",
+        "other",
+        "unknown"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "blue",
+        "blue",
+        "blue",
+        "gray",
+        "yellow"
+      ],
+      "description": "Language of the copy actually inspected, not every language the publisher issues. 'unknown' is the correct value when the inspected copy's language was not recorded, and it must never be guessed from the publisher or the title. Leave empty only on records not yet curated."
+    },
     "accessed_date": {
       "type": "string",
       "format": "date"
@@ -224,6 +246,28 @@
       ],
       "default": "unknown",
       "description": "Whether the source is still current guidance. Regulatory sources must be re-checked against the issuing authority before use."
+    },
+    "correction_status": {
+      "type": "string",
+      "enum": [
+        "none_known",
+        "correction_present",
+        "erratum_present",
+        "superseded",
+        "unresolved"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "yellow",
+        "gray",
+        "red"
+      ],
+      "description": "Whether a correction, erratum or corrigendum for THIS document is known, as displayed by the publisher or seen in the inspected copy. 'none_known' means none was seen, never that none exists. 'superseded' here means superseded by a corrected version of the same document, which is a narrower event than currency_status 'superseded' (superseded guidance). The two fields must never be merged. Leave empty when not yet checked."
+    },
+    "correction_notes": {
+      "type": "string",
+      "description": "What the correction/erratum is, its date and method of adoption, what it changes, and whether the corrected text was the copy inspected. Never a paraphrase of the corrected conclusion into an uncorrected one."
     },
     "currentness_checked_date": {
       "type": "string",

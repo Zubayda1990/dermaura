@@ -10,6 +10,42 @@
       "type": "string",
       "description": "EvidenceSource.source_key this item was taken from. Evidence is never recorded without a source."
     },
+    "evidence_type": {
+      "type": "string",
+      "enum": [
+        "guideline",
+        "systematic_review",
+        "primary_research",
+        "regulatory_provision",
+        "official_guidance",
+        "educational_reference",
+        "textbook_reference",
+        "consensus_statement",
+        "label_or_product_information",
+        "observational_evidence",
+        "randomized_trial",
+        "qualitative_evidence",
+        "background_reference",
+        "other"
+      ],
+      "enumColors": [
+        "green",
+        "green",
+        "green",
+        "purple",
+        "purple",
+        "gray",
+        "blue",
+        "yellow",
+        "purple",
+        "blue",
+        "green",
+        "gray",
+        "gray",
+        "gray"
+      ],
+      "description": "What kind of content this passage is. Answers 'what is this?' and is deliberately separate from evidence_strength, which answers 'how strong is it for the intended use?'. The two must never be derived from each other: a strong consensus statement is still a consensus statement, and a weak guideline passage is still a guideline. 'other' means the kind could not be determined confidently from the inspected content and must never be filled by guessing."
+    },
     "evidence_locator": {
       "type": "string",
       "description": "Exact page, section, table, article or paragraph the evidence sits at. Required: evidence must be traceable to a specific locator."
