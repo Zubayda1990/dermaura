@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Stable registry key for this source, e.g. SRC-WHO-AIRQUALITY. Never reused or reassigned."
     },
+    "family_source_key": {
+      "type": "string",
+      "description": "For an individual document: the source_key of the EvidenceSource family it belongs to. A family record leaves this empty. A family is never an individual document, and this link never transfers family metadata to the document."
+    },
     "source_tier": {
       "type": "string",
       "enum": [
@@ -256,6 +260,10 @@
       ],
       "default": "unverified",
       "description": "Overall verification state of the registered source family. Registration never implies verification: a source may be well known and authoritative and still unverified until its own document is inspected."
+    },
+    "verification_basis": {
+      "type": "string",
+      "description": "Exactly what was inspected to establish identity, and where: the page or document read, what it displayed, and what remains unverified. Discovery aids, indexes and search snippets are never accepted as the verification basis when the issuing authority or publisher is reachable."
     },
     "identity_verified_discipline": {
       "type": "string",
