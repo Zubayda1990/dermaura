@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTheme } from "next-themes";
-import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck, FolderOpen, ScanLine, ClipboardList } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck, FolderOpen, ScanLine, ClipboardList, BookOpen } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -149,6 +149,23 @@ export default function Settings() {
                   {lang === "ar"
                     ? "قوائم عمل لكل تخصص مع بوّابة اعتماد بشري موثقة"
                     : "Per-discipline worklists with a documented approval gate"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
+              to="/rosacea-guideline"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <BookOpen className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "توصيات دليل الوردية 2021" : "Rosacea Guideline 2021"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "التوصيات R1–R23 مع درجة قوتها، بانتظار المراجعة البشرية"
+                    : "Recommendations R1–R23 with their ratings, pending human review"}
                 </p>
               </div>
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />

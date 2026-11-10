@@ -42,6 +42,7 @@ const BatchAudit = lazy(() => import('@/pages/BatchAudit'));
 const KnowledgeReview = lazy(() => import('@/pages/KnowledgeReview'));
 const ReviewerReadiness = lazy(() => import('@/pages/ReviewerReadiness'));
 const ReviewBatch = lazy(() => import('@/pages/ReviewBatch'));
+const RosaceaGuideline = lazy(() => import('@/pages/RosaceaGuideline'));
 const Assistant = lazy(() => import('@/pages/Assistant'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
@@ -134,6 +135,7 @@ const AuthenticatedApp = () => {
               <Route path="/review-center" element={<ReviewCenter />} />
               <Route path="/source-files" element={<SourceFileManager />} />
               <Route path="/batch-audit" element={<BatchAudit />} />
+              <Route path="/rosacea-guideline" element={<RosaceaGuideline />} />
               <Route path="/knowledge-review" element={<KnowledgeReview />} />
               <Route path="/reviewer-readiness" element={<ReviewerReadiness />} />
               <Route path="/review-batch" element={<ReviewBatch />} />

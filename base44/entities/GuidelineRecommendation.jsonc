@@ -1,0 +1,182 @@
+{
+  "name": "GuidelineRecommendation",
+  "type": "object",
+  "properties": {
+    "guideline_key": {
+      "type": "string",
+      "description": "Stable key of the guideline this recommendation belongs to, e.g. SRC-DOC-BAD-ROSACEA-2021."
+    },
+    "recommendation_id": {
+      "type": "string",
+      "description": "Recommendation identifier exactly as printed in the guideline, e.g. R1, R23."
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "general",
+        "topical",
+        "systemic",
+        "procedural",
+        "ocular"
+      ],
+      "enumColors": [
+        "blue",
+        "green",
+        "purple",
+        "pink",
+        "yellow"
+      ],
+      "description": "Section of the guideline the recommendation sits under."
+    },
+    "strength": {
+      "type": "string",
+      "enum": [
+        "strong_for",
+        "weak_for",
+        "good_practice_point",
+        "strong_against",
+        "no_recommendation"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "blue",
+        "red",
+        "gray"
+      ],
+      "description": "Strength rating as printed: strong recommendation for (Offer, up-up arrow), weak recommendation for (Consider, up arrow), good practice point (GPP, informal consensus), strong against (Do not offer), or no recommendation."
+    },
+    "strength_label_en": {
+      "type": "string"
+    },
+    "strength_label_ar": {
+      "type": "string"
+    },
+    "statement_en": {
+      "type": "string",
+      "description": "Accurate summary of the recommendation. Dose, concentration, frequency and duration details are deliberately withheld."
+    },
+    "statement_ar": {
+      "type": "string"
+    },
+    "verbatim_quote_en": {
+      "type": "string",
+      "description": "Short verbatim passage from the guideline, 25 words or fewer."
+    },
+    "printed_page": {
+      "type": "string",
+      "description": "Printed page of the guideline the recommendation appears on."
+    },
+    "consensus_based": {
+      "type": "boolean",
+      "default": false,
+      "description": "True where the guideline marks the strong recommendation with an asterisk: based on available evidence together with GDG consensus and specialist experience."
+    },
+    "dose_content_withheld": {
+      "type": "boolean",
+      "default": false,
+      "description": "True where the printed recommendation contains doses, concentrations or frequencies that are intentionally not stored, so they can never reach a user."
+    },
+    "withheld_note_en": {
+      "type": "string"
+    },
+    "withheld_note_ar": {
+      "type": "string"
+    },
+    "verification_status": {
+      "type": "string",
+      "enum": [
+        "verified_against_source",
+        "partially_verified",
+        "unverified"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ],
+      "default": "unverified",
+      "description": "Whether this record was checked against the guideline text itself."
+    },
+    "verification_basis": {
+      "type": "string",
+      "description": "What was inspected to verify the recommendation wording, rating and page."
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "pending_human_review",
+        "in_review",
+        "approved",
+        "rejected"
+      ],
+      "enumColors": [
+        "yellow",
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "pending_human_review",
+      "description": "Clinical review state. Only a qualified human reviewer may set approved; nothing in this app sets it automatically."
+    },
+    "permitted_interpretation_en": {
+      "type": "string",
+      "description": "How far this recommendation may be described when shown to a user."
+    },
+    "permitted_interpretation_ar": {
+      "type": "string"
+    },
+    "prohibited_use_en": {
+      "type": "string",
+      "description": "What must never be derived from this recommendation."
+    },
+    "prohibited_use_ar": {
+      "type": "string"
+    },
+    "referral_triggers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Red flags attached to this recommendation, one per entry."
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "doi": {
+      "type": "string"
+    },
+    "order": {
+      "type": "integer",
+      "description": "Display order within the guideline."
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "guideline_key",
+    "recommendation_id",
+    "theme",
+    "strength",
+    "statement_en"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
