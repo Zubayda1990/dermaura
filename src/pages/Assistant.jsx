@@ -99,8 +99,8 @@ export default function Assistant() {
   }
 
   const suggestions = ar
-    ? ["شو الفرق بين المرطب والواقي؟", "ليش بشرتي بتجف بالشتا؟", "كيف أرتب الروتين؟"]
-    : ["How do moisturisers differ from occlusives?", "Why does my skin dry out in winter?", "How should I order my routine?"];
+    ? ["شو الفرق بين المرطب والواقي؟", "ليش بشرتي بتجف بالشتا؟", "عناية الوردية اليومية؟", "متى أراجع طبيب عيون؟"]
+    : ["How do moisturisers differ from occlusives?", "Why does my skin dry out in winter?", "Daily care for rosacea?", "When to see an eye doctor?"];
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
