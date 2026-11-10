@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Droplets, Leaf, Sun, Flame, AlertTriangle } from "lucide-react";
+import { ArrowLeft, ArrowRight, Droplets, Leaf, Sun, Flame, AlertTriangle, Bell } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -118,6 +118,19 @@ export default function DailyCare() {
               : "General education from the BAD 2021 rosacea guideline (Br J Dermatol 2021;185:725–735). It reflects UK practice and is pending qualified clinical review in Zabella. Not a diagnosis or a personal treatment plan."}
           </p>
         </div>
+
+        <Link
+          to="/reminders"
+          className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 min-h-[56px] hover:border-primary/40"
+        >
+          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+            <Bell className="w-4 h-4 text-primary" />
+            {ar ? "تذكيرات العناية اليومية" : "Daily care reminders"}
+          </span>
+          <span className="text-xs text-muted-foreground text-end">
+            {ar ? "واقي الشمس · الماء · الأكل · الحرارة" : "Sunscreen · water · meals · heat"}
+          </span>
+        </Link>
 
         <div className="space-y-3 mt-6">
           {steps.map((s, i) => (
