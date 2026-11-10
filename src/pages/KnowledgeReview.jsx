@@ -32,12 +32,14 @@ import PreReviewCleanup from "@/components/pre-review/PreReviewCleanup";
 import EvidencePackStatus from "@/components/evidence-pack/EvidencePackStatus";
 import ReviewerInputPack from "@/components/knowledge-review/ReviewerInputPack";
 import MasterQueueBoard from "@/components/master-queue/MasterQueueBoard";
+import GuidelineQueue from "@/components/knowledge-review/GuidelineQueue";
 
 const TABS = [
   { key: "overview", en: "Overview", ar: "نظرة عامة" },
   { key: "master", en: "Master Queue", ar: "قائمة المراجعة الرئيسية" },
   { key: "claims", en: "Claims", ar: "الادعاءات" },
   { key: "worklists", en: "Worklists", ar: "قوائم العمل" },
+  { key: "guideline", en: "Rosacea Guideline", ar: "توصيات دليل الوردية" },
   { key: "entries", en: "Entries", ar: "السجلات" },
   { key: "sources", en: "Sources", ar: "المصادر" },
   { key: "input-pack", en: "Reviewer Input Pack", ar: "حزمة مدخلات المراجع" },
@@ -62,6 +64,7 @@ export default function KnowledgeReview() {
   const [notes, setNotes] = useState([]);
   const [logs, setLogs] = useState([]);
   const [evidencePrep, setEvidencePrep] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [tab, setTab] = useState("overview");
@@ -79,13 +82,14 @@ export default function KnowledgeReview() {
     let active = true;
     (async () => {
       try {
-        const [claimList, entryList, sourceList, noteList, logList, prepList] = await Promise.all([
+        const [claimList, entryList, sourceList, noteList, logList, prepList, guidelineList] = await Promise.all([
           base44.entities.KnowledgeClaim.list(),
           base44.entities.KnowledgeEntry.list(),
           base44.entities.KnowledgeSource.list(),
           base44.entities.ReviewNote.list("-created_date"),
           base44.entities.ReviewLog.list("-created_date"),
           base44.entities.EvidencePreparation.list(),
+          base44.entities.GuidelineRecommendation.list("order"),
         ]);
         if (!active) return;
         setClaims(
@@ -96,6 +100,7 @@ export default function KnowledgeReview() {
         setNotes(noteList || []);
         setLogs(logList || []);
         setEvidencePrep(prepList || []);
+        setRecommendations(guidelineList || []);
       } catch (e) {
         if (active) {
           setLoadError(
@@ -358,7 +363,7 @@ export default function KnowledgeReview() {
               </div>
             )}
 
-            {tab !== "overview" && tab !== "master" && tab !== "worklists" && tab !== "cleanup" && tab !== "evidence" && tab !== "sprint" && tab !== "readiness" && tab !== "input-pack" && (
+            {tab !== "overview" && tab !== "master" && tab !== "worklists" && tab !== "guideline" && tab !== "cleanup" && tab !== "evidence" && tab !== "sprint" && tab !== "readiness" && tab !== "input-pack" && (
               <div className="mt-4">
                 <ReviewToolbar filters={filters} onChange={setFilters} sources={sources} isAr={isAr} resultCount={resultCount} />
               </div>
@@ -436,6 +441,12 @@ export default function KnowledgeReview() {
                     setTab("claims");
                   }}
                 />
+              </div>
+            )}
+
+            {tab === "guideline" && (
+              <div className="mt-4">
+                <GuidelineQueue recommendations={recommendations} isAr={isAr} />
               </div>
             )}
 
