@@ -8,15 +8,17 @@ import { useLanguage } from "@/lib/LanguageContext";
 const NAV_ITEMS = [
   { to: "/", key: "web.nav.home" },
   { to: "/scan", key: "web.nav.scan" },
+  { to: "/daily-care", labelEn: "Daily care", labelAr: "العناية اليومية" },
   { to: "/how-it-works", key: "web.nav.howItWorks" },
   { to: "/about", key: "web.nav.about" },
   { to: "/contact", key: "web.nav.contact" },
 ];
 
 export default function PublicNav() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const label = (item) => (item.key ? t(item.key) : lang === "ar" ? item.labelAr : item.labelEn);
 
   const isActive = (path) =>
     path === "/" ? location.pathname === "/" : location.pathname.startsWith(path);
@@ -40,7 +42,7 @@ export default function PublicNav() {
                   : "text-foreground hover:bg-accent"
               }`}
             >
-              {t(item.key)}
+              {label(item)}
             </Link>
           ))}
         </nav>
@@ -73,7 +75,7 @@ export default function PublicNav() {
                   : "text-foreground hover:bg-accent"
               }`}
             >
-              {t(item.key)}
+              {label(item)}
             </Link>
           ))}
         </nav>

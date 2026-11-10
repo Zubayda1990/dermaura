@@ -43,6 +43,7 @@ const KnowledgeReview = lazy(() => import('@/pages/KnowledgeReview'));
 const ReviewerReadiness = lazy(() => import('@/pages/ReviewerReadiness'));
 const ReviewBatch = lazy(() => import('@/pages/ReviewBatch'));
 const Assistant = lazy(() => import('@/pages/Assistant'));
+const DailyCare = lazy(() => import('@/pages/DailyCare'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
@@ -138,6 +139,7 @@ const AuthenticatedApp = () => {
               <Route path="/reviewer-readiness" element={<ReviewerReadiness />} />
               <Route path="/review-batch" element={<ReviewBatch />} />
               <Route path="/assistant" element={<Assistant />} />
+              <Route path="/daily-care" element={<DailyCare />} />
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>
