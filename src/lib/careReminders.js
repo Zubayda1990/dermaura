@@ -6,6 +6,10 @@ export const DEFAULT_SETTINGS = {
   sunscreen_interval_hours: 4,
   water_enabled: true,
   water_interval_hours: 2,
+  moisturizer_enabled: true,
+  moisturizer_interval_hours: 6,
+  night_enabled: true,
+  night_time: "21:30",
   meals_enabled: true,
   meal_times: ["08:00", "13:00", "19:00"],
   heat_enabled: true,
@@ -17,10 +21,19 @@ export function dateKey(d = new Date()) {
 }
 
 const HOUR = 3600000;
+const GRACE = HOUR;
 
 export function nextIntervalAt(lastIso, anchorIso, hours, now = new Date()) {
   const base = new Date(lastIso || anchorIso || now).getTime();
   return new Date(base + (hours || 4) * HOUR);
+}
+
+export function nextDailyAt(timeStr, now = new Date()) {
+  const [h, m] = (timeStr || "21:30").split(":").map(Number);
+  const d = new Date(now);
+  d.setHours(h || 0, m || 0, 0, 0);
+  if (d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  return d;
 }
 
 export function nextMealAt(mealTimes, now = new Date()) {
@@ -37,8 +50,19 @@ export function nextMealAt(mealTimes, now = new Date()) {
   return d;
 }
 
-// Which reminders are due right now. Meal and heat keys are date-scoped so they
-// fire at most once per day; sunscreen and water fire once per interval.
+// A once-a-day reminder is due inside a one-hour window after its time and only
+// if it has not already fired today for that same time.
+function dailyDue(prefix, timeStr, fired, now) {
+  const [h, m] = (timeStr || "").split(":").map(Number);
+  if (Number.isNaN(h)) return null;
+  const at = new Date(now);
+  at.setHours(h, m || 0, 0, 0);
+  const key = `${prefix}_${dateKey(now)}_${timeStr}`;
+  const elapsed = now.getTime() - at.getTime();
+  return elapsed >= 0 && elapsed <= GRACE && !fired[key] ? key : null;
+}
+
+// Which reminders are due right now.
 export function dueReminders(settings, lastFired, { tempC, anchor, now = new Date() } = {}) {
   if (!settings) return [];
   const fired = lastFired || {};
@@ -51,15 +75,18 @@ export function dueReminders(settings, lastFired, { tempC, anchor, now = new Dat
   if (settings.water_enabled && intervalDue(fired.water, settings.water_interval_hours || 2)) {
     due.push("water");
   }
+  if (settings.moisturizer_enabled && intervalDue(fired.moisturizer, settings.moisturizer_interval_hours || 6)) {
+    due.push("moisturizer");
+  }
   if (settings.meals_enabled) {
-    const day = dateKey(now);
     (settings.meal_times || []).forEach((t) => {
-      const [h, m] = t.split(":").map(Number);
-      const at = new Date(now);
-      at.setHours(h, m, 0, 0);
-      const elapsed = now.getTime() - at.getTime();
-      if (elapsed >= 0 && elapsed <= HOUR && !fired[`meal_${day}_${t}`]) due.push(`meal_${day}_${t}`);
+      const key = dailyDue("meal", t, fired, now);
+      if (key) due.push(key);
     });
+  }
+  if (settings.night_enabled && settings.night_time) {
+    const key = dailyDue("night", settings.night_time, fired, now);
+    if (key) due.push(key);
   }
   if (settings.heat_enabled && typeof tempC === "number" && tempC >= (settings.heat_threshold_c || 32)) {
     const key = `heat_${dateKey(now)}`;

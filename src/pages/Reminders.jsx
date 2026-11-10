@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Sun, Droplets, UtensilsCrossed, Thermometer, LogIn, Loader2, Bell, BellOff } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sun, Droplets, UtensilsCrossed, Thermometer, LogIn, Loader2, Bell, BellOff, Moon, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ReminderCard from "@/components/reminders/ReminderCard";
+import IntervalPicker from "@/components/reminders/IntervalPicker";
 import TemperatureCard from "@/components/reminders/TemperatureCard";
 import { useToast } from "@/components/ui/use-toast";
 import { useCareReminders } from "@/hooks/useCareReminders";
-import { DEFAULT_SETTINGS, formatTime, nextIntervalAt, nextMealAt } from "@/lib/careReminders";
+import { DEFAULT_SETTINGS, formatTime, nextIntervalAt, nextMealAt, nextDailyAt } from "@/lib/careReminders";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import { goBack } from "@/lib/navBack";
@@ -77,7 +78,9 @@ export default function Reminders() {
   const message = useCallback((key) => {
     if (key === "sunscreen") return ar ? "حان وقت إعادة وضع واقي الشمس." : "Time to reapply sunscreen.";
     if (key === "water") return ar ? "اشرب كوب ماء الآن." : "Have a glass of water now.";
+    if (key === "moisturizer") return ar ? "رطّب بشرتك الآن." : "Moisturise your skin now.";
     if (key.startsWith("meal_")) return ar ? "حان وقت وجبتك." : "It's meal time.";
+    if (key.startsWith("night_")) return ar ? "حان وقت العناية الليلية." : "Time for your evening care.";
     if (key.startsWith("heat_")) {
       return ar
         ? `الحرارة الآن ${Math.round(tempC)}° — أعِد وضع الواقي واشرب الماء.`
@@ -189,7 +192,13 @@ export default function Reminders() {
                 enabled={record.sunscreen_enabled}
                 onToggle={() => persist({ sunscreen_enabled: !record.sunscreen_enabled })}
                 nextLabel={ar ? `التالي ${formatTime(nextIntervalAt(fired.sunscreen, record.started_at, record.sunscreen_interval_hours || 4, now))}` : `Next ${formatTime(nextIntervalAt(fired.sunscreen, record.started_at, record.sunscreen_interval_hours || 4, now))}`}
-              />
+              >
+                <IntervalPicker
+                  ar={ar}
+                  value={record.sunscreen_interval_hours || 4}
+                  onChange={(hours) => persist({ sunscreen_interval_hours: hours })}
+                />
+              </ReminderCard>
 
               <ReminderCard
                 icon={Droplets}
@@ -198,7 +207,46 @@ export default function Reminders() {
                 enabled={record.water_enabled}
                 onToggle={() => persist({ water_enabled: !record.water_enabled })}
                 nextLabel={ar ? `التالي ${formatTime(nextIntervalAt(fired.water, record.started_at, record.water_interval_hours || 2, now))}` : `Next ${formatTime(nextIntervalAt(fired.water, record.started_at, record.water_interval_hours || 2, now))}`}
-              />
+              >
+                <IntervalPicker
+                  ar={ar}
+                  value={record.water_interval_hours || 2}
+                  onChange={(hours) => persist({ water_interval_hours: hours })}
+                />
+              </ReminderCard>
+
+              <ReminderCard
+                icon={Sparkles}
+                title={ar ? "ترطيب البشرة" : "Moisturiser"}
+                detail={ar ? `كل ${record.moisturizer_interval_hours || 6} ساعات` : `Every ${record.moisturizer_interval_hours || 6} hours`}
+                enabled={record.moisturizer_enabled}
+                onToggle={() => persist({ moisturizer_enabled: !record.moisturizer_enabled })}
+                nextLabel={ar ? `التالي ${formatTime(nextIntervalAt(fired.moisturizer, record.started_at, record.moisturizer_interval_hours || 6, now))}` : `Next ${formatTime(nextIntervalAt(fired.moisturizer, record.started_at, record.moisturizer_interval_hours || 6, now))}`}
+              >
+                <IntervalPicker
+                  ar={ar}
+                  value={record.moisturizer_interval_hours || 6}
+                  onChange={(hours) => persist({ moisturizer_interval_hours: hours })}
+                />
+              </ReminderCard>
+
+              <ReminderCard
+                icon={Moon}
+                title={ar ? "العناية الليلية" : "Evening care"}
+                detail={ar ? "تذكير يومي بوقت ثابت" : "One daily reminder at a fixed time"}
+                enabled={record.night_enabled}
+                onToggle={() => persist({ night_enabled: !record.night_enabled })}
+                nextLabel={ar ? `التالي ${formatTime(nextDailyAt(record.night_time, now))}` : `Next ${formatTime(nextDailyAt(record.night_time, now))}`}
+              >
+                <div className="flex gap-2 mt-3">
+                  <input
+                    type="time"
+                    value={record.night_time || "21:30"}
+                    onChange={(e) => persist({ night_time: e.target.value })}
+                    className="rounded-lg border border-input bg-background px-2 py-2 text-sm text-foreground min-h-[40px]"
+                  />
+                </div>
+              </ReminderCard>
 
               <ReminderCard
                 icon={UtensilsCrossed}

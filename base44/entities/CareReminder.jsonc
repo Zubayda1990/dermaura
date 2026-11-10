@@ -18,6 +18,23 @@
       "type": "number",
       "default": 2
     },
+    "moisturizer_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "moisturizer_interval_hours": {
+      "type": "number",
+      "default": 6
+    },
+    "night_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "night_time": {
+      "type": "string",
+      "default": "21:30",
+      "description": "Local time of the evening care reminder in HH:MM."
+    },
     "meals_enabled": {
       "type": "boolean",
       "default": true
@@ -45,7 +62,7 @@
     "last_fired": {
       "type": "object",
       "additionalProperties": true,
-      "description": "When each reminder last fired: ISO timestamps for interval reminders, date keys for meals and heat."
+      "description": "When each reminder last fired: ISO timestamps for interval reminders, date keys for meals, night and heat."
     },
     "started_at": {
       "type": "string",
