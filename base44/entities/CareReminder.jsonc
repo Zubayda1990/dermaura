@@ -10,6 +10,11 @@
       "type": "number",
       "default": 4
     },
+    "uv_threshold": {
+      "type": "number",
+      "default": 3,
+      "description": "Minimum UV index before the sunscreen reminder runs. Below it the reminder stays quiet."
+    },
     "water_enabled": {
       "type": "boolean",
       "default": true

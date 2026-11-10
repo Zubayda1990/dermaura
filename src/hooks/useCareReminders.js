@@ -6,15 +6,15 @@ import { dueReminders } from "@/lib/careReminders";
  * Background delivery would need a scheduled workflow; this hook only runs in
  * the open app, so it never pretends to alert a closed browser.
  */
-export function useCareReminders({ settings, lastFired, tempC, anchor, enabled, onFire }) {
+export function useCareReminders({ settings, lastFired, tempC, uvIndex, anchor, enabled, onFire }) {
   const ref = useRef({});
-  ref.current = { settings, lastFired, tempC, anchor, onFire, enabled };
+  ref.current = { settings, lastFired, tempC, uvIndex, anchor, onFire, enabled };
 
   useEffect(() => {
     const tick = () => {
       const c = ref.current;
       if (!c.enabled || !c.settings) return;
-      const due = dueReminders(c.settings, c.lastFired, { tempC: c.tempC, anchor: c.anchor });
+      const due = dueReminders(c.settings, c.lastFired, { tempC: c.tempC, uvIndex: c.uvIndex, anchor: c.anchor });
       if (due.length) c.onFire?.(due);
     };
     tick();

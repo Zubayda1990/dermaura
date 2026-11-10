@@ -4,6 +4,7 @@
 export const DEFAULT_SETTINGS = {
   sunscreen_enabled: true,
   sunscreen_interval_hours: 4,
+  uv_threshold: 3,
   water_enabled: true,
   water_interval_hours: 2,
   moisturizer_enabled: true,
@@ -63,13 +64,15 @@ function dailyDue(prefix, timeStr, fired, now) {
 }
 
 // Which reminders are due right now.
-export function dueReminders(settings, lastFired, { tempC, anchor, now = new Date() } = {}) {
+export function dueReminders(settings, lastFired, { tempC, uvIndex, anchor, now = new Date() } = {}) {
   if (!settings) return [];
   const fired = lastFired || {};
   const due = [];
   const intervalDue = (lastIso, hours) => now.getTime() >= nextIntervalAt(lastIso, anchor, hours, now).getTime();
 
-  if (settings.sunscreen_enabled && intervalDue(fired.sunscreen, settings.sunscreen_interval_hours || 4)) {
+  // Sunscreen only runs while the local UV index is at or above the threshold.
+  const uvActive = typeof uvIndex !== "number" || uvIndex >= (settings.uv_threshold || 3);
+  if (settings.sunscreen_enabled && uvActive && intervalDue(fired.sunscreen, settings.sunscreen_interval_hours || 4)) {
     due.push("sunscreen");
   }
   if (settings.water_enabled && intervalDue(fired.water, settings.water_interval_hours || 2)) {
@@ -93,6 +96,16 @@ export function dueReminders(settings, lastFired, { tempC, anchor, now = new Dat
     if (!fired[key]) due.push(key);
   }
   return due;
+}
+
+// Open-Meteo UV scale, used both for the card label and the sunscreen gate.
+export function uvStrength(uv) {
+  if (typeof uv !== "number") return null;
+  if (uv < 3) return { key: "low", en: "Low", ar: "منخفض" };
+  if (uv < 6) return { key: "moderate", en: "Moderate", ar: "متوسط" };
+  if (uv < 8) return { key: "high", en: "High", ar: "مرتفع" };
+  if (uv < 11) return { key: "very_high", en: "Very high", ar: "مرتفع جدًا" };
+  return { key: "extreme", en: "Extreme", ar: "شديد" };
 }
 
 export function formatTime(d) {

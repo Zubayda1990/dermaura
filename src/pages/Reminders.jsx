@@ -8,6 +8,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ReminderCard from "@/components/reminders/ReminderCard";
 import IntervalPicker from "@/components/reminders/IntervalPicker";
 import TemperatureCard from "@/components/reminders/TemperatureCard";
+import UvCard from "@/components/reminders/UvCard";
 import { useToast } from "@/components/ui/use-toast";
 import { useCareReminders } from "@/hooks/useCareReminders";
 import { DEFAULT_SETTINGS, formatTime, nextIntervalAt, nextMealAt, nextDailyAt } from "@/lib/careReminders";
@@ -24,6 +25,7 @@ export default function Reminders() {
   const [authed, setAuthed] = useState(null);
   const [record, setRecord] = useState(null);
   const [tempC, setTempC] = useState(null);
+  const [uvIndex, setUvIndex] = useState(null);
   const [coords, setCoords] = useState(null);
   const [perm, setPerm] = useState(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
   const firing = useRef(false);
@@ -60,10 +62,12 @@ export default function Reminders() {
     (async () => {
       try {
         const res = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m`
+          `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,uv_index`
         );
         const json = await res.json();
-        if (alive && typeof json.current?.temperature_2m === "number") setTempC(json.current.temperature_2m);
+        if (!alive) return;
+        if (typeof json.current?.temperature_2m === "number") setTempC(json.current.temperature_2m);
+        if (typeof json.current?.uv_index === "number") setUvIndex(json.current.uv_index);
       } catch {}
     })();
     return () => { alive = false; };
@@ -76,7 +80,15 @@ export default function Reminders() {
   }, [record]);
 
   const message = useCallback((key) => {
-    if (key === "sunscreen") return ar ? "حان وقت إعادة وضع واقي الشمس." : "Time to reapply sunscreen.";
+    if (key === "sunscreen") {
+      return typeof uvIndex === "number"
+        ? ar
+          ? `مؤشر الأشعة الآن ${Math.round(uvIndex)} — أعِد وضع واقي الشمس.`
+          : `UV is ${Math.round(uvIndex)} now — reapply sunscreen.`
+        : ar
+          ? "حان وقت إعادة وضع واقي الشمس."
+          : "Time to reapply sunscreen.";
+    }
     if (key === "water") return ar ? "اشرب كوب ماء الآن." : "Have a glass of water now.";
     if (key === "moisturizer") return ar ? "رطّب بشرتك الآن." : "Moisturise your skin now.";
     if (key.startsWith("meal_")) return ar ? "حان وقت وجبتك." : "It's meal time.";
@@ -87,7 +99,7 @@ export default function Reminders() {
         : `It is ${Math.round(tempC)}° now — reapply sunscreen and drink water.`;
     }
     return "";
-  }, [ar, tempC]);
+  }, [ar, tempC, uvIndex]);
 
   const handleFire = useCallback(async (keys) => {
     if (!record || firing.current) return;
@@ -110,6 +122,7 @@ export default function Reminders() {
     settings: record,
     lastFired: record?.last_fired,
     tempC,
+    uvIndex,
     anchor: record?.started_at,
     enabled: !!record,
     onFire: handleFire,
@@ -125,6 +138,8 @@ export default function Reminders() {
 
   const now = new Date();
   const fired = record?.last_fired || {};
+  const uvThreshold = record?.uv_threshold || 3;
+  const uvLow = typeof uvIndex === "number" && uvIndex < uvThreshold;
 
   return (
     <div className="min-h-screen bg-background pb-16">
@@ -174,7 +189,14 @@ export default function Reminders() {
 
         {authed && record && (
           <>
-            <div className="mt-5">
+            <div className="mt-5 space-y-3">
+              <UvCard
+                ar={ar}
+                uvIndex={uvIndex}
+                threshold={uvThreshold}
+                loading={uvIndex === null && !!coords}
+                unavailable={!coords}
+              />
               <TemperatureCard
                 ar={ar}
                 tempC={tempC}
@@ -188,10 +210,12 @@ export default function Reminders() {
               <ReminderCard
                 icon={Sun}
                 title={ar ? "واقي الشمس" : "Sunscreen"}
-                detail={ar ? `كل ${record.sunscreen_interval_hours || 4} ساعات` : `Every ${record.sunscreen_interval_hours || 4} hours`}
+                detail={ar ? `كل ${record.sunscreen_interval_hours || 4} ساعات عند مؤشر أشعة ${uvThreshold} أو أكثر` : `Every ${record.sunscreen_interval_hours || 4} hours when UV is ${uvThreshold} or higher`}
                 enabled={record.sunscreen_enabled}
                 onToggle={() => persist({ sunscreen_enabled: !record.sunscreen_enabled })}
-                nextLabel={ar ? `التالي ${formatTime(nextIntervalAt(fired.sunscreen, record.started_at, record.sunscreen_interval_hours || 4, now))}` : `Next ${formatTime(nextIntervalAt(fired.sunscreen, record.started_at, record.sunscreen_interval_hours || 4, now))}`}
+                nextLabel={uvLow
+                  ? (ar ? "الأشعة منخفضة الآن — التنبيه متوقف" : "Low UV now — reminder paused")
+                  : (ar ? `التالي ${formatTime(nextIntervalAt(fired.sunscreen, record.started_at, record.sunscreen_interval_hours || 4, now))}` : `Next ${formatTime(nextIntervalAt(fired.sunscreen, record.started_at, record.sunscreen_interval_hours || 4, now))}`)}
               >
                 <IntervalPicker
                   ar={ar}
