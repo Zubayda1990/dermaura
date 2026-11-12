@@ -27,7 +27,6 @@ const TRANSLATED_FIELDS = [
   "korean_herbal_extract",
   "expected_timeframe",
   "lifestyle_recommendation",
-  "medical_treatment",
   "contraindications",
   "severity_level",
   "mechanism_of_action",
