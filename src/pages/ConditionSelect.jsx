@@ -26,7 +26,8 @@ export default function ConditionSelect() {
 
   const loadOptions = useCallback(async () => {
     try {
-      const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
+      const evidenceResponse = await base44.functions.invoke("getClinicalEvidence", {});
+      const entries = Array.isArray(evidenceResponse?.entries) ? evidenceResponse.entries : [];
       const distinct = (field) => {
         const set = new Set();
         for (const e of entries) {
