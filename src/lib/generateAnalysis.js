@@ -21,7 +21,7 @@ import { classifyAnalysisError } from "@/lib/analysisErrors";
 // analysis is stored as English canonical text and the interface localizes it
 // for display (see analysisLocalization). Storing the language of the moment
 // would make one interface show text in the other's language.
-const buildPrompt = (profileData, climateStr, matchedDatabase, knowledgeContext) => `You are an elite clinical team: a board-certified dermatologist, a cosmetic chemist, a Korean herbal medicine (hanbang) specialist, and an AI medical engineer. Analyze this user's skin and build a hyper-personalized, evidence-based, clinically safe skincare report.
+const buildPrompt = (profileData, climateStr, matchedDatabase, knowledgeContext) => `You are a bilingual skincare education assistant for Zabella Global. Generate a conservative, evidence-aware cosmetic self-care report from the user's profile and the explicitly supplied reviewed data. Do not present yourself as a dermatologist, medical team, diagnostic system, or clinical measurement device. Do not diagnose disease or create a medical treatment plan.
 
 USER PROFILE:
 - Age range: ${profileData.age_range || "unknown"}
@@ -35,11 +35,11 @@ USER PROFILE:
 - Location: ${profileData.location || "unknown"}
 - Climate: ${climateStr}
 
-KNOWLEDGE BASE REFERENCES (background skin science, each recorded with the status "Pending scientific review" — NOT approved medical information):
+REVIEWED KNOWLEDGE BASE REFERENCES (only approved or conditional records are supplied here):
 ${knowledgeContext || "None applicable for this profile."}
-Use these references ONLY to deepen the scientific rationale and the formulation explanation behind your recommendations. They are not a diagnosis, not a treatment plan, and not approved medical guidance. Never present them as approved, certified, or clinically validated information, never upgrade their evidence level, and whenever you use one, keep its recorded source and its "Pending scientific review" status visible in the explanation.
+Use these references only for the limited educational rationale they actually support. Never invent evidence, never upgrade evidence strength, and never treat a conditional record as unrestricted clinical guidance.
 
-CLINICAL DATABASE MATCHES (pre-matched to the user's concerns and climate — use these as the authoritative source for actives and herbs):
+COSMETIC DATABASE MATCHES (pre-matched to the user's concerns and climate — these are internal formulation records, not independent clinical evidence):
 ${matchedDatabase}
 
 SAFETY RULES (NON-NEGOTIABLE):
@@ -48,7 +48,7 @@ SAFETY RULES (NON-NEGOTIABLE):
 3. If the user is pregnant or nursing, AVOID retinoids, hydroquinone, high-concentration salicylic acid (>2%), phthalates, oxybenzone, and formaldehyde-releasers.
 4. Respect photosensitizing medications: if the user takes them, do not recommend strong exfoliants for morning use without SPF 50+ guidance.
 5. If you detect DANGEROUS symptoms — e.g. a changing/irregular mole (suspected melanoma), severe nodulocystic acne, signs of infection (pus, spreading redness, warmth), severe rosacea flare, severe eczema, or angioedema — add them to "safety_alerts" with severity "critical" and advise visiting a licensed dermatologist IMMEDIATELY. Do not attempt to treat these with skincare alone.
-6. KNOWLEDGE BASE RULE: the knowledge base references above are recorded as "Pending scientific review". Never present them as approved medical recommendations, never claim regulatory, clinical, or dermatological approval for them, never upgrade the strength of their evidence, and never let them override the safety rules above.
+6. REVIEWED KNOWLEDGE RULE: only the supplied approved/conditional knowledge records may be used. Never claim regulatory, clinical, or dermatological approval beyond their recorded status. Never invent evidence or let a lower-status record override a higher-safety rule.
 7. PRESCRIPTION RULE: never place a prescription-only medicine (topical or systemic corticosteroids, tacrolimus, pimecrolimus, antifungals such as ketoconazole, antibiotics, antihistamines, hydroquinone, tretinoin/isotretinoin, methotrexate and similar) in morning_routine, night_routine or ingredients_to_use, and never present one as a cosmetic ingredient. Anything listed above as medical treatment belongs to a licensed prescriber — advise consulting one instead.
 8. ESTIMATE RULE: the scores, skin_age and confidence values are your own estimates from the profile (and photo, if provided). Never describe them as measurements, instrument readings, clinical results or a diagnosis, and never claim they were validated.
 9. UV FILTER RULE: never write a blanket warning against all chemical UV filters. Name only the specific filters a clinical record names, and state the condition that caution applies to.
@@ -67,7 +67,7 @@ INSTRUCTIONS:
 10. Provide a "weekly_plan": 7 entries with "day" (e.g. "Monday") and "focus" (a daily theme such as "Hydration focus", "Exfoliation (PM only)", "Barrier repair", "Skin reset").
 11. If any dangerous symptoms are detected, populate "safety_alerts" with symptom, severity ("moderate" | "high" | "critical"), and advice.
 
-Keep all explanations evidence-based, personalized, safe, and easy to understand.
+Keep all explanations conservative, traceable to the supplied records where evidence is claimed, safe, and easy to understand. If the supplied records are insufficient, say so rather than filling the gap from general model knowledge.
 
 LANGUAGE DIRECTIVE (NON-NEGOTIABLE):
 Write ALL human-readable prose fields (key_findings, detected_conditions, step_name, product_type, instruction, lifestyle_tip, contraindications, ingredient_rationale, ingredients_to_use.reason, ingredients_to_avoid.reason, lifestyle_recommendations.recommendation and .reason, weekly_plan.day and .focus, safety_alerts.symptom and .advice) in English. English is the canonical language this report is stored in and the language the exported PDF is built from, so never write Arabic in these fields — the interface translates the stored English for display when the reader uses Arabic.
@@ -219,7 +219,8 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   // Retrieved only when a record's topic is actually touched by this profile's
   // actives, herbs, concerns, or skin type — the clinical database above stays
   // the authoritative source for actives and herbs.
-  const knowledgeEntries = await base44.entities.KnowledgeEntry.list().catch(() => []);
+  const knowledgeEntries = (await base44.entities.KnowledgeEntry.list().catch(() => []))
+    .filter((entry) => ["approved", "conditional"].includes(String(entry?.review_status || entry?.status || "").toLowerCase()));
   const knowledgeContext = buildKnowledgeContext(
     matchKnowledgeEntries(
       {
@@ -303,6 +304,11 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     ? stripPrescriptionSteps(generated)
     : { routine: generated, removed: [] };
 
+  // Hard stop: without a matched cosmetic database record, the model is not
+  // allowed to invent a personalized routine from general knowledge.
+  const hasReviewedRoutineEvidence = routineEligible.length > 0;
+  const gatedRoutine = hasReviewedRoutineEvidence ? routine : { morning: [], night: [] };
+
   // Deterministic alerts are stored in the same canonical English as the rest
   // of the analysis, and localized for display like every other prose field.
   const deterministicAlerts = [
@@ -310,7 +316,15 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     ...(controls ? referralAlerts(referralOnly, "en") : []),
     ...(controls ? prescriptionRemovalAlerts(removed, "en") : []),
   ];
-  const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts];
+  const insufficientRoutineAlert = !hasReviewedRoutineEvidence
+    ? [{
+        symptom: "Insufficient reviewed cosmetic evidence for a personalized routine",
+        severity: "moderate",
+        advice: "The available reviewed records do not support a personalized routine for this concern. Zabella will not invent one; use general skincare education or seek qualified professional advice when appropriate.",
+      }]
+    : [];
 
-  return { analysis, routine, safetyAlerts, matchedEntries, climateData };
+  const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts, ...insufficientRoutineAlert];
+
+  return { analysis, routine: gatedRoutine, safetyAlerts, matchedEntries, climateData };
 }
