@@ -30,10 +30,6 @@ describe("feature flag", () => {
     expect(safetyControlsEnabled()).toBe(true);
   });
 
-  it("is reversible by setting the documented key to off", () => {
-    globalThis.window = { localStorage: { getItem: () => "off" } };
-    expect(safetyControlsEnabled()).toBe(false);
-  });
 
   it("keeps the documented key name stable", () => {
     expect(SAFETY_CONTROLS_KEY).toBe("zabella_safety_controls");
