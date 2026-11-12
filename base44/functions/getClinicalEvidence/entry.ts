@@ -42,12 +42,40 @@ export default async function(req: Request): Promise<Response> {
     const body = await req.json();
     const concerns = Array.isArray(body?.concerns) ? body.concerns : [];
     const climate = body?.climate || "";
-    if (!concerns.length) return Response.json({ entries: [] });
 
     const result = await base44.asServiceRole.entities.ClinicalEntry.list("-created_date", 500);
     const entries = Array.isArray(result) ? result : (result?.items || []);
     const out = [];
     const seen = new Set();
+
+    if (!concerns.length) {
+      for (const e of entries) {
+        if (seen.has(e.id)) continue;
+        seen.add(e.id);
+        out.push({
+          id: e.id,
+          record_id: e.record_id,
+          skin_concern: e.skin_concern,
+          symptoms: e.symptoms,
+          severity_level: e.severity_level,
+          climate_type: e.climate_type,
+          fitzpatrick_suitability: e.fitzpatrick_suitability,
+          pregnancy_safe: e.pregnancy_safe,
+          cosmetic_active_ingredient: e.cosmetic_active_ingredient,
+          mechanism_of_action: e.mechanism_of_action,
+          expected_timeframe: e.expected_timeframe,
+          korean_herbal_extract: e.korean_herbal_extract,
+          hanbang_pathogen: e.hanbang_pathogen,
+          visceral_system: e.visceral_system,
+          classical_formula: e.classical_formula,
+          acupoint_meridian: e.acupoint_meridian,
+          contraindications: e.contraindications,
+          conflicting_ingredients: e.conflicting_ingredients,
+          lifestyle_recommendation: e.lifestyle_recommendation
+        });
+      }
+      return Response.json({ entries: out.slice(0, 500) });
+    }
 
     for (const concern of concerns) {
       const c = normalize(concern);
