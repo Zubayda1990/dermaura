@@ -26,20 +26,10 @@ export default function DailyCare() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const [recs, setRecs] = useState({});
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      const res = await base44.entities.GuidelineRecommendation.filter(
-        { guideline_key: GUIDELINE_KEY, recommendation_id: { $in: ["R1", "R6", "R23"] } },
-        { limit: 10 }
-      );
-      const items = res.items || res || [];
-      const map = {};
-      items.forEach((r) => { map[r.recommendation_id] = r; });
-      if (alive) setRecs(map);
-    })();
-    return () => { alive = false; };
-  }, []);
+  // BAD rosacea recommendations remain withheld from the patient-facing page
+  // until qualified Zabella clinical review is complete.
+  const cite = () => null;
+  const steps = [];
 
   const cite = (id) => {
     const rec = recs[id];
@@ -111,11 +101,11 @@ export default function DailyCare() {
           </p>
         </motion.div>
 
-        <div className="mt-5 rounded-xl border border-border bg-accent/50 p-4">
+        <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
           <p className="text-xs text-muted-foreground leading-relaxed">
             {ar
-              ? "تعليم عام من دليل BAD 2021 للوردية (Br J Dermatol 2021;185:725–735)، يعكس الممارسة في المملكة المتحدة، وبانتظار مراجعة سريرية مؤهّلة في Zabella. ليس تشخيصًا ولا خطة علاج شخصية."
-              : "General education from the BAD 2021 rosacea guideline (Br J Dermatol 2021;185:725–735). It reflects UK practice and is pending qualified clinical review in Zabella. Not a diagnosis or a personal treatment plan."}
+              ? "توصيات دليل الوردية المخزنة في Zabella لم تُعتمد بعد للمحتوى الموجّه للمستخدم، لذلك لن نعرضها كإرشادات صحية قبل اكتمال المراجعة المؤهلة."
+              : "The stored rosacea guideline recommendations have not yet been approved for patient-facing content in Zabella, so they are withheld until qualified review is complete."}
           </p>
         </div>
 
@@ -133,17 +123,9 @@ export default function DailyCare() {
         </Link>
 
         <div className="space-y-3 mt-6">
-          {steps.map((s, i) => (
-            <DailyCareStep
-              key={s.label + i}
-              index={i + 1}
-              icon={s.icon}
-              title={s.title}
-              body={s.body}
-              citation={cite(s.label)}
-              delay={i * 0.05}
-            />
-          ))}
+          {ar
+            ? "لن يتم توليد توصيات للوردية من مصدر غير معتمد. تبقى المادة متاحة للمراجعين داخل مساحة المراجعة العلمية."
+            : "Zabella will not generate rosacea guidance from an unapproved source. The material remains available to reviewers inside the scientific review workspace."}
         </div>
 
         <div className="mt-6 rounded-2xl border border-destructive/30 bg-destructive/5 p-5">
@@ -158,17 +140,13 @@ export default function DailyCare() {
               ? "راجع طبيب عيون بسرعة إذا كان لديك ألم في العين أو ألم عند تحريك العين، أو نقص أو تشوّش في الرؤية، أو ألم يمنعك من النوم، أو انزعاج عيني أو إفرازات لزجة تستمر رغم المرطبات ونظافة الجفون. الأعراض الوجهية الشديدة أو المستمرة تستدعي طبيب جلدية."
               : "See an eye doctor promptly for eye pain, pain when moving the eye, reduced or blurred vision, pain that keeps you awake at night, or eye discomfort or sticky discharge that persists despite lubricants and lid hygiene. Persistent or severe facial symptoms need a dermatologist."}
           </p>
-          {cite("R23") && (
-            <p className="text-[11px] text-muted-foreground mt-3 inline-flex items-center rounded-full border border-border bg-background px-2.5 py-1">
-              {cite("R23")}
-            </p>
-          )}
+          
         </div>
 
         <p className="text-xs text-muted-foreground leading-relaxed mt-6">
           {ar
-            ? "المصدر: BAD 2021 rosacea guideline — British Journal of Dermatology 2021;185:725–735. التوصيات معروضة دون أي جرعات أو تركيزات أو تكرار."
-            : "Source: BAD 2021 rosacea guideline — British Journal of Dermatology 2021;185:725–735. Recommendations are shown without any dose, concentration or frequency."}
+            ? "حالة المحتوى: محجوب عن واجهة المستخدم إلى حين اكتمال المراجعة العلمية المؤهلة."
+            : "Content status: withheld from the user-facing experience until qualified scientific review is complete."}
         </p>
       </div>
     </div>
