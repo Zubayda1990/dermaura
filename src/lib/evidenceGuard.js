@@ -10,8 +10,7 @@
  * tamper-proof or complete server-side medical control — see
  * base44/shared/SAFETY_CONTROLS.md.
  *
- * Reversible at runtime: set localStorage "zabella_safety_controls" to "off"
- * to restore the previous presentation without a code change.
+ * There is intentionally no runtime disable switch.
  */
 
 import { splitActiveIngredients } from "./clinicalSafety";
@@ -20,11 +19,9 @@ export const SAFETY_CONTROLS_KEY = "zabella_safety_controls";
 
 /** True unless an operator has explicitly switched the controls off. */
 export function safetyControlsEnabled() {
-  try {
-    return window.localStorage.getItem(SAFETY_CONTROLS_KEY) !== "off";
-  } catch {
-    return true;
-  }
+  // Safety controls are always on. There is intentionally no client-side
+  // switch that can disable these presentation safeguards.
+  return true;
 }
 
 // Conditions that are medical diseases rather than cosmetic concerns. A record
