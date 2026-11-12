@@ -2,6 +2,24 @@ import base44 from "@base44/vite-plugin"
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+// Manual chunk groups, expressed as a function because Vite 8 (Rolldown) only
+// accepts a function for `manualChunks`; the previous object form throws at build.
+const VENDOR_CHUNKS = [
+  { name: 'react-vendor', deps: ['react', 'react-dom', 'react-router-dom'] },
+  { name: 'recharts', deps: ['recharts'] },
+  { name: 'framer-motion', deps: ['framer-motion'] },
+  { name: 'pdf-libs', deps: ['jspdf', 'html2canvas'] },
+];
+
+function manualChunks(id) {
+  if (!id.includes('node_modules')) return;
+  for (const chunk of VENDOR_CHUNKS) {
+    if (chunk.deps.some((dep) => id.includes(`/node_modules/${dep}/`))) {
+      return chunk.name;
+    }
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -19,12 +37,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          recharts: ['recharts'],
-          'framer-motion': ['framer-motion'],
-          'pdf-libs': ['jspdf', 'html2canvas'],
-        },
+        manualChunks,
       },
     },
   },
