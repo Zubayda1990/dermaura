@@ -1,42 +1,22 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Droplets, Leaf, Sun, Flame, AlertTriangle, Bell } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import DailyCareStep from "@/components/daily-care/DailyCareStep";
+
 import { useLanguage } from "@/lib/LanguageContext";
 import { goBack } from "@/lib/navBack";
 
-const GUIDELINE_KEY = "SRC-DOC-BAD-ROSACEA-2021";
 
-const STRENGTH = {
-  strong_for: { en: "strong recommendation for (Offer)", ar: "توصية قوية (Offer)" },
-  weak_for: { en: "weak recommendation for (Consider)", ar: "توصية ضعيفة (Consider)" },
-  good_practice_point: { en: "good practice point", ar: "نقطة ممارسة جيدة" },
-  strong_against: { en: "strong recommendation against", ar: "توصية قوية ضد" },
-  no_recommendation: { en: "no recommendation", ar: "لا توصية" },
-};
 
 export default function DailyCare() {
   const navigate = useNavigate();
   const { lang, isRTL } = useLanguage();
   const ar = lang === "ar";
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
-  const [recs, setRecs] = useState({});
 
-  // BAD rosacea recommendations remain withheld from the patient-facing page
-  // until qualified Zabella clinical review is complete.
-  const cite = () => null;
-  const steps = [];
-
-  const cite = (id) => {
-    const rec = recs[id];
-    if (!rec) return null;
-    const strength = STRENGTH[rec.strength] ? STRENGTH[rec.strength][lang] : rec.strength;
-    return `${rec.recommendation_id} · ${strength}`;
-  };
 
   const steps = [
     {
