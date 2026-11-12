@@ -17,7 +17,7 @@ import { splitActiveIngredients } from "./clinicalSafety";
 
 export const SAFETY_CONTROLS_KEY = "zabella_safety_controls";
 
-/** True unless an operator has explicitly switched the controls off. */
+/** Safety controls are always enabled; there is no runtime disable switch. */
 export function safetyControlsEnabled() {
   // Safety controls are always on. There is intentionally no client-side
   // switch that can disable these presentation safeguards.
