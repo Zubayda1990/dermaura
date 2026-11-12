@@ -29,7 +29,11 @@ export default function AIResults() {
 
   const loadMatches = useCallback(async (sel) => {
     try {
-      const entries = await base44.entities.ClinicalEntry.list("-created_date", 500);
+      const evidenceResponse = await base44.functions.invoke("getClinicalEvidence", {
+        concerns: sel.concern ? [sel.concern] : [],
+        climate: sel.climate || "",
+      });
+      const entries = Array.isArray(evidenceResponse?.entries) ? evidenceResponse.entries : [];
       const matched = matchBySelection(sel, entries);
       // The clinical database is stored in English only; on the Arabic interface
       // the matched rows are rendered through one translation pass so the screen
