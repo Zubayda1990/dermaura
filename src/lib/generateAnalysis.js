@@ -208,7 +208,13 @@ async function fetchClimate(profileData) {
 export async function generateAnalysis({ profileData, imageUrl = null, lang = "en" } = {}) {
   const climateData = await fetchClimate(profileData);
 
-  const clinicalEntries = await base44.entities.ClinicalEntry.list();
+  const clinicalEvidenceResponse = await base44.functions.invoke("getClinicalEvidence", {
+    concerns: profileData.concerns || [],
+    climate: climateData?.current || {},
+  });
+  const clinicalEntries = Array.isArray(clinicalEvidenceResponse?.entries)
+    ? clinicalEvidenceResponse.entries
+    : [];
   const matchedEntries = matchClinicalEntries(
     profileData.concerns || [],
     climateData?.current || {},
