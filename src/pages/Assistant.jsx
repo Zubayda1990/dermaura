@@ -174,7 +174,7 @@ export default function Assistant() {
             <p className="text-sm text-muted-foreground leading-relaxed">
               {ar
                 ? "اسأل عن مكوّن، ترطيب، تنظيف، أو ترتيب الروتين. سأوضح مصدر المعلومة وحالة مراجعتها عند توفر دليل مناسب."
-                : "Ask about an ingredient, hydration, cleansing, or routine order. I cite the record, its source and review status with every point."}
+                : "Ask about an ingredient, hydration, cleansing, or routine order. I’ll show the source and review status when suitable evidence is available."}
             </p>
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) => (
