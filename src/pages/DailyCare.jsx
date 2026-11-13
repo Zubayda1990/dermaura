@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Droplets, Leaf, Sun, Flame, AlertTriangle, Bell } from "lucide-react";
+import { ArrowLeft, ArrowRight, AlertTriangle, Bell } from "lucide-react";
 
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -17,41 +17,6 @@ export default function DailyCare() {
   const ar = lang === "ar";
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
-
-  const steps = [
-    {
-      icon: Droplets,
-      label: "R6",
-      title: ar ? "نظّف بِلُطف" : "Wash gently",
-      body: ar
-        ? "بعض المصابين بالوردية يجدون أن تنظيف البشرة بالملطّفات (الإيمولنت) ألطف من الصابون والمنتجات المحتوية على مواد منظّفة (detergents). إذا كان الصابون يزيد الاحمرار أو اللسع عندك، تجنّبه."
-        : "Some people with rosacea find washing with emollients gentler than soap and detergent-containing cleansers. If soap makes your flushing or stinging worse, avoid it.",
-    },
-    {
-      icon: Leaf,
-      label: "R6",
-      title: ar ? "رطّب بانتظام" : "Moisturise regularly",
-      body: ar
-        ? "الترطيب المنتظم يساعد بعض المصابين على تخفيف الجفاف والشدّ. اختر مرطبًا بسيطًا، وأخبر طبيبك إذا استمر التهيّج."
-        : "Regular moisturising helps some people reduce dryness and tightness. Choose a simple moisturiser, and tell your clinician if irritation continues.",
-    },
-    {
-      icon: Sun,
-      label: "R6",
-      title: ar ? "احمِ بشرتك من الشمس" : "Protect from the sun",
-      body: ar
-        ? "الحماية من أشعة الشمس جزء من العناية اليومية، لأن الشمس من أبرز العوامل التي تزيد الاحمرار والخفقات."
-        : "Sun protection is part of daily care, because sun exposure is one of the best-recognised factors that aggravate flushing.",
-    },
-    {
-      icon: Flame,
-      label: "R1",
-      title: ar ? "قلّل المهيّجات المعروفة" : "Reduce known triggers",
-      body: ar
-        ? "الكحول، والتعرّض للشمس، والمشروبات الساخنة، والأطعمة الحارّة هي العوامل المهيّجة المعروفة. لا حاجة لتجنّب كل شيء؛ لاحظ ما يزيد حالتك تحديدًا."
-        : "Alcohol, sun exposure, hot drinks and spicy food are the recognised aggravating factors. You do not need to avoid everything — notice what actually affects your skin.",
-    },
-  ];
 
   return (
     <div className="min-h-screen bg-background pb-16">
