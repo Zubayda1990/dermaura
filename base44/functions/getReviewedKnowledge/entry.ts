@@ -1,0 +1,41 @@
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+
+const APPROVED = new Set(['approved', 'conditional']);
+
+export default async function(req: Request): Promise<Response> {
+  try {
+    const base44 = createClientFromRequest(req);
+    const result = await base44.asServiceRole.entities.KnowledgeEntry.list('-created_date', 500);
+    const entries = Array.isArray(result) ? result : (result?.items || []);
+
+    const safeEntries = entries
+      .filter((entry) => APPROVED.has(String(entry?.review_status || '').trim().toLowerCase()))
+      .map((entry) => ({
+        id: entry.id,
+        knowledge_id: entry.knowledge_id,
+        category_en: entry.category_en,
+        category_ar: entry.category_ar,
+        topic_en: entry.topic_en,
+        topic_ar: entry.topic_ar,
+        scientific_information_en: entry.scientific_information_en,
+        scientific_information_ar: entry.scientific_information_ar,
+        practical_application_en: entry.practical_application_en,
+        practical_application_ar: entry.practical_application_ar,
+        safety_warnings_en: entry.safety_warnings_en,
+        safety_warnings_ar: entry.safety_warnings_ar,
+        source_title_en: entry.source_title_en,
+        source_title_ar: entry.source_title_ar,
+        source_page: entry.source_page,
+        evidence_type: entry.evidence_type,
+        review_status: entry.review_status,
+        notes: entry.notes,
+      }));
+
+    return Response.json({ entries: safeEntries });
+  } catch (error) {
+    return Response.json(
+      { error: error?.message || 'Reviewed knowledge lookup failed' },
+      { status: 500 }
+    );
+  }
+}
