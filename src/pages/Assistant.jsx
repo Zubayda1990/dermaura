@@ -119,7 +119,7 @@ export default function Assistant() {
         <div>
           <h1 className="text-xl font-heading font-semibold">{ar ? "مساعد عيادة Zabella" : "Zabella Clinic Assistant"}</h1>
           <p className="text-xs text-muted-foreground mt-1">
-            {ar ? "يجيب من ذاكرة التطبيق فقط، مع ذكر المصدر وحالة المراجعة" : "Answers from the app memory only, with source and review status"}
+            {ar ? "يجيب من المعرفة المراجعة فقط، مع ذكر المصدر وحالة المراجعة" : "Answers from reviewed knowledge only, with source and review status"}
           </p>
         </div>
         <button
@@ -173,7 +173,7 @@ export default function Assistant() {
           <div className="bg-card border border-border rounded-2xl p-5 pearl-glow space-y-3">
             <p className="text-sm text-muted-foreground leading-relaxed">
               {ar
-                ? "اسأل عن مكوّن، ترطيب، تنظيف، أو ترتيب الروتين. سأذكر رقم السجل والمصدر وحالة المراجعة مع كل معلومة."
+                ? "اسأل عن مكوّن، ترطيب، تنظيف، أو ترتيب الروتين. سأوضح مصدر المعلومة وحالة مراجعتها عند توفر دليل مناسب."
                 : "Ask about an ingredient, hydration, cleansing, or routine order. I cite the record, its source and review status with every point."}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -195,7 +195,7 @@ export default function Assistant() {
         {busy && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground ps-9">
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            {ar ? "يقرأ من الذاكرة…" : "Reading the memory…"}
+            {ar ? "يتحقق من المعرفة المراجعة…" : "Checking reviewed knowledge…"}
           </div>
         )}
 
