@@ -4,11 +4,28 @@ export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
 
+    let user;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      return Response.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
+    if (!user?.id) {
+      return Response.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
     const body = await req.json();
-    const { name, email, message } = body;
+    const name = String(body?.name || '').trim();
+    const email = String(body?.email || '').trim();
+    const message = String(body?.message || '').trim();
 
     if (!name || !email || !message) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 });
+    }
+
+    if (name.length > 120 || email.length > 320 || message.length > 5000) {
+      return Response.json({ error: 'Input exceeds allowed length' }, { status: 400 });
     }
 
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlesheets');
