@@ -39,6 +39,18 @@ function climateKeywords(climate) {
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+
+    let user;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      return Response.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
+    if (!user?.id) {
+      return Response.json({ error: 'Authentication required' }, { status: 401 });
+    }
+
     const body = await req.json();
     const concerns = Array.isArray(body?.concerns) ? body.concerns : [];
     const climate = body?.climate || "";
