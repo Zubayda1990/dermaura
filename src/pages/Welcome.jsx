@@ -91,6 +91,13 @@ export default function Welcome() {
               {t("clinic.ctaScan")}
             </motion.button>
             <button
+              onClick={() => navigate("/assistant")}
+              className="min-h-[44px] px-5 py-3 rounded-full border border-primary/30 bg-background/80 text-sm font-semibold text-foreground hover:text-primary hover:border-primary/50 flex items-center gap-2"
+            >
+              <BrainCircuit className="w-4 h-4" />
+              {lang === "ar" ? "جرّبي المساعد المبني على المعرفة المراجعة" : "Try the evidence-governed assistant"}
+            </button>
+            <button
               onClick={() => navigate("/intake")}
               className="text-sm font-medium underline underline-offset-4 decoration-border hover:text-primary min-h-[44px] px-2"
             >
