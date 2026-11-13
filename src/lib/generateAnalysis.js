@@ -225,8 +225,10 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   // Retrieved only when a record's topic is actually touched by this profile's
   // actives, herbs, concerns, or skin type — the clinical database above stays
   // the authoritative source for actives and herbs.
-  const knowledgeEntries = (await base44.entities.KnowledgeEntry.list().catch(() => []))
-    .filter((entry) => ["approved", "conditional"].includes(String(entry?.review_status || entry?.status || "").toLowerCase()));
+  const reviewedKnowledgeResponse = await base44.functions.invoke("getReviewedKnowledge", {});
+  const knowledgeEntries = Array.isArray(reviewedKnowledgeResponse?.entries)
+    ? reviewedKnowledgeResponse.entries
+    : [];
   const knowledgeContext = buildKnowledgeContext(
     matchKnowledgeEntries(
       {
