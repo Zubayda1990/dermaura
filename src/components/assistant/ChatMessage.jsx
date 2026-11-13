@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, User, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -61,7 +61,7 @@ export default function ChatMessage({ message }) {
 
         {!isUser && failed && (
           <p className="mt-2 text-[11px] text-destructive">
-            {lang === "ar" ? "تعذر إكمال القراءة من الذاكرة" : "Could not complete the memory lookup"}
+            {lang === "ar" ? "تعذر إكمال التحقق من الدليل. حاول مرة أخرى." : "The evidence check could not be completed. Please try again."}
           </p>
         )}
       </div>
