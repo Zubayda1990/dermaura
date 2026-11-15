@@ -149,6 +149,7 @@ const AuthenticatedApp = () => {
               <Route path="/product-validation" element={<ProductValidation />} />
               <Route path="/competition-readiness" element={<CompetitionReadiness />} />
               <Route path="/competition-evidence-pack" element={<CompetitionEvidencePack />} />
+              <Route path="/competition-demo" element={<CompetitionDemo />} />
               <Route path="/daily-care" element={<DailyCare />} />
               <Route path="/reminders" element={<Reminders />} />
               <Route path="*" element={<PageNotFound />} />
