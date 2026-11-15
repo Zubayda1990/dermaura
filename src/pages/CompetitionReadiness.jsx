@@ -145,9 +145,14 @@ export default function CompetitionReadiness() {
                   ? "لا نحتاج الآن إلى إضافة عشرات الميزات. الأولوية هي تنفيذ 5–8 مقابلات مستخدمين، ثم اختبار مهمة محددة، وتسجيل النتائج في Product Validation. بعدها نقرر Continue أو Narrow أو Pivot."
                   : "Do not add dozens of features now. The priority is 5–8 user interviews, then a defined task test, recorded in Product Validation. After that, decide Continue, Narrow, or Pivot."}
               </p>
-              <button onClick={() => navigate("/product-validation")} className="mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-medium min-h-[44px]">
-                {isAr ? "فتح Product Validation" : "Open Product Validation"}
-              </button>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <button onClick={() => navigate("/product-validation")} className="rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-medium min-h-[44px]">
+                  {isAr ? "فتح Product Validation" : "Open Product Validation"}
+                </button>
+                <button onClick={() => navigate("/competition-evidence-pack")} className="rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium min-h-[44px]">
+                  {isAr ? "فتح Competition Evidence Pack" : "Open Competition Evidence Pack"}
+                </button>
+              </div>
             </div>
           </div>
         </section>
