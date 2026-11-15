@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { BrainCircuit, ClipboardList, SearchCheck, ShieldCheck, ArrowRight, ArrowLeft } from "lucide-react";
+import { BrainCircuit, ClipboardList, SearchCheck, ShieldCheck } from "lucide-react";
 import PublicPageShell from "@/components/public/PublicPageShell";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -49,10 +49,10 @@ export default function HowItWorks() {
 
           <div className="rounded-2xl border border-primary/15 bg-primary/[0.03] p-5 mb-8">
             <p className="text-xs font-semibold text-primary mb-2">
-              {t("web.how.title")}
+              {t("web.how.agentLabel")}
             </p>
             <p className="text-sm leading-7 text-foreground/80">
-              {t("web.how.subtitle")}
+              {t("web.how.agentDesc")}
             </p>
           </div>
         </motion.div>
