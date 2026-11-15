@@ -40,8 +40,8 @@ export default function ChatComposer({ value, onChange, onSend, disabled, empty 
       {empty && (
         <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
           {lang === "ar"
-            ? "إجابات من ذاكرة Zabella السريرية قيد المراجعة العلمية — معلومات تعليمية وليست تشخيصاً أو خطة علاج."
-            : "Answers come from Zabella's clinical memory, pending scientific review — educational information, not a diagnosis or treatment plan."}
+            ? "المساعد يستخدم المعرفة التي اجتازت بوابة المراجعة فقط. المعلومات تعليمية وليست تشخيصاً أو خطة علاج."
+            : "The assistant uses only knowledge that has passed the review gate. Information is educational, not a diagnosis or treatment plan."}
         </p>
       )}
     </div>
