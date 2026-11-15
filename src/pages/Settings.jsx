@@ -154,7 +154,24 @@ export default function Settings() {
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </Link>
             <Link
-              to="/agent-evaluation"\n              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"\n            >\n              <ShieldCheck className="w-5 h-5 text-primary shrink-0" />\n              <div className="flex-1">\n                <p className="text-base font-heading font-semibold">\n                  {lang === "ar" ? "تقييم وكيل Zabella" : "Zabella Agent Evaluation"}\n                </p>\n                <p className="text-sm text-muted-foreground leading-relaxed">\n                  {lang === "ar"\n                    ? "ست حالات اختبار لمسارات القرار الأساسية للوكيل"\n                    : "Six test cases for the agent’s core decision paths"}\n                </p>\n              </div>\n              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />\n            </Link>\n            <Link\n              to="/batch-audit"
+              to="/agent-evaluation"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "تقييم وكيل Zabella" : "Zabella Agent Evaluation"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "ست حالات اختبار لمسارات القرار الأساسية للوكيل"
+                    : "Six test cases for the agent’s core decision paths"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
+              to="/batch-audit"
               className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
             >
               <ScanLine className="w-5 h-5 text-primary shrink-0" />
