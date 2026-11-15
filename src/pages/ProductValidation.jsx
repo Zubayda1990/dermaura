@@ -12,6 +12,7 @@ const emptyForm = {
   participant_code: "",
   date: new Date().toISOString().slice(0, 10),
   problem_observed: "",
+  problem_confirmed: "unclear",
   current_workflow: "",
   uncertainty_point: "",
   sources_used: "",
@@ -41,6 +42,7 @@ const fieldLabels = {
   professional_review_preference: ["متى يريد مراجعة مختص؟", "When would they want professional review?"],
   notes: ["ملاحظات", "Notes"],
   decision_rationale: ["مبرر قرار البوابة", "Decision-gate rationale"],
+  problem_confirmed: ["هل وصف المشارك المشكلة كمشكلة حقيقية/حديثة؟", "Did the participant independently describe the problem as real/recent?"],
 };
 
 function Label({ htmlFor, ar, en, isAr }) {
@@ -77,9 +79,15 @@ export default function ProductValidation() {
     const tasks = records.filter((r) => r.record_type === "task_test");
     const completed = tasks.filter((r) => r.task_completed).length;
     const understood = tasks.filter((r) => r.evidence_label_understood).length;
+    const timedTasks = tasks.filter((r) => Number.isFinite(Number(r.task_time_seconds)) && Number(r.task_time_seconds) > 0);
+    const medianTime = timedTasks.length ? [...timedTasks.map((r) => Number(r.task_time_seconds))].sort((a,b) => a-b)[Math.floor(timedTasks.length / 2)] : null;
     const decisions = records.filter((r) => r.record_type === "decision_gate");
     const latestDecision = decisions[0]?.decision || "not_yet";
-    return { interviews: interviews.length, tasks: tasks.length, completed, understood, latestDecision };
+    const problemYes = interviews.filter((r) => r.problem_confirmed === "yes").length;
+    const problemSignal = interviews.length ? Math.round((problemYes / interviews.length) * 100) : null;
+    const completionRate = tasks.length ? Math.round((completed / tasks.length) * 100) : null;
+    const labelRate = tasks.length ? Math.round((understood / tasks.length) * 100) : null;
+    return { interviews: interviews.length, tasks: tasks.length, completed, understood, latestDecision, medianTime, problemSignal, completionRate, labelRate };
   }, [records]);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -160,6 +168,47 @@ export default function ProductValidation() {
               </div>
             ))}
           </div>
+
+          <div className="mt-4 rounded-2xl border border-border bg-background p-4">
+            <p className="text-xs font-semibold">{isAr ? "مؤشرات التحقق الحالية" : "Current validation metrics"}</p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3 text-xs">
+              <div><span className="text-muted-foreground">{isAr ? "المشاركون الذين وصفوا المشكلة" : "Participants confirming problem"}</span><p className="font-semibold mt-1">{stats.problemSignal === null ? "—" : `${stats.problemSignal}%`}</p></div>
+              <div><span className="text-muted-foreground">{isAr ? "إكمال المهام" : "Task completion"}</span><p className="font-semibold mt-1">{stats.completionRate === null ? "—" : `${stats.completionRate}%`}</p></div>
+              <div><span className="text-muted-foreground">{isAr ? "فهم حالة الدليل" : "Evidence-label comprehension"}</span><p className="font-semibold mt-1">{stats.labelRate === null ? "—" : `${stats.labelRate}%`}</p></div>
+              <div><span className="text-muted-foreground">{isAr ? "الوسيط الزمني" : "Median task time"}</span><p className="font-semibold mt-1">{stats.medianTime === null ? "—" : `${stats.medianTime}s`}</p></div>
+            </div>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-border bg-card p-5 sm:p-7">
+          <div className="flex items-center gap-3 mb-4">
+            <Target className="w-5 h-5 text-primary" />
+            <div>
+              <h2 className="text-lg font-heading font-semibold">{isAr ? "خطة التحقق الميداني" : "Field validation plan"}</h2>
+              <p className="text-xs text-muted-foreground mt-1">{isAr ? "هذه الخطة تختبر فرضية المنتج؛ لا تُنتج ادعاءات عن فعالية سريرية." : "This plan tests the product hypothesis; it does not establish clinical effectiveness."}</p>
+            </div>
+          </div>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="rounded-2xl border border-border p-4">
+              <p className="text-xs font-semibold">{isAr ? "العينة" : "Sample"}</p>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{isAr ? "5–8 مستخدمين بالغين لديهم تجربة حديثة في اختيار أو تغيير منتج/روتين للعناية بالبشرة." : "5–8 adult skincare consumers with a recent experience choosing or changing a product/routine."}</p>
+            </div>
+            <div className="rounded-2xl border border-border p-4">
+              <p className="text-xs font-semibold">{isAr ? "أسئلة المقابلة" : "Interview prompts"}</p>
+              <ul className="mt-2 text-sm text-muted-foreground space-y-2 list-disc ms-4">
+                <li>{isAr ? "ماذا فعلت آخر مرة اخترت/غيّرت فيها منتجًا؟" : "What did you do the last time you chose/changed a product?"}</li>
+                <li>{isAr ? "أين كان أكبر جهد أو عدم يقين؟" : "Where was the biggest effort or uncertainty?"}</li>
+                <li>{isAr ? "هل ستفيدك إجابة بمصادر وحالة مراجعة واضحة؟ ولماذا؟" : "Would source-linked guidance with review status help? Why?"}</li>
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-border p-4">
+              <p className="text-xs font-semibold">{isAr ? "اختبار المهمة" : "Task test"}</p>
+              <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{isAr ? "أعطي المستخدم مهمة محددة لاختيار/مقارنة روتين أساسي، وسجلي الإكمال والوقت وفهم Labels، ثم اسألي هل كان الحل مفيدًا أم أن دليلًا أبسط يكفي." : "Give one defined basic routine-selection/comparison task; record completion, time, label comprehension, and whether a simpler guide would suffice."}</p>
+            </div>
+          </div>
+          <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-xs leading-relaxed text-muted-foreground">
+            {isAr ? "قاعدة القرار: لا تعلني Product-Market Fit من هذه الصفحة. بعد 5–8 مقابلات واختبارات، سجلي قرارًا بشريًا: استمرار، تضييق، تغيير اتجاه، أو لم نقرر بعد، مع تبرير يستند إلى البيانات المسجلة." : "Decision rule: do not declare Product-Market Fit from this page. After 5–8 interviews and task tests, record a human decision: continue, narrow, pivot, or not yet, with a rationale grounded in the recorded data."}
+          </div>
         </section>
 
         <section className="rounded-3xl border border-border bg-card p-5 sm:p-7">
@@ -193,6 +242,14 @@ export default function ProductValidation() {
 
             {form.record_type === "interview" && (
               <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="problem_confirmed" ar={fieldLabels.problem_confirmed[0]} en={fieldLabels.problem_confirmed[1]} isAr={isAr} />
+                  <select id="problem_confirmed" value={form.problem_confirmed} onChange={(e) => update("problem_confirmed", e.target.value)} className="w-full rounded-xl border border-border bg-background px-3 py-3 text-sm">
+                    <option value="yes">{isAr ? "نعم، وصفها كمشكلة حقيقية/حديثة" : "Yes, a real/recent problem"}</option>
+                    <option value="no">{isAr ? "لا" : "No"}</option>
+                    <option value="unclear">{isAr ? "غير واضح" : "Unclear"}</option>
+                  </select>
+                </div>
                 {["problem_observed","current_workflow","uncertainty_point","sources_used","perceived_value","professional_review_preference"].map((key) => (
                   <div key={key} className="space-y-2">
                     <Label htmlFor={key} ar={fieldLabels[key][0]} en={fieldLabels[key][1]} isAr={isAr} />
