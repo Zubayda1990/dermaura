@@ -154,7 +154,7 @@ export default function Settings() {
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </Link>
             <Link
-              to="/batch-audit"
+              to="/agent-evaluation"\n              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"\n            >\n              <ShieldCheck className="w-5 h-5 text-primary shrink-0" />\n              <div className="flex-1">\n                <p className="text-base font-heading font-semibold">\n                  {lang === "ar" ? "تقييم وكيل Zabella" : "Zabella Agent Evaluation"}\n                </p>\n                <p className="text-sm text-muted-foreground leading-relaxed">\n                  {lang === "ar"\n                    ? "ست حالات اختبار لمسارات القرار الأساسية للوكيل"\n                    : "Six test cases for the agent’s core decision paths"}\n                </p>\n              </div>\n              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />\n            </Link>\n            <Link\n              to="/batch-audit"
               className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
             >
               <ScanLine className="w-5 h-5 text-primary shrink-0" />
