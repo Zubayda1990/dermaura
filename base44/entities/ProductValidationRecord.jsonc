@@ -1,0 +1,106 @@
+{
+  "name": "ProductValidationRecord",
+  "type": "object",
+  "properties": {
+    "record_type": {
+      "type": "string",
+      "enum": [
+        "interview",
+        "task_test",
+        "decision_gate"
+      ]
+    },
+    "participant_code": {
+      "type": "string",
+      "description": "Anonymous participant code only; no name or contact details."
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "problem_observed": {
+      "type": "string"
+    },
+    "current_workflow": {
+      "type": "string"
+    },
+    "uncertainty_point": {
+      "type": "string"
+    },
+    "sources_used": {
+      "type": "string"
+    },
+    "task_name": {
+      "type": "string"
+    },
+    "task_completed": {
+      "type": "boolean"
+    },
+    "task_time_seconds": {
+      "type": "number"
+    },
+    "evidence_label_understood": {
+      "type": "boolean"
+    },
+    "preferred_simpler_option": {
+      "type": "string"
+    },
+    "perceived_value": {
+      "type": "string"
+    },
+    "professional_review_preference": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "continue",
+        "narrow",
+        "pivot",
+        "not_yet"
+      ]
+    },
+    "decision_rationale": {
+      "type": "string"
+    },
+    "problem_confirmed": {
+      "type": "string",
+      "enum": [
+        "yes",
+        "no",
+        "unclear"
+      ],
+      "description": "Whether the participant independently described the target problem as a real/recent problem; product discovery only."
+    }
+  },
+  "required": [
+    "record_type",
+    "participant_code",
+    "date"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
