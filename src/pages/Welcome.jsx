@@ -169,7 +169,6 @@ export default function Welcome() {
             })}
           </div>
         </section>
-      </div>
 
       <PublicFooter />
     </div>
