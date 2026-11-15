@@ -171,6 +171,23 @@ export default function Settings() {
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </Link>
             <Link
+              to="/competition-readiness"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <BarChart3 className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "جاهزية Zabella للمنافسة" : "Zabella Competition Readiness"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "خارطة المشروع من المشكلة إلى الدليل والوكيل والتحقق"
+                    : "Project map from problem to evidence, agent, and validation"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
               to="/agent-evaluation"
               className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
             >
