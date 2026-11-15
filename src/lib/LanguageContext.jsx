@@ -456,7 +456,7 @@ const translations = {
     "web.how.title": "How It Works",
     "web.how.subtitle": "A guided agent workflow that checks evidence and scope before it decides how to respond.",
     "web.how.agentLabel": "How the agent works",
-    "web.how.agentDesc": "Zabella does not simply generate text; it routes each question through knowledge and governance checks before deciding what to do."
+    "web.how.agentDesc": "Zabella does not simply generate text; it routes each question through knowledge and governance checks before deciding what to do.",
     "web.how.step1Title": "Understand the question",
     "web.how.step1Desc": "Zabella identifies the skincare goal and checks whether important context is missing before it proceeds.",
     "web.how.step2Title": "Retrieve reviewed evidence",
@@ -1081,7 +1081,7 @@ const translations = {
     "web.how.title": "كيف تعمل المنصة",
     "web.how.subtitle": "مسار وكيل موجّه يتحقق من الدليل والنطاق قبل أن يقرر كيف يستجيب.",
     "web.how.agentLabel": "كيف يعمل الوكيل",
-    "web.how.agentDesc": "Zabella لا يكتفي بتوليد نص؛ يمرر كل سؤال عبر فحوصات المعرفة والحوكمة قبل أن يقرر ما الذي يجب فعله."
+    "web.how.agentDesc": "Zabella لا يكتفي بتوليد نص؛ يمرر كل سؤال عبر فحوصات المعرفة والحوكمة قبل أن يقرر ما الذي يجب فعله.",
     "web.how.step1Title": "فهم السؤال",
     "web.how.step1Desc": "يفهم Zabella هدف السؤال ويتحقق مما إذا كانت هناك معلومات مهمة ناقصة قبل أن يتابع.",
     "web.how.step2Title": "استرجاع الدليل المراجَع",
