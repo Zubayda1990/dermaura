@@ -1,7 +1,7 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ScanLine, ShieldCheck, BrainCircuit, FlaskConical } from "lucide-react";
+import { ScanLine, ShieldCheck, BrainCircuit, FlaskConical, SearchCheck, GitBranch, ArrowRight, ArrowLeft } from "lucide-react";
 import BrandLogoWide from "@/components/BrandLogoWide";
 import TrustBadge from "@/components/TrustBadge";
 import PublicNav from "@/components/public/PublicNav";
@@ -55,22 +55,36 @@ export default function Welcome() {
             <BrandLogoWide className="h-16 sm:h-20" />
           </motion.div>
 
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.5 }}
+            className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-white/75 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-primary shadow-sm"
+          >
+            <SearchCheck className="w-3.5 h-3.5" />
+            {lang === "ar" ? "Evidence-Governed AI Skincare" : "Evidence-Governed AI Skincare"}
+          </motion.div>
+
           <motion.h1
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.6, ease: "easeOut" }}
-            className="font-heading text-3xl sm:text-4xl font-semibold leading-tight max-w-xs"
+            transition={{ delay: 0.28, duration: 0.6, ease: "easeOut" }}
+            className="font-heading text-3xl sm:text-5xl font-semibold leading-[1.08] max-w-2xl mt-5"
           >
-            {t("clinic.heroTitle")}
+            {lang === "ar"
+              ? "العناية بالبشرة تبدأ بالدليل، لا بالتخمين."
+              : "Skincare guidance should start with evidence, not guesses."}
           </motion.h1>
 
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35, duration: 0.6 }}
-            className="text-sm text-muted-foreground mt-3 max-w-xs leading-relaxed"
+            transition={{ delay: 0.38, duration: 0.6 }}
+            className="text-sm sm:text-base text-muted-foreground mt-4 max-w-xl leading-7"
           >
-            {t("clinic.heroDesc")}
+            {lang === "ar"
+              ? "Zabella وكيل ذكي يراجع المعرفة قبل الإجابة، يوضح مصدرها، ويعرف متى يستوضح أو يصرّح بعدم كفاية الدليل أو يحيلك للمختص."
+              : "Zabella is an evidence-governed AI agent that checks reviewed knowledge before answering, shows its source, and knows when to clarify, withhold, or escalate."}
           </motion.p>
 
           {/* CTA */}
@@ -81,21 +95,20 @@ export default function Welcome() {
             className="mt-10 flex flex-col items-center gap-4"
           >
             <motion.button
-              onClick={() => navigate("/scan")}
-              animate={{ scale: [1, 1.04, 1] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+              onClick={() => navigate("/assistant")}
               whileTap={{ scale: 0.97 }}
-              className="px-8 py-4 rounded-full bg-primary text-primary-foreground font-semibold flex items-center gap-2 premium-shadow min-h-[44px]"
+              className="px-8 py-4 rounded-full bg-primary text-primary-foreground font-semibold flex items-center gap-2 premium-shadow min-h-[48px]"
             >
-              <ScanLine className="w-5 h-5" />
-              {t("clinic.ctaScan")}
+              <BrainCircuit className="w-5 h-5" />
+              {lang === "ar" ? "جرّبي وكيل Zabella" : "Try the Zabella Agent"}
+              {lang === "ar" ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
             </motion.button>
             <button
-              onClick={() => navigate("/assistant")}
+              onClick={() => navigate("/scan")}
               className="min-h-[44px] px-5 py-3 rounded-full border border-primary/30 bg-background/80 text-sm font-semibold text-foreground hover:text-primary hover:border-primary/50 flex items-center gap-2"
             >
-              <BrainCircuit className="w-4 h-4" />
-              {lang === "ar" ? "جرّبي المساعد المبني على المعرفة المراجعة" : "Try the evidence-governed assistant"}
+              <ScanLine className="w-4 h-4" />
+              {t("clinic.ctaScan")}
             </button>
             <button
               onClick={() => navigate("/intake")}
@@ -103,10 +116,10 @@ export default function Welcome() {
             >
               {t("clinic.ctaIntake")}
             </button>
-            <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
+            <p className="text-xs text-muted-foreground max-w-md leading-relaxed">
               {lang === "ar"
-                ? "الفحص يفتح الكاميرا أو رفع صورة مباشرة. الاستبيان يسأل عن نوع بشرتك قبل التحليل."
-                : "The scan opens the camera or photo upload right away. The questionnaire asks about your skin type before the analysis."}
+                ? "الفحص والروتين أدوات مساعدة داخل العيادة. لا تُستخدم صور الوجه لتشخيص الأمراض، والوكيل لا يستبدل الطبيب."
+                : "Scanning and routines are supporting tools. Face images are not used for diagnosis, and the agent does not replace a clinician."}
             </p>
           </motion.div>
 
@@ -122,6 +135,40 @@ export default function Welcome() {
             <TrustBadge icon={ShieldCheck} label={t("clinic.trustSecure")} />
           </motion.div>
         </div>
+        </div>
+
+        <section className="relative max-w-6xl mx-auto w-full px-5 pb-14">
+          <div className="grid md:grid-cols-3 gap-3">
+            {[
+              {
+                icon: SearchCheck,
+                title: lang === "ar" ? "دليل قابل للتتبع" : "Traceable evidence",
+                body: lang === "ar" ? "المعلومة لا تدخل الوكيل لمجرد أنها موجودة؛ يجب أن تكون ضمن المعرفة المراجعة." : "Knowledge does not enter the agent just because it exists. It must pass the review gate."
+              },
+              {
+                icon: GitBranch,
+                title: lang === "ar" ? "قرار قبل الإجابة" : "Decision before answer",
+                body: lang === "ar" ? "يقرر الوكيل: يجيب، يستوضح، يصرّح بعدم كفاية الدليل، أو يحيل للمختص." : "The agent decides whether to answer, clarify, withhold, or escalate."
+              },
+              {
+                icon: ShieldCheck,
+                title: lang === "ar" ? "حوكمة وسلامة" : "Governance & safety",
+                body: lang === "ar" ? "المعرفة غير المراجعة لا تُستخدم كحقيقة، والحدود الطبية واضحة." : "Unreviewed knowledge is blocked from use, with explicit medical boundaries."
+              }
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="rounded-2xl border border-border/70 bg-white/80 backdrop-blur-sm p-5 pearl-glow">
+                  <div className="w-10 h-10 rounded-xl bg-primary/8 flex items-center justify-center mb-4">
+                    <Icon className="w-5 h-5 text-primary" />
+                  </div>
+                  <h3 className="font-semibold text-sm">{item.title}</h3>
+                  <p className="text-xs text-muted-foreground leading-6 mt-2">{item.body}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
       <PublicFooter />
