@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, CircleAlert, Clipboard, Database, Download, Lock, ShieldCheck, Target, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, CircleAlert, Clipboard, Database, Lock, ShieldCheck, Target, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
