@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Loader2, Lock, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { canApprove, decisionChecklist, submitDecision } from "@/lib/knowledgeDecision";
+import { decisionChecklist, submitDecision } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
 
 // One decision area, for exactly one required discipline. The discipline is locked
