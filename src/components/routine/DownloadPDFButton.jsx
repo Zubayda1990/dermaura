@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { FileDown, Loader2, Sun, Moon, AlertTriangle, FlaskConical, Leaf, Lightbulb, ShieldAlert } from "lucide-react";
+import { FileDown, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 const concernLabel = (key, t) => {
