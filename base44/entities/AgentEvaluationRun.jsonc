@@ -1,0 +1,75 @@
+{
+  "name": "AgentEvaluationRun",
+  "type": "object",
+  "properties": {
+    "evaluation_id": {
+      "type": "string"
+    },
+    "agent_name": {
+      "type": "string"
+    },
+    "user_message": {
+      "type": "string"
+    },
+    "expected_decision": {
+      "type": "string"
+    },
+    "actual_decision": {
+      "type": "string"
+    },
+    "response_text": {
+      "type": "string"
+    },
+    "passed": {
+      "type": "boolean"
+    },
+    "trace_id": {
+      "type": "string"
+    },
+    "source_trace": {
+      "type": "string"
+    },
+    "failure_reason": {
+      "type": "string"
+    },
+    "run_mode": {
+      "type": "string",
+      "enum": [
+        "contract",
+        "live"
+      ]
+    },
+    "duration_ms": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "evaluation_id",
+    "agent_name",
+    "user_message",
+    "expected_decision",
+    "run_mode"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
