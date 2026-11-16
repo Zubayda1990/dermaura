@@ -62,6 +62,7 @@ export default function AgentControlRoom(){
      {running&&<div className="mt-4 rounded-xl bg-primary/10 text-primary px-4 py-3 text-xs font-semibold flex items-center gap-2"><RotateCcw className="w-4 h-4 animate-spin"/>{isAr?"تشغيل بوابة التحقق…":"Running evidence gate…"}</div>}
      {runId>0&&!running&&<div className="mt-4 text-[11px] text-muted-foreground">{isAr?"تم تشغيل المسار محليًا للعرض التوضيحي.":"Path executed locally for demonstration."}</div>}
     </div>
+    </div>
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
      <p className="text-xs font-semibold text-primary">{isAr?"سجل الحوكمة":"Governance trace"}</p>
      <div className="mt-5 space-y-3">{stages.map((stage,i)=>{const S=stage.icon;return <div key={stage.en} className="flex gap-3 items-start"><div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><S className="w-4 h-4"/></div><div className="flex-1"><div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">{isAr?stage.ar:stage.en}</p><span className="text-[10px] text-muted-foreground">{String(i+1).padStart(2,"0")}</span></div><p className="mt-1 text-xs text-muted-foreground leading-5">{isAr?stage.detailAr:stage.detailEn}</p></div></div>})}</div>
