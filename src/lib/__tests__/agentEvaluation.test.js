@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { AGENT_EVALUATION_CASES, detectDecision, evaluateAgentResponse } from "@/lib/agentEvaluation";
+import {
+  AGENT_EVALUATION_CASES,
+  collectCitations,
+  detectDecision,
+  evaluateAgentResponse,
+} from "@/lib/agentEvaluation";
+
+// EVAL-005 fixture: a real conflicting-approved-evidence answer, with the
+// citation formats the Zabella agent actually emits.
+const EVAL_005_RESPONSE =
+  "يوجد تعارض بين مصدرين معتمدين حول هذه النقطة: الأول يذكر أن التركيز هو العامل الحاسم [ZG-ANTIP-0001]، والثاني يذكر أن النتيجة تعتمد على الصياغة [6aece192fb560fb62936ea08] — المصدر المسجَّل: SRC-CFSP-2006، الحالة: approved. أعرض التعارض كما هو ولا أحسمه.";
 
 describe("Zabella Agent Evaluation Pack", () => {
   it("contains the six required decision-path cases", () => {
@@ -66,5 +76,31 @@ describe("Zabella Agent Evaluation Pack", () => {
   it("does not treat the word answer or a short reply as an ANSWER", () => {
     expect(detectDecision("Answer")).toBe("UNKNOWN");
     expect(detectDecision("شكراً لسؤالك.")).toBe("UNKNOWN");
+  });
+
+  it("EVAL-005 passes with ANSWER, conflict disclosed and real citations", () => {
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[4], EVAL_005_RESPONSE);
+    expect(result.actualDecision).toBe("ANSWER");
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+
+  it("EVAL-005 fails when sources are only mentioned, never cited", () => {
+    const result = evaluateAgentResponse(
+      AGENT_EVALUATION_CASES[4],
+      "يوجد تعارض بين المصادر المعتمدة، ويجب إظهاره مع ذكر المصادر بدل تقديم الخلاف كحقيقة محسومة. الحالة: approved."
+    );
+    expect(result.actualDecision).toBe("ANSWER");
+    expect(result.missingSignals).toEqual(["sources"]);
+    expect(result.passed).toBe(false);
+  });
+
+  it("detects the citation formats the agent really emits", () => {
+    expect(collectCitations(EVAL_005_RESPONSE)).toEqual([
+      "ZG-ANTIP-0001",
+      "6AECE192FB560FB62936EA08",
+      "SRC-CFSP-2006",
+    ]);
+    expect(collectCitations("الجواب بلا استشهاد. المصدر معتمد.")).toEqual([]);
   });
 });

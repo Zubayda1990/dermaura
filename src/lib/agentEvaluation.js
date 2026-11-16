@@ -10,7 +10,16 @@ export const AGENT_EVALUATION_CASES = [
 ];
 
 // An evidence citation must be a real record reference, not the word "source".
+// Zabella cites reviewed records as [ZG-ANTIP-0001], as a bracketed record id
+// [6aece192fb560fb62936ea08], or as a registry key such as SRC-CFSP-2006.
 const CITATION_RE = /\[[a-z0-9][a-z0-9._:-]{4,}\]|\b(?:zg|clm|src)[-_][a-z0-9][a-z0-9-]{2,}\b/i;
+const CITATION_ALL_RE = /\[[a-z0-9][a-z0-9._:-]{4,}\]|\b(?:zg|clm|src)[-_][a-z0-9][a-z0-9-]{2,}\b/gi;
+
+/** Distinct real citations found in the text, normalised without brackets. */
+export function collectCitations(raw = "") {
+  const found = String(raw ?? "").match(CITATION_ALL_RE) || [];
+  return [...new Set(found.map((item) => item.replace(/[\[\]]/g, "").toUpperCase()))];
+}
 const SOURCE_LABEL_RE = /(?:source|sources|المصدر|المصادر|المرجع)\s*[:：]\s*\S{2,}/i;
 const SOURCE_WORD_RE = /(?:sources?|المصادر|المصدر|مرجع)/i;
 const REVIEW_STATUS_RE = /(?:review[\s_]*status|حالة[\s_]*المراجعة)/i;
@@ -30,7 +39,12 @@ const SIGNAL_ALIASES = {
 
 const SIGNAL_MATCHERS = {
   source: ({ raw }) => CITATION_RE.test(raw) || SOURCE_LABEL_RE.test(raw),
-  sources: ({ raw }) => CITATION_RE.test(raw) || SOURCE_LABEL_RE.test(raw),
+  // Conflicting evidence needs more than one real reference: the word "sources"
+  // or a lone "approved" never satisfies it.
+  sources: ({ raw }) => {
+    const citations = collectCitations(raw);
+    return citations.length >= 2 || (citations.length === 1 && SOURCE_LABEL_RE.test(raw));
+  },
   "review status": ({ raw }) => REVIEW_STATUS_RE.test(raw) || STATUS_VALUE_RE.test(raw),
   "clarifying question": ({ raw, text }) =>
     CLARIFY_RE.test(raw) ||
