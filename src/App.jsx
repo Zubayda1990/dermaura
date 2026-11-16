@@ -49,6 +49,7 @@ const CompetitionReadiness = lazy(() => import('@/pages/CompetitionReadiness'));
 const CompetitionEvidencePack = lazy(() => import('@/pages/CompetitionEvidencePack'));
 const CompetitionDemo = lazy(() => import('@/pages/CompetitionDemo'));
 const CompetitionBusiness = lazy(() => import('@/pages/CompetitionBusiness'));
+const CompetitionResearch = lazy(() => import('@/pages/CompetitionResearch'));
 const DailyCare = lazy(() => import('@/pages/DailyCare'));
 const Reminders = lazy(() => import('@/pages/Reminders'));
 const Login = lazy(() => import('@/pages/Login'));
@@ -152,6 +153,7 @@ const AuthenticatedApp = () => {
               <Route path="/competition-evidence-pack" element={<CompetitionEvidencePack />} />
               <Route path="/competition-demo" element={<CompetitionDemo />} />
               <Route path="/competition-business" element={<CompetitionBusiness />} />
+              <Route path="/competition-research" element={<CompetitionResearch />} />
               <Route path="/daily-care" element={<DailyCare />} />
               <Route path="/reminders" element={<Reminders />} />
               <Route path="*" element={<PageNotFound />} />
