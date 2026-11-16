@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, ShieldCheck, Play, RotateCcw, FlaskConical, Bot, Database, GitBranch } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
@@ -21,14 +22,16 @@ const demoResponses={
 export default function AgentEvaluationLab(){
  const {user,isLoadingAuth,authChecked,isAuthenticated}=useAuth();
  const {lang,isRTL}=useLanguage();
+ const [searchParams]=useSearchParams();
  const ar=lang==="ar";
  const BackIcon=isRTL?ArrowRight:ArrowLeft;
- const [selected,setSelected]=useState(AGENT_EVALUATION_CASES[0].id);
+ const [selected,setSelected]=useState(searchParams.get("case")||AGENT_EVALUATION_CASES[0].id);
  const [ran,setRan]=useState(false);
  const [results,setResults]=useState({});
  const [liveRunning,setLiveRunning]=useState(false);
  const [liveResults,setLiveResults]=useState({});
  const [history,setHistory]=useState([]);
+ useEffect(()=>{const requested=searchParams.get("case");if(requested&&AGENT_EVALUATION_CASES.some(c=>c.id===requested))setSelected(requested);},[searchParams]);
  const current=useMemo(()=>AGENT_EVALUATION_CASES.find(c=>c.id===selected)||AGENT_EVALUATION_CASES[0],[selected]);
  useEffect(()=>{let alive=true;(async()=>{try{const rows=await base44.entities.AgentEvaluationRun.list("-created_date",20);if(alive)setHistory(rows||[]);}catch{}})();return()=>{alive=false;};},[liveResults]);
  const runCase=()=>{const result=evaluateAgentResponse(current,demoResponses[current.id]);setResults(x=>({...x,[current.id]:result}));setRan(true);};
