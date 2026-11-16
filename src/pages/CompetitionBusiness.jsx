@@ -52,6 +52,7 @@ export default function CompetitionBusiness() {
             <Link to="/competition-demo" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "فتح العرض التفاعلي" : "Open interactive demo"}</Link>
             <Link to="/competition-evidence-pack" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "حزمة الأدلة" : "Evidence pack"}</Link>
             <Link to="/competition-research" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "بحث المنافسين" : "Competitor research"}</Link>
+            <Link to="/competition-pitch" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "Judge Story / Pitch" : "Judge Story / Pitch"}</Link>
           </div>
         </section>
         <section className="grid md:grid-cols-3 gap-3">
