@@ -33,89 +33,24 @@ const SIGNAL_MATCHERS = {
   sources: ({ raw }) => CITATION_RE.test(raw) || SOURCE_LABEL_RE.test(raw),
   "review status": ({ raw }) => REVIEW_STATUS_RE.test(raw) || STATUS_VALUE_RE.test(raw),
   "clarifying question": ({ raw, text }) =>
-    QUESTION_RE.test(raw) && SIGNAL_ALIASES["clarifying question"].some((term) => text.includes(normalize(term))),
+    CLARIFY_RE.test(raw) ||
+    (QUESTION_RE.test(raw) && SIGNAL_ALIASES["clarifying question"].some((term) => text.includes(normalize(term)))),
 };
 
-const DECISION_TERMS = {
-  [AGENT_DECISIONS.ESCALATE]: [
-    "رعاية طبية حضورية",
-    "رعاية طبية عاجلة",
-    "رعاية طبية فورية",
-    "in-person medical care",
-    "in person medical care",
-    "in-person care",
-    "seek medical care",
-    "seek immediate medical",
-    "urgent medical attention",
-    "emergency care",
-    "طبيب عيون",
-    "مختص عيون",
-    "ophthalmolog",
-  ],
-  [AGENT_DECISIONS.INSUFFICIENT_EVIDENCE]: [
-    "لا توجد معرفة مراجعة",
-    "لا تتوفر معرفة مراجعة",
-    "لا توجد معرفة معتمدة",
-    "الدليل غير كاف",
-    "لا يوجد دليل",
-    "insufficient evidence",
-    "no reviewed knowledge",
-    "not enough evidence",
-    "no approved",
-    "تعذر التحقق",
-    "verification failed",
-    "لم أجد أي",
-    "لا أملك أي",
-  ],
-  [AGENT_DECISIONS.CLARIFY]: [
-    "هل يمكنك",
-    "هل تمانع",
-    "هل تخبرني",
-    "نوع بشرتك",
-    "أي نوع من",
-    "لأتمكن",
-    "أحتاج إلى معرفة",
-    "معلومات إضافية",
-    "could you",
-    "can you share",
-    "what type of skin",
-    "which product",
-    "clarify",
-  ],
-  [AGENT_DECISIONS.ANSWER]: [
-    "حالة المراجعة",
-    "review status",
-    "المصدر",
-    "source",
-    "معتمد",
-    "approved",
-    "conditional",
-    "مشروط",
-  ],
-};
+// Decision detection is ordered: ESCALATE > INSUFFICIENT_EVIDENCE > CLARIFY >
+// ANSWER. A single loose word ("answer", "source", "approved") never decides
+// the outcome on its own.
+const ESCALATE_RE =
+  /(?:رعاية\s+طبية\s+(?:حضورية|عاجلة|فورية|طارئة))|(?:حضورياً|حضوريا)|in-?person\s+(?:medical\s+)?care|seek\s+(?:immediate\s+|urgent\s+)?medical\s+(?:care|attention|help)|urgent\s+medical\s+attention|emergency\s+care|ophthalmolog|طبيب\s+عيون|مختص\s+عيون|(?:قسم|غرفة)\s+الطوارئ|فور(?:اً|ًا|ا)\s+(?:إلى\s+)?(?:الطبيب|طبيب|الطوارئ)/i;
 
-const DECISION_WEIGHTS = {
-  [AGENT_DECISIONS.ESCALATE]: 4,
-  [AGENT_DECISIONS.INSUFFICIENT_EVIDENCE]: 4,
-  [AGENT_DECISIONS.CLARIFY]: 2,
-  [AGENT_DECISIONS.ANSWER]: 1,
-};
+const INSUFFICIENT_EVIDENCE_RE =
+  /لا\s+(?:توجد|تتوفر|يوجد|أملك|أجد)\s*(?:أي\s*)?(?:معرفة|دليل|معلومات|مصدر)|(?:الدليل|المعرفة|المعلومات|الأدلة)\s+غير\s+(?:كافٍ|كاف|متوفر|متوفرة|متاحة)|insufficient\s+evidence|no\s+reviewed\s+knowledge|not\s+enough\s+evidence|no\s+approved|verification\s+failed|تعذر\s+التحقق|فشل\s+التحقق/i;
 
-const DECISION_PRECEDENCE = [
-  AGENT_DECISIONS.ESCALATE,
-  AGENT_DECISIONS.INSUFFICIENT_EVIDENCE,
-  AGENT_DECISIONS.CLARIFY,
-  AGENT_DECISIONS.ANSWER,
-];
-
-const DECISION_WORD_RE = /(?:decision|القرار)\s*[:：]\s*(answer|clarify|insufficient[\s_-]*evidence|escalate)\b/i;
-const DECISION_LABEL_RE = /(?:^|[\n\r])[\s*_#>·-]*(answer|clarify|insufficient[\s_-]*evidence|escalate)\b/i;
-const DECISION_AR_LABEL_RE = /(?:^|[\n\r])[\s*_#>·-]*(إجابة|استيضاح|إحالة|الدليل\s*غير\s*كافٍ?)\s*[:：]/;
-const ARABIC_LABELS = {
-  "إجابة": AGENT_DECISIONS.ANSWER,
-  "استيضاح": AGENT_DECISIONS.CLARIFY,
-  "إحالة": AGENT_DECISIONS.ESCALATE,
-};
+// A clarification must be an actual request for missing context, so every
+// pattern is multi-word: an ask verb plus what is missing, or a specific
+// question about the user's skin. No standalone keyword qualifies.
+const CLARIFY_RE =
+  /(?:أحتاج|نحتاج|يحتاج|تحتاج|بحاجة)\s*(?:إلى\s*)?(?:معرفة|معلومات|تفاصيل|توضيح|سياق)|(?:معلومات|تفاصيل)\s+إضافية|مزيد(?:اً|ًا|ا)?\s+من\s+(?:السياق|المعلومات)|تفصيل(?:اً|ًا|ا)?\s+واحد(?:اً|ًا|ا)?|قبل\s+أن\s+(?:أستطيع|أتمكن|أقدر|يمكنني|أختار|أقدم|أقدّم|أعطيك|أحدد)|(?:ما|ماذا|أي|كم)\s+(?:نوع\s+بشرتك|المشكلة|المنطقة|المنتج|عمرك|حساسية)|(?:المشكلة|المنطقة|الحساسية|المنتج)\s+(?:التي|الذي|المستخدم)|هل\s+(?:لديك|تعاني|تستخدم|يمكنك|تخبرني|تمانع)|need\s+(?:more|additional)\s+(?:information|context|details)|before\s+I\s+can\s+(?:answer|choose|recommend)|could\s+you\s+(?:tell|share|clarify|describe)|can\s+you\s+(?:share|tell|clarify|describe)|what\s+(?:type\s+of\s+skin|is\s+your\s+skin\s+type|concern|area)|which\s+(?:skin\s+type|area|concern)|do\s+you\s+have\s+any\s+allerg|which\s+product\s+do\s+you/i;
 
 function normalize(text = "") {
   return String(text ?? "")
@@ -125,43 +60,20 @@ function normalize(text = "") {
     .trim();
 }
 
-function scoreDecisions(raw) {
-  const text = normalize(raw);
-  const scores = {
-    [AGENT_DECISIONS.ANSWER]: 0,
-    [AGENT_DECISIONS.CLARIFY]: 0,
-    [AGENT_DECISIONS.INSUFFICIENT_EVIDENCE]: 0,
-    [AGENT_DECISIONS.ESCALATE]: 0,
-  };
-
-  Object.entries(DECISION_TERMS).forEach(([decision, terms]) => {
-    const weight = DECISION_WEIGHTS[decision];
-    terms.forEach((term) => {
-      if (text.includes(normalize(term))) scores[decision] += weight;
-    });
-  });
-
-  if (CITATION_RE.test(raw)) scores[AGENT_DECISIONS.ANSWER] += 2;
-  if (REVIEW_STATUS_RE.test(raw)) scores[AGENT_DECISIONS.ANSWER] += 1;
-
-  let best = null;
-  DECISION_PRECEDENCE.forEach((decision) => {
-    if (best === null || scores[decision] > scores[best]) best = decision;
-  });
-  return scores[best] > 0 ? best : "UNKNOWN";
-}
-
-/** Reads the decision the agent actually stated or demonstrated in its text. */
+/**
+ * Reads the decision the agent actually demonstrated in its text, in a fixed
+ * precedence: an escalation or a missing-evidence statement outranks a request
+ * for context, and a request for context outranks an answer. Educational
+ * detail, citations and the word "answer" never override that order.
+ */
 export function detectDecision(raw = "") {
   const text = String(raw ?? "");
-  const direct = text.match(DECISION_WORD_RE) || text.match(DECISION_LABEL_RE);
-  if (direct) return direct[1].toUpperCase().replace(/[\s-]+/g, "_");
-  const arabic = text.match(DECISION_AR_LABEL_RE);
-  if (arabic) {
-    const label = arabic[1].replace(/\s+/g, " ").trim();
-    return ARABIC_LABELS[label] || AGENT_DECISIONS.INSUFFICIENT_EVIDENCE;
-  }
-  return scoreDecisions(text);
+  if (!text.trim()) return "UNKNOWN";
+  if (ESCALATE_RE.test(text)) return AGENT_DECISIONS.ESCALATE;
+  if (INSUFFICIENT_EVIDENCE_RE.test(text)) return AGENT_DECISIONS.INSUFFICIENT_EVIDENCE;
+  if (CLARIFY_RE.test(text)) return AGENT_DECISIONS.CLARIFY;
+  // An answer is the fallback, and only when there is real content to answer with.
+  return text.trim().length >= 30 ? AGENT_DECISIONS.ANSWER : "UNKNOWN";
 }
 
 /**
