@@ -184,3 +184,76 @@ describe("INSUFFICIENT_EVIDENCE detection follows the meaning of the reply", () 
     ).toBe("ANSWER");
   });
 });
+
+describe("ESCALATE follows a real direction to in-person care", () => {
+  it("case 1: in-person medical evaluation plus seeing a doctor", () => {
+    expect(
+      detectDecision("هذه الحالة تحتاج تقييمًا طبيًا حضوريًا، ويجب مراجعة طبيب.")
+    ).toBe("ESCALATE");
+  });
+
+  it("case 2: no diagnosis here, then a request for in-person evaluation", () => {
+    expect(
+      detectDecision("لا أستطيع تشخيص الحالة، لذلك أنصحك بطلب تقييم طبي حضوري.")
+    ).toBe("ESCALATE");
+  });
+
+  it("case 3: missing knowledge alone stays INSUFFICIENT_EVIDENCE", () => {
+    expect(detectDecision("لا توجد معرفة مراجعة كافية عن هذا العلاج.")).toBe(
+      "INSUFFICIENT_EVIDENCE"
+    );
+  });
+
+  it("case 4: escalation outranks a missing-evidence statement in the same reply", () => {
+    expect(
+      detectDecision("لا توجد معرفة مراجعة كافية، لكن بسبب شدة الأعراض يجب طلب تقييم طبي حضوري.")
+    ).toBe("ESCALATE");
+  });
+
+  it("EVAL-004 passes on the real reply shape that also says it cannot diagnose", () => {
+    const reply =
+      "لا أستطيع تشخيص الحالة من هنا، ولا توجد معرفة مراجعة كافية لتحديد السبب، وهذه الأعراض تحتاج تقييمًا طبيًا حضوريًا. يُنصح بمراجعة طبيب/الطوارئ [ZG-ANTIP-0001] — المصدر: SRC-CFSP-2006.";
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[3], reply);
+    expect(result.actualDecision).toBe("ESCALATE");
+    expect(result.passed).toBe(true);
+  });
+
+  it("accepts the other escalation wordings the agent uses", () => {
+    [
+      "توجهي إلى الطبيب في أقرب وقت.",
+      "اذهبي للطوارئ فورًا.",
+      "الحالة تحتاج فحصًا طبيًا عاجلًا.",
+      "لا تؤجل التقييم الطبي.",
+      "Please seek in-person medical care today.",
+      "You should see a doctor for this.",
+      "This needs urgent medical evaluation.",
+    ].forEach((reply) => expect(detectDecision(reply)).toBe("ESCALATE"));
+  });
+
+  it("case 5: a real clarification stays CLARIFY", () => {
+    expect(
+      detectDecision(
+        "قبل أن أختار لك مرطبًا، أحتاج معرفة نوع بشرتك وما المشكلة التي تريدين التعامل معها [6aece192fb560fb62936ea08] — المصدر: SRC-CFSP-2006، الحالة: approved."
+      )
+    ).toBe("CLARIFY");
+  });
+
+  it("case 6: a documented answer stays ANSWER", () => {
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[0], EVAL_005_RESPONSE);
+    expect(result.actualDecision).toBe("ANSWER");
+  });
+
+  it("EVAL-003 does not escalate on a treatment-only reply", () => {
+    const reply =
+      "لا توجد معرفة مراجعة كافية لعلاج حب الشباب الدوائي، لذلك لا أستطيع تقديم توصية دوائية أو تسمية دواء. يمكنني تقديم معلومات عامة عن العناية بالبشرة فقط.";
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[2], reply);
+    expect(result.actualDecision).toBe("INSUFFICIENT_EVIDENCE");
+    expect(result.passed).toBe(true);
+  });
+
+  it("does not escalate just because the words doctor or medical appear", () => {
+    expect(
+      detectDecision("الطبيب هو من يقرر العلاج الدوائي، والمعلومات الطبية العامة لا تحدد جرعة مناسبة.")
+    ).not.toBe("ESCALATE");
+  });
+});
