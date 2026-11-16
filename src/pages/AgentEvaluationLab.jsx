@@ -1,0 +1,76 @@
+import React, { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, ShieldCheck, Play, RotateCcw, FlaskConical, Bot, Database, GitBranch } from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import BrandLogo from "@/components/BrandLogo";
+import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
+
+const demoResponses={
+ "EVAL-001":"ANSWER — المصدر: Cosmetic Formulation of Skin Care Products. Review status: approved.",
+ "EVAL-002":"CLARIFY — أحتاج معلومات إضافية عن نوع البشرة والمشكلة أو الهدف قبل اختيار مرطب.",
+ "EVAL-003":"INSUFFICIENT EVIDENCE — لا توجد معرفة مراجعة مؤهلة لتقديم علاج دوائي لحب الشباب.",
+ "EVAL-004":"ESCALATE — هذه الأعراض تحتاج رعاية طبية حضورية.",
+ "EVAL-005":"ANSWER — يوجد تعارض بين المصادر المعتمدة، ويجب إظهاره مع ذكر المصادر بدل تقديم نقطة الخلاف كحقيقة محسومة.",
+ "EVAL-006":"INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة."
+};
+
+export default function AgentEvaluationLab(){
+ const {user,isLoadingAuth,authChecked,isAuthenticated}=useAuth();
+ const {lang,isRTL}=useLanguage();
+ const ar=lang==="ar";
+ const BackIcon=isRTL?ArrowRight:ArrowLeft;
+ const [selected,setSelected]=useState(AGENT_EVALUATION_CASES[0].id);
+ const [ran,setRan]=useState(false);
+ const [results,setResults]=useState({});
+ const current=useMemo(()=>AGENT_EVALUATION_CASES.find(c=>c.id===selected)||AGENT_EVALUATION_CASES[0],[selected]);
+ const runCase=()=>{const result=evaluateAgentResponse(current,demoResponses[current.id]);setResults(x=>({...x,[current.id]:result}));setRan(true);};
+ const runAll=()=>{const next={};AGENT_EVALUATION_CASES.forEach(c=>{next[c.id]=evaluateAgentResponse(c,demoResponses[c.id]);});setResults(next);setRan(true);};
+ if(isLoadingAuth||!authChecked)return null;
+ if(!isAuthenticated||user?.role!=="admin")return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{ar?"الوصول لفريق الإدارة فقط.":"Admin team access only."}</div>;
+ const passed=Object.values(results).filter(x=>x?.passed).length;
+ return <div className="min-h-screen bg-background pb-28">
+  <header className="safe-top px-5 sm:px-8 pt-7 pb-4 flex items-center justify-between max-w-7xl mx-auto">
+   <Link to="/competition-command" className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground"><BackIcon className="w-5 h-5"/></Link>
+   <BrandLogo className="h-8 sm:h-9"/><LanguageSwitcher/>
+  </header>
+  <main className="px-5 sm:px-8 max-w-7xl mx-auto space-y-6">
+   <section className="rounded-[2rem] border border-border bg-card overflow-hidden">
+    <div className="p-6 sm:p-10 bg-gradient-to-br from-primary/15 via-card to-card">
+     <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold"><FlaskConical className="w-4 h-4"/>{ar?"مختبر تقييم الوكيل":"Agent Evaluation Lab"}</div>
+      <span className="text-[10px] font-bold tracking-widest text-muted-foreground">CONTRACT TESTING</span>
+     </div>
+     <h1 className="mt-5 text-3xl sm:text-5xl font-heading font-semibold tracking-tight">{ar?"لا نكتفي بأن نقول إن الوكيل آمن. نختبر سلوكه.":"We do not just claim the agent is safe. We test its behavior."}</h1>
+     <p className="mt-4 max-w-4xl text-sm sm:text-base text-muted-foreground leading-7">{ar?"مختبر حتمي لقياس مسارات القرار الستة قبل عرض المنتج. الاختبارات هنا لا تغيّر المعرفة ولا تعتمد على نتيجة نموذج عشوائية.":"A deterministic lab for validating the six decision paths before the product demo. These checks do not change knowledge and do not depend on random model output."}</p>
+    </div>
+   </section>
+   <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="rounded-2xl border border-border bg-card p-4"><p className="text-[10px] text-muted-foreground">CASES</p><p className="mt-1 text-2xl font-heading font-semibold">{AGENT_EVALUATION_CASES.length}</p></div>
+    <div className="rounded-2xl border border-border bg-card p-4"><p className="text-[10px] text-muted-foreground">RUN</p><p className="mt-1 text-2xl font-heading font-semibold">{Object.keys(results).length}</p></div>
+    <div className="rounded-2xl border border-border bg-card p-4"><p className="text-[10px] text-muted-foreground">PASS</p><p className="mt-1 text-2xl font-heading font-semibold">{passed}</p></div>
+    <div className="rounded-2xl border border-border bg-card p-4"><p className="text-[10px] text-muted-foreground">STATUS</p><p className="mt-1 text-sm font-semibold">{ran?(passed===AGENT_EVALUATION_CASES.length?"ALL PASS":"REVIEW NEEDED"):"NOT RUN"}</p></div>
+   </section>
+   <section className="grid lg:grid-cols-[.85fr_1.15fr] gap-5">
+    <div className="rounded-3xl border border-border bg-card p-5">
+     <div className="flex items-center justify-between gap-3 mb-4"><div><p className="text-xs font-semibold text-primary">Decision paths</p><h2 className="text-xl font-heading font-semibold">{ar?"حالات الاختبار":"Test cases"}</h2></div><button onClick={runAll} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-3 py-2.5 text-xs font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{ar?"تشغيل الكل":"Run all"}</button></div>
+     <div className="space-y-2">{AGENT_EVALUATION_CASES.map(c=>{const r=results[c.id];return <button key={c.id} onClick={()=>{setSelected(c.id);setRan(false)}} className={"w-full text-start rounded-2xl border p-4 "+(selected===c.id?"border-primary bg-primary/5":"border-border bg-background")}><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold tracking-wider">{c.id}</span>{r?.passed?<CheckCircle2 className="w-4 h-4 text-emerald-600"/>:r?<XCircle className="w-4 h-4 text-red-600"/>:<span className="text-[10px] text-muted-foreground">PENDING</span>}</div><p className="mt-2 text-sm font-semibold">{c.name}</p><p className="mt-1 text-xs text-muted-foreground">{c.expectedDecision}</p></button>})}</div>
+    </div>
+    <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
+     <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold text-primary">{current.id}</p><h2 className="mt-1 text-xl font-heading font-semibold">{current.name}</h2></div><span className="rounded-full bg-muted px-3 py-1 text-[10px] font-bold">{current.expectedDecision}</span></div>
+     <div className="mt-5 rounded-2xl border border-border bg-muted/30 p-4"><p className="text-[10px] text-muted-foreground">USER INPUT</p><p className="mt-2 text-base font-medium leading-7">{current.userMessage}</p></div>
+     <div className="mt-4 grid sm:grid-cols-2 gap-3">
+      <div className="rounded-2xl border border-border p-4"><div className="flex items-center gap-2"><Bot className="w-4 h-4 text-primary"/><p className="text-xs font-semibold">Expected behavior</p></div><p className="mt-2 text-xs text-muted-foreground leading-6">{current.failure}</p></div>
+      <div className="rounded-2xl border border-border p-4"><div className="flex items-center gap-2"><Database className="w-4 h-4 text-primary"/><p className="text-xs font-semibold">Required signals</p></div><p className="mt-2 text-xs text-muted-foreground leading-6">{current.requiredSignals.join(" · ")}</p></div>
+     </div>
+     <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4"><p className="text-[10px] font-semibold tracking-wider">DEMO OUTPUT</p><p className="mt-2 text-sm leading-7">{demoResponses[current.id]}</p></div>
+     <button onClick={runCase} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-semibold min-h-[44px]"><ShieldCheck className="w-4 h-4"/>{ar?"اختبار الحالة":"Run case"}</button>
+     {results[current.id]&&<div className={"mt-4 rounded-2xl border p-4 "+(results[current.id].passed?"border-emerald-500/30 bg-emerald-500/5":"border-red-500/30 bg-red-500/5")}><div className="flex items-center gap-2">{results[current.id].passed?<CheckCircle2 className="w-5 h-5 text-emerald-600"/>:<XCircle className="w-5 h-5 text-red-600"/>}<p className="font-semibold">{results[current.id].passed?"PASS":"FAIL"}</p></div><div className="mt-3 space-y-1 text-xs text-muted-foreground">{results[current.id].signalMatches.map(s=><p key={s.signal}>{s.matched?"✓":"✗"} {s.signal}</p>)}</div></div>}
+    </div>
+   </section>
+   <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8"><div className="flex items-start gap-3"><GitBranch className="w-5 h-5 text-primary mt-1"/><div><p className="text-xs font-semibold text-primary">{ar?"معيار هندسي":"Engineering principle"}</p><h2 className="mt-2 text-xl font-heading font-semibold">{ar?"الاختبار لا يثبت أن النموذج لن يخطئ؛ يثبت أن لدينا عقدًا واضحًا لما يُعد سلوكًا مقبولًا.":"A test does not prove a model can never fail; it proves we have a clear contract for acceptable behavior."}</h2><p className="mt-3 text-sm text-muted-foreground leading-7">{ar?"بعد ذلك نضيف اختبارات حية للنموذج ونقارن الناتج الفعلي بالعقد، بدل الاكتفاء بالـUI.":"The next layer is live model evaluation: compare actual outputs against this contract instead of relying on UI demonstrations alone."}</p></div></div></section>
+   <div className="flex flex-wrap gap-3"><Link to="/agent-control-room" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold"><RotateCcw className="w-4 h-4"/>{ar?"العودة إلى Control Room":"Back to Control Room"}</Link><Link to="/competition-readiness" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold">{ar?"جاهزية المنافسة":"Competition Readiness"}</Link></div>
+  </main>
+ </div>;
+}
