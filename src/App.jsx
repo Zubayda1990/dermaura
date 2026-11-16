@@ -48,6 +48,7 @@ const ProductValidation = lazy(() => import('@/pages/ProductValidation'));
 const CompetitionReadiness = lazy(() => import('@/pages/CompetitionReadiness'));
 const CompetitionEvidencePack = lazy(() => import('@/pages/CompetitionEvidencePack'));
 const CompetitionDemo = lazy(() => import('@/pages/CompetitionDemo'));
+const CompetitionBusiness = lazy(() => import('@/pages/CompetitionBusiness'));
 const DailyCare = lazy(() => import('@/pages/DailyCare'));
 const Reminders = lazy(() => import('@/pages/Reminders'));
 const Login = lazy(() => import('@/pages/Login'));
