@@ -152,9 +152,9 @@ export default function CompetitionDemo() {
                   {isAr ? meta[demoResponses[selected].decision].ar : meta[demoResponses[selected].decision].en}
                 </h2>
               </div>
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-primary">
                 <CheckCircle2 className="w-4 h-4" />
-                {isAr ? "مسار القرار متحقق" : "Decision path validated"}
+                {isAr ? "مسار العرض متوافق مع العقد" : "Demo path matches the contract"}
               </span>
             </div>
             <div className="mt-5 grid lg:grid-cols-[1fr_auto] gap-5">
@@ -166,8 +166,11 @@ export default function CompetitionDemo() {
                 <p className="text-xs font-semibold text-muted-foreground mb-2">{isAr ? "سجل القرار" : "Decision trace"}</p>
                 <p className="text-sm font-medium">{demoResponses[selected].trace}</p>
                 <div className="mt-4 text-xs text-muted-foreground">
-                  {isAr ? "العرض توضيحي؛ المحادثة الفعلية مرتبطة ببوابة المعرفة المراجعة." : "This is a deterministic demo surface; the live assistant is connected to the reviewed-knowledge gate."}
+                  {isAr ? "العرض هنا حتمي ولا يثبت نتيجة نموذج حي. لتشغيل السؤال على الوكيل الحقيقي واختباره مقابل العقد، استخدمي Evaluation Lab." : "This deterministic surface does not prove live model behavior. To run the question against the real agent and evaluate it against the contract, use the Evaluation Lab."}
                 </div>
+                <Link to={"/agent-evaluation-lab?case="+encodeURIComponent(selected)} className="mt-4 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground px-4 py-3 text-xs font-semibold min-h-[44px]">
+                  {isAr ? "اختبار الوكيل الحقيقي" : "Test the live agent"}
+                </Link>
               </div>
             </div>
           </section>
