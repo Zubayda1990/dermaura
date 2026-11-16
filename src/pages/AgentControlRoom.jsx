@@ -6,10 +6,10 @@ import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import { AGENT_DECISION_META, AGENT_TRACE_STAGES, makeTraceId } from "@/lib/agentDecisionContract";
 import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
+import { runLiveAgent } from "@/lib/agentLiveRun";
+import { describeError } from "@/lib/agentResponseParser";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
-
-const extractAgentText=(value)=>{if(value==null)return "";if(typeof value==="string")return value;if(typeof value==="number"||typeof value==="boolean")return String(value);if(Array.isArray(value))return value.map(extractAgentText).filter(Boolean).join("\n");if(typeof value==="object"){for(const key of ["text","content","value","message","output","parts"])if(value[key]!=null){const nested=extractAgentText(value[key]);if(nested)return nested;}const nestedValues=Object.entries(value).filter(([key])=>!["id","role","type","created_at","updated_at","metadata","tool_calls"].includes(key)).map(([,v])=>extractAgentText(v)).filter(Boolean);if(nestedValues.length)return nestedValues.join("\n");try{return JSON.stringify(value);}catch{return String(value);}}return String(value);};
 
 const scenarios = [
  {id:"answer",label:"ANSWER",tone:"success",icon:CheckCircle2,arTitle:"دليل مناسب → إجابة",enTitle:"Suitable evidence → Answer",arQ:"ما الفرق بين مضاد التعرق ومزيل العرق؟",enQ:"What is the difference between an antiperspirant and a deodorant?",arDecision:"ANSWER",enDecision:"ANSWER",arEvidence:"دليل تجميلي مُراجع ومؤهل لمسار الوكيل.",enEvidence:"Reviewed cosmetic evidence is eligible for the agent.",arOutcome:"يجيب مع المصدر وحالة المراجعة، دون إضافة معلومات غير مدعومة.",enOutcome:"Answers with source and review status without adding unsupported information."},
@@ -32,10 +32,36 @@ export default function AgentControlRoom(){
  const [traceId,setTraceId]=useState("");
  const [liveRunning,setLiveRunning]=useState(false);
  const [liveResult,setLiveResult]=useState(null);
+ const [saveError,setSaveError]=useState("");
  const scenario=useMemo(()=>scenarios.find(s=>s.id===active)||scenarios[0],[active]);
  const Icon=scenario.icon;
  const run=()=>{setRunning(true);setRunId(x=>x+1);setTraceId(makeTraceId());setLiveResult(null);window.setTimeout(()=>setRunning(false),650);};
- const runLive=async()=>{setLiveRunning(true);setLiveResult(null);const id=makeTraceId("LIVE");setTraceId(id);const started=performance.now();try{const conv=await base44.agents.createConversation({agent_name:"zabella_clinic_advisor",metadata:{trace_id:id,scenario_id:scenario.id,run_mode:"live"}});await base44.agents.addMessage(conv,{role:"user",content:isAr?scenario.arQ:scenario.enQ,metadata:{trace_id:id,scenario_id:scenario.id}});const final=await base44.agents.getConversation(conv.id);const msg=[...(final?.messages||[])].reverse().find(m=>m.role==="assistant");const response=extractAgentText(msg?.content);const evalCase=AGENT_EVALUATION_CASES.find(c=>c.userMessage===(isAr?scenario.arQ:scenario.enQ));const checked=evalCase?evaluateAgentResponse(evalCase,response):null;const durationMs=Math.round(performance.now()-started);setLiveResult({response,durationMs,passed:checked?.passed??false,actualDecision:checked?.actualDecision||"UNKNOWN"});if(evalCase){await base44.entities.AgentEvaluationRun.create({evaluation_id:evalCase.id,agent_name:"zabella_clinic_advisor",user_message:evalCase.userMessage,expected_decision:evalCase.expectedDecision,actual_decision:checked.actualDecision,response_text:response,passed:checked.passed,trace_id:id,source_trace:JSON.stringify(msg?.tool_calls||[]),failure_reason:checked.passed?"":"Live output did not satisfy the evaluation contract.",run_mode:"live",duration_ms:durationMs});}}catch(error){const durationMs=Math.round(performance.now()-started);setLiveResult({response:String(error?.message||error),durationMs,passed:false,actualDecision:"ERROR"});}finally{setLiveRunning(false);}};
+ const runLive=async()=>{
+  if(liveRunning)return;
+  setLiveRunning(true);
+  setLiveResult(null);
+  setSaveError("");
+  const question=isAr?scenario.arQ:scenario.enQ;
+  const evalCase=AGENT_EVALUATION_CASES.find(c=>c.userMessage===question);
+  try{
+   const run=await runLiveAgent({userMessage:question,metadata:{scenario_id:scenario.id,evaluation_id:evalCase?.id||scenario.id}});
+   setTraceId(run.traceId);
+   const checked=evalCase?evaluateAgentResponse(evalCase,run.text):null;
+   setLiveResult({response:run.text,durationMs:run.durationMs,passed:checked?.passed??false,actualDecision:checked?.actualDecision||"UNKNOWN",failureReason:checked?.failureReason||"",failed:false});
+   if(evalCase){
+    try{
+     await base44.entities.AgentEvaluationRun.create({evaluation_id:evalCase.id,agent_name:"zabella_clinic_advisor",user_message:evalCase.userMessage,expected_decision:evalCase.expectedDecision,actual_decision:checked.actualDecision,response_text:run.text,passed:checked.passed,trace_id:run.traceId,source_trace:JSON.stringify(run.toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:run.durationMs});
+    }catch(saveErr){
+     setSaveError(describeError(saveErr));
+    }
+   }
+  }catch(error){
+   setTraceId(error?.traceId||"");
+   setLiveResult({response:"",durationMs:error?.durationMs||0,passed:false,actualDecision:"",failed:true,errorText:describeError(error)});
+  }finally{
+   setLiveRunning(false);
+  }
+ };
  const stageIcons={UNDERSTAND:Eye,RETRIEVE:Database,VERIFY:ShieldCheck,DECIDE:GitBranch,RESPOND:Zap,TRACE:GitBranch};
  const stages=AGENT_TRACE_STAGES.map(stage=>({...stage,icon:stageIcons[stage.key]}));
  if(isLoadingAuth||!authChecked)return null;
@@ -68,7 +94,7 @@ export default function AgentControlRoom(){
      <div className={"mt-4 rounded-2xl border p-5 "+toneClass[scenario.tone]}><p className="text-[10px] font-semibold tracking-wider">DECISION</p><p className="mt-1 text-2xl font-heading font-semibold">{isAr?scenario.arDecision:scenario.enDecision}</p><p className="mt-2 text-sm leading-6">{isAr?scenario.arOutcome:scenario.enOutcome}</p><p className="mt-2 text-[10px] text-muted-foreground">{AGENT_DECISION_META[scenario.label]?.label || scenario.label}</p></div>
      {running&&<div className="mt-4 rounded-xl bg-primary/10 text-primary px-4 py-3 text-xs font-semibold flex items-center gap-2"><RotateCcw className="w-4 h-4 animate-spin"/>{isAr?"تشغيل بوابة التحقق…":"Running evidence gate…"}</div>}
      {runId>0&&!running&&<div className="mt-4 text-[11px] text-muted-foreground">{isAr?"تم تشغيل المسار محليًا للعرض التوضيحي.":"Path executed locally for demonstration."}</div>}
-     {liveResult&&<div className={"mt-4 rounded-2xl border p-5 "+(liveResult.passed?"border-emerald-500/30 bg-emerald-500/5":"border-red-500/30 bg-red-500/5")}><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold">{liveResult.passed?(isAr?"LIVE PASS":"LIVE PASS"):(isAr?"LIVE FAIL":"LIVE FAIL")}</p><div className="flex items-center gap-3"><span className="text-[10px] font-semibold">{liveResult.actualDecision||"UNKNOWN"}</span><span className="font-mono text-[10px] text-primary">{traceId}</span></div></div><p className="mt-3 text-sm leading-7 whitespace-pre-wrap">{liveResult.response}</p><p className="mt-2 text-[10px] text-muted-foreground">{liveResult.durationMs} ms</p></div>}
+     {liveResult&&<div className={"mt-4 rounded-2xl border p-5 "+(liveResult.failed?"border-amber-500/40 bg-amber-500/5":liveResult.passed?"border-emerald-500/30 bg-emerald-500/5":"border-red-500/30 bg-red-500/5")}><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold">{liveResult.failed?(isAr?"تعذر تشغيل الوكيل":"LIVE RUN FAILED"):liveResult.passed?"LIVE PASS":"LIVE FAIL"}</p><div className="flex items-center gap-3">{!liveResult.failed&&<span className="text-[10px] font-semibold">{liveResult.actualDecision||"UNKNOWN"}</span>}<span className="font-mono text-[10px] text-primary">{traceId}</span></div></div>{liveResult.failed?<p className="mt-3 text-sm leading-7 whitespace-pre-wrap text-amber-700">{liveResult.errorText}</p>:<><p className="mt-3 text-sm leading-7 whitespace-pre-wrap">{liveResult.response}</p>{!!liveResult.failureReason&&<p className="mt-2 text-[10px] text-red-600">{liveResult.failureReason}</p>}</>}<p className="mt-2 text-[10px] text-muted-foreground">{liveResult.durationMs} ms</p>{!!saveError&&<div className="mt-3 rounded-xl border border-red-500/40 bg-red-500/5 p-3 text-[10px] text-red-700"><strong>{isAr?"فشل حفظ النتيجة:":"Run save failed:"}</strong> {saveError}</div>}</div>}
     </div>
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
      <p className="text-xs font-semibold text-primary">{isAr?"سجل الحوكمة":"Governance trace"}</p>

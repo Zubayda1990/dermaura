@@ -1,0 +1,155 @@
+import { base44 } from "@/api/base44Client";
+
+// Shared parser for live agent conversations.
+// The agent runtime returns message content in more than one shape, so every
+// reader (evaluation lab, control room, anything else) must go through here.
+
+const BLOCK_TYPES_WITHOUT_TEXT = new Set([
+  "tool_use",
+  "tool_call",
+  "tool_result",
+  "tool_response",
+  "thinking",
+  "reasoning",
+  "image",
+  "file",
+]);
+const ASSISTANT_ROLES = new Set(["assistant", "ai", "agent", "bot"]);
+const ARTIFACT_RE = /\[object Object\]/g;
+
+function cleanText(value) {
+  return String(value ?? "")
+    .replace(ARTIFACT_RE, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/** Extracts readable text from a message content value of any shape. */
+export function extractMessageText(value, depth = 0) {
+  if (value == null || depth > 6) return "";
+  if (typeof value === "string") return cleanText(value);
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) {
+    return cleanText(
+      value
+        .map((item) => extractMessageText(item, depth + 1))
+        .filter(Boolean)
+        .join("\n")
+    );
+  }
+  if (typeof value !== "object") return "";
+  const blockType = typeof value.type === "string" ? value.type.toLowerCase() : "";
+  if (BLOCK_TYPES_WITHOUT_TEXT.has(blockType)) return "";
+  if (typeof value.text === "string") return cleanText(value.text);
+  if (typeof value.content === "string") return cleanText(value.content);
+  if (value.content != null) {
+    const nested = extractMessageText(value.content, depth + 1);
+    if (nested) return nested;
+  }
+  for (const key of ["parts", "message", "output", "value", "body"]) {
+    if (value[key] != null) {
+      const nested = extractMessageText(value[key], depth + 1);
+      if (nested) return nested;
+    }
+  }
+  return "";
+}
+
+/** Finds the last assistant message that actually contains text. */
+export function findAssistantReply(messages) {
+  if (!Array.isArray(messages)) return null;
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || typeof message !== "object") continue;
+    const role = String(message.role || message.author || "").toLowerCase();
+    if (!ASSISTANT_ROLES.has(role)) continue;
+    const text = extractMessageText(message.content ?? message.text ?? message);
+    if (!text) continue;
+    return {
+      message,
+      text,
+      toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+    };
+  }
+  return null;
+}
+
+/**
+ * Waits for the real assistant reply of a conversation.
+ * Resolves with { text, message, toolCalls }; rejects on timeout.
+ */
+export function waitForAssistantReply(conversationId, { timeoutMs = 90000 } = {}) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let unsubscribe = null;
+    let timer = null;
+
+    const finish = (result, error) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      try {
+        unsubscribe?.();
+      } catch {
+        // the conversation may already be closed; polling has covered it
+      }
+      if (error) reject(error);
+      else resolve(result);
+    };
+
+    const inspect = (messages) => {
+      const reply = findAssistantReply(messages);
+      if (reply) finish(reply);
+    };
+
+    timer = setTimeout(() => {
+      finish(null, new Error(`No assistant reply arrived within ${Math.round(timeoutMs / 1000)}s.`));
+    }, timeoutMs);
+
+    try {
+      unsubscribe = base44.agents.subscribeToConversation(conversationId, (data) => {
+        inspect(data?.messages);
+      });
+    } catch {
+      // subscription unavailable: the initial read and polling below still apply
+    }
+
+    base44.agents
+      .getConversation(conversationId)
+      .then((conversation) => inspect(conversation?.messages))
+      .catch(() => {});
+  });
+}
+
+/** Turns any thrown value (including SDK 422 payloads) into readable text. */
+export function describeError(error) {
+  if (!error) return "Unknown error.";
+  const detail =
+    error?.data?.detail ??
+    error?.detail ??
+    error?.response?.data?.detail ??
+    error?.originalError?.data?.detail;
+
+  if (Array.isArray(detail)) {
+    return detail
+      .map((item) => {
+        const where = Array.isArray(item?.loc) ? item.loc.join(".") : item?.loc;
+        return `${where ? `${where}: ` : ""}${item?.msg || JSON.stringify(item)}`;
+      })
+      .join("; ");
+  }
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(error?.message)) {
+    return error.message.map((item) => (typeof item === "string" ? item : JSON.stringify(item))).join("; ");
+  }
+  if (typeof error?.message === "string" && error.message.trim() && error.message !== "[object Object],[object Object]") {
+    return error.message;
+  }
+  const status = error?.status ?? error?.response?.status;
+  try {
+    return `${status ? `HTTP ${status}: ` : ""}${JSON.stringify(error).slice(0, 300)}`;
+  } catch {
+    return String(error);
+  }
+}
