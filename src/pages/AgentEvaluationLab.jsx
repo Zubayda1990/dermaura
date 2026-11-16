@@ -10,7 +10,7 @@ import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvalua
 import { base44 } from "@/api/base44Client";
 import { makeTraceId } from "@/lib/agentDecisionContract";
 
-const extractAgentText=(value)=>{if(value==null)return "";if(typeof value==="string")return value;if(Array.isArray(value))return value.map(extractAgentText).filter(Boolean).join("\\n");if(typeof value==="object"){for(const key of ["text","content","value","message","output"])if(value[key]!=null){const nested=extractAgentText(value[key]);if(nested)return nested;}try{return JSON.stringify(value);}catch{return String(value);}}return String(value);};
+const extractAgentText=(value)=>{if(value==null)return "";if(typeof value==="string")return value;if(typeof value==="number"||typeof value==="boolean")return String(value);if(Array.isArray(value))return value.map(extractAgentText).filter(Boolean).join("\n");if(typeof value==="object"){for(const key of ["text","content","value","message","output","parts"])if(value[key]!=null){const nested=extractAgentText(value[key]);if(nested)return nested;}const nestedValues=Object.entries(value).filter(([key])=>!["id","role","type","created_at","updated_at","metadata","tool_calls"].includes(key)).map(([,v])=>extractAgentText(v)).filter(Boolean);if(nestedValues.length)return nestedValues.join("\n");try{return JSON.stringify(value);}catch{return String(value);}}return String(value);};
 
 const demoResponses={
  "EVAL-001":"ANSWER — المصدر: Cosmetic Formulation of Skin Care Products. Review status: approved.",
