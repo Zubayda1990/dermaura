@@ -1,0 +1,98 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight, ShieldCheck, Target, Bot, BarChart3, BriefcaseBusiness, Presentation, Lock, CheckCircle2, CircleAlert, Sparkles, ExternalLink } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { useLanguage } from "@/lib/LanguageContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import BrandLogo from "@/components/BrandLogo";
+
+const pillars = [
+  {id:"problem",icon:Target,ar:"مشكلة حقيقية",en:"Real problem",arBody:"لا نبيع فكرة عامة عن البشرة. نحدد نقطة ألم قابلة للملاحظة ثم نثبتها بمقابلات واختبار مهمة.",enBody:"Do not sell a generic skincare idea. Define an observable pain point, then validate it with interviews and a task test."},
+  {id:"agent",icon:Bot,ar:"Agentic behavior",en:"Agentic behavior",arBody:"التميّز يجب أن يظهر في القرار والأداة والمسار، لا في واجهة chat جميلة فقط.",enBody:"The differentiation must appear in decisions, tools, and workflow—not only in a polished chat UI."},
+  {id:"evidence",icon:ShieldCheck,ar:"Evidence governance",en:"Evidence governance",arBody:"بوابة المعرفة، حالة المراجعة، التتبع، الحجب عند نقص الدليل، ومسارات الإحالة هي جوهر Zabella.",enBody:"Knowledge gating, review status, traceability, withholding when evidence is insufficient, and escalation are Zabella's core."},
+  {id:"value",icon:BarChart3,ar:"قيمة قابلة للقياس",en:"Measurable value",arBody:"نقيس إن كان المستخدم أنجز المهمة بشكل أفضل أو أسرع وفهم حالة الدليل، بدل ادعاء نتائج غير مثبتة.",enBody:"Measure whether users complete the task better or faster and understand evidence status instead of claiming unproven outcomes."},
+  {id:"business",icon:BriefcaseBusiness,ar:"Business potential",en:"Business potential",arBody:"نحتاج فرضية واضحة عن العميل، القيمة، قناة الوصول، ونموذج الإيرادات—ثم نختبرها.",enBody:"We need a clear hypothesis for customer, value, channel, and revenue model—then test it."},
+  {id:"demo",icon:Presentation,ar:"عرض لا يُنسى",en:"Memorable demo",arBody:"المحكّم يجب أن يرى في دقائق أن النظام يعرف متى يجيب ومتى يمتنع.",enBody:"Within minutes, the judge should see that the system knows when to answer and when to withhold."}
+];
+
+export default function CompetitionCommandCenter(){
+  const {user,isLoadingAuth,authChecked,isAuthenticated}=useAuth();
+  const {lang,isRTL}=useLanguage();
+  const isAr=lang==="ar";
+  const [counts,setCounts]=useState({evidence:0,claims:0,validation:0});
+  const [loading,setLoading]=useState(true);
+  const BackIcon=isRTL?ArrowRight:ArrowLeft;
+
+  useEffect(()=>{
+    if(user?.role!=="admin") return;
+    (async()=>{
+      try{
+        const [e,c,v]=await Promise.all([
+          base44.entities.EvidenceItem.list("-created_date",500),
+          base44.entities.HealthClaim.list("-created_date",500),
+          base44.entities.ProductValidationRecord.list("-date",500)
+        ]);
+        setCounts({evidence:e?.length||0,claims:c?.length||0,validation:v?.length||0});
+      }catch{} finally{setLoading(false);}
+    })();
+  },[user?.role]);
+
+  const status=useMemo(()=>[
+    {label:isAr?"المشكلة":"Problem",state:"partial",detail:isAr?"فرضية موثقة؛ إثبات المستخدمين ما زال مطلوبًا.":"Documented hypothesis; user proof is still required."},
+    {label:isAr?"الوكيل":"Agent",state:"done",detail:isAr?"مسارات القرار وبوابة الأدلة مبنية.":"Decision paths and evidence gate are built."},
+    {label:isAr?"الأدلة":"Evidence",state:"done",detail:isAr?counts.evidence+" عنصر دليل و"+counts.claims+" ادعاء في طبقة الحوكمة.":counts.evidence+" evidence items and "+counts.claims+" claims in the governance layer."},
+    {label:isAr?"التحقق التجاري":"Business validation",state:"partial",detail:isAr?"القيمة والاستعداد للدفع ما زالا فرضيتين.":"Value and willingness to pay remain hypotheses."},
+    {label:isAr?"الإرسال":"Submission",state:"partial",detail:isAr?"نحتاج حزمة إنجليزية قوية: summary + pitch deck + demo video.":"We need a strong English package: summary + pitch deck + demo video."}
+  ],[isAr,counts]);
+
+  if(isLoadingAuth||!authChecked) return null;
+  if(!isAuthenticated||user?.role!=="admin") return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{isAr?"الوصول لفريق الإدارة فقط.":"Admin team access only."}</div>;
+
+  return <div className="min-h-screen bg-background pb-28">
+    <header className="safe-top px-5 sm:px-8 pt-7 pb-4 flex items-center justify-between max-w-7xl mx-auto">
+      <Link to="/settings" className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground"><BackIcon className="w-5 h-5"/></Link>
+      <BrandLogo className="h-8 sm:h-9"/>
+      <LanguageSwitcher/>
+    </header>
+
+    <main className="px-5 sm:px-8 max-w-7xl mx-auto space-y-6">
+      <section className="rounded-[2rem] border border-border bg-card overflow-hidden">
+        <div className="p-6 sm:p-10 bg-gradient-to-br from-primary/10 via-card to-card">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold"><Sparkles className="w-3.5 h-3.5"/>{isAr?"Zabella Competition Command Center":"Zabella Competition Command Center"}</div>
+          <h1 className="mt-4 text-3xl sm:text-5xl font-heading font-semibold tracking-tight max-w-4xl">{isAr?"نحن لا نحتاج مزيدًا من الميزات. نحتاج إثباتًا أقوى.":"We do not need more features. We need stronger proof."}</h1>
+          <p className="mt-4 max-w-3xl text-sm sm:text-base text-muted-foreground leading-7">{isAr?"هذه الصفحة تعيد ترتيب المشروع بعين لجنة التحكيم: مشكلة → Agent → دليل → قيمة → Business → Demo. كل نقطة يجب أن تكون إما مثبتة أو معلّمة بوضوح كفرضية.":"This page reframes the project through a judge's lens: Problem → Agent → Evidence → Value → Business → Demo. Every point must be either proven or explicitly labeled as a hypothesis."}</p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/competition-pitch" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><Presentation className="w-4 h-4"/>{isAr?"قصة المحكّم":"Judge Story"}</Link>
+            <Link to="/competition-demo" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><Bot className="w-4 h-4"/>{isAr?"العرض التفاعلي":"Interactive Demo"}</Link>
+            <Link to="/competition-evidence-pack" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><ShieldCheck className="w-4 h-4"/>{isAr?"حزمة الأدلة":"Evidence Pack"}</Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {status.map(s=><div key={s.label} className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2">{s.state==="done"?<CheckCircle2 className="w-4 h-4 text-primary"/>:<CircleAlert className="w-4 h-4 text-amber-500"/>}<span className="text-xs font-semibold">{s.label}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{s.detail}</p></div>)}
+      </section>
+
+      <section>
+        <div className="flex items-end justify-between gap-4 mb-4"><div><p className="text-xs font-semibold text-primary">{isAr?"إطار العمل":"Working framework"}</p><h2 className="text-2xl font-heading font-semibold">{isAr?"ما الذي يجب أن يراه المحكّم؟":"What the judge should see"}</h2></div><span className="text-xs text-muted-foreground">{loading?"…":isAr?"محدث من بيانات المشروع":"Live project counts"}</span></div>
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {pillars.map(p=>{const Icon=p.icon; return <article key={p.id} className="rounded-2xl border border-border bg-card p-5 hover:border-primary/40 transition-colors"><div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center"><Icon className="w-5 h-5"/></div><h3 className="mt-4 font-semibold">{isAr?p.ar:p.en}</h3><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?p.arBody:p.enBody}</p></article>})}
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+        <div className="flex items-start gap-3"><Lock className="w-5 h-5 text-primary mt-1 shrink-0"/><div><h2 className="text-xl font-heading font-semibold">{isAr?"قاعدة ذهبية للمسابقة":"The competition rule we should follow"}</h2><p className="mt-2 text-sm text-muted-foreground leading-7">{isAr?"المسابقة تركز على تحديد تحدٍ حقيقي، بناء Agent يفهم الهدف ويستخدم الأدوات ويتخذ إجراءات، ثم إثبات حاجة العميل والقيمة التجارية والأثر القابل للقياس. لذلك لن نجمّل الأرقام الناقصة داخل المشروع؛ سنبنيها باختبارات حقيقية.":"The Championship emphasizes identifying a real challenge, building an agent that understands goals, uses tools and takes action, then validating customer need, business potential, and measurable impact. We will not decorate missing numbers; we will earn them through real tests."}</p></div></div>
+      </section>
+
+      <section className="grid lg:grid-cols-2 gap-4">
+        <div className="rounded-3xl border border-border bg-card p-6"><p className="text-xs font-semibold text-primary">{isAr?"الاختيار الاستراتيجي":"Strategic positioning"}</p><h2 className="mt-2 text-xl font-heading font-semibold">Evidence-Governed AI Skincare</h2><p className="mt-3 text-sm text-muted-foreground leading-7">{isAr?"لا نقدّم Zabella كـAI يشخّص البشرة. نقدمه كوكيل تعليمي محكوم بالدليل، مع حدود واضحة عندما يتحول السؤال إلى قرار طبي.":"Do not position Zabella as AI that diagnoses skin. Position it as an evidence-governed educational agent with explicit boundaries when a question becomes a medical decision."}</p></div>
+        <div className="rounded-3xl border border-border bg-card p-6"><p className="text-xs font-semibold text-primary">{isAr?"ما ينقصنا الآن":"What is missing now"}</p><h2 className="mt-2 text-xl font-heading font-semibold">{isAr?"5–8 مقابلات + Task Test":"5–8 interviews + task test"}</h2><p className="mt-3 text-sm text-muted-foreground leading-7">{isAr?"هذه ليست إضافة تجميلية. هي الدليل الذي ينقل المشكلة من فرضية إلى إشارة قابلة للدفاع عنها، ثم يسمح لنا بقياس إن كان المنتج يضيف قيمة فعلية.":"This is not a cosmetic add-on. It is the proof that moves the problem from hypothesis to defensible signal and lets us measure whether the product adds real value."}</p><Link to="/product-validation" className="inline-flex mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold">{isAr?"فتح التحقق مع المستخدمين":"Open product validation"}</Link></div>
+      </section>
+
+      <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+        <div className="flex items-start gap-3"><ExternalLink className="w-5 h-5 text-primary mt-1 shrink-0"/><div><h2 className="text-lg font-heading font-semibold">{isAr?"مرجع المسابقة الرسمي":"Official Championship reference"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"سنستخدم الصفحة الرسمية كمرجع للمتطلبات، وليس منشورات المشاركين أو التخمينات.":"We will use the official Championship page as the source of truth for requirements—not participant chatter or assumptions."}</p><a href="https://www.dubaichambers.com/en/web/dubai-chamber-of-digital-economy/create-ai-agents" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-4 text-sm font-semibold text-primary hover:underline"><ExternalLink className="w-4 h-4"/>{isAr?"فتح الصفحة الرسمية":"Open official page"}</a></div></div>
+      </section>
+    </main>
+  </div>;
+}
