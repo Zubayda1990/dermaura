@@ -51,6 +51,7 @@ export default function CompetitionBusiness() {
             <button onClick={copyPitch} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><ClipboardCopy className="w-4 h-4" />{copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ العرض التعريفي" : "Copy pitch")}</button>
             <Link to="/competition-demo" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "فتح العرض التفاعلي" : "Open interactive demo"}</Link>
             <Link to="/competition-evidence-pack" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "حزمة الأدلة" : "Evidence pack"}</Link>
+            <Link to="/competition-research" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px] inline-flex items-center">{isAr ? "بحث المنافسين" : "Competitor research"}</Link>
           </div>
         </section>
         <section className="grid md:grid-cols-3 gap-3">
