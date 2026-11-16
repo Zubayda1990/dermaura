@@ -60,6 +60,14 @@ export default function CompetitionDemo() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const [selected, setSelected] = useState(null);
   const [ran, setRan] = useState(false);
+  const [storyStep, setStoryStep] = useState(0);
+
+  const story = [
+    { ar: "ابدئي بالمشكلة", en: "Start with the problem", textAr: "المستخدم لا يحتاج إجابة أخرى من الإنترنت؛ يحتاج معرفة متى تكون الإجابة مبنية على دليل كافٍ.", textEn: "The user does not need another internet answer; they need to know when an answer is supported by sufficient evidence." },
+    { ar: "أظهري الوكيل", en: "Show the agent", textAr: "Zabella لا يرسل السؤال مباشرة إلى التوليد. يمرره عبر الاسترجاع والتحقق والحوكمة ثم يختار مسار القرار.", textEn: "Zabella does not send the question straight to generation. It routes it through retrieval, verification, and governance before choosing a decision path." },
+    { ar: "شغّلي الحالات", en: "Run the cases", textAr: "اعرضي ANSWER ثم CLARIFY ثم INSUFFICIENT EVIDENCE ثم ESCALATE. هذه اللحظة تثبت أن الوكيل يغيّر سلوكه، وليس فقط صياغته.", textEn: "Run ANSWER, then CLARIFY, INSUFFICIENT EVIDENCE, and ESCALATE. This proves the agent changes behavior, not just wording." },
+    { ar: "اختمي بالحوكمة", en: "Close with governance", textAr: "المعرفة غير المراجعة محجوبة، وفشل التحقق لا يتحول إلى مصدر مخترع. هذه هي طبقة الحوكمة التي نريد اختبار قيمتها في السوق.", textEn: "Unreviewed knowledge is blocked, and verification failure never becomes an invented source. This is the governance layer whose market value we still need to validate." },
+  ];
 
   return (
     <div className="min-h-screen bg-background pb-28">
@@ -92,10 +100,23 @@ export default function CompetitionDemo() {
                 <Play className="w-4 h-4" />
                 {isAr ? "تشغيل العرض" : "Run demo"}
               </button>
+              <Link to="/competition-pitch" className="inline-flex items-center rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px]">{isAr ? "فتح Judge Story" : "Open Judge Story"}</Link>
               <Link to="/assistant" className="inline-flex items-center rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px]">
                 {isAr ? "تجربة المحادثة الفعلية" : "Try the live assistant"}
               </Link>
             </div>
+          </div>
+        </section>
+
+        <section className="rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div><p className="text-xs font-semibold text-primary">{isAr ? "المسار الموصى به للمحكّم" : "Recommended judge flow"}</p><h2 className="mt-1 text-xl font-heading font-semibold">{isAr ? "4 خطوات قبل الدخول في التفاصيل" : "4 steps before the details"}</h2></div>
+            <span className="text-xs font-semibold text-muted-foreground">{storyStep + 1}/4</span>
+          </div>
+          <div className="mt-4 grid lg:grid-cols-[auto_1fr_auto] gap-4 items-center">
+            <button onClick={()=>setStoryStep(Math.max(0,storyStep-1))} disabled={storyStep===0} className="rounded-xl border border-border px-4 py-3 text-sm min-h-[44px] disabled:opacity-40">{isAr ? "السابق" : "Back"}</button>
+            <div className="rounded-2xl bg-card border border-border p-4"><p className="text-sm font-semibold">{isAr ? story[storyStep].ar : story[storyStep].en}</p><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr ? story[storyStep].textAr : story[storyStep].textEn}</p></div>
+            <button onClick={()=>setStoryStep(Math.min(3,storyStep+1))} disabled={storyStep===3} className="rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px] disabled:opacity-40">{isAr ? "التالي" : "Next"}</button>
           </div>
         </section>
 
@@ -106,7 +127,7 @@ export default function CompetitionDemo() {
             const Icon = m.icon;
             const active = selected === item.id;
             return (
-              <button key={item.id} onClick={() => { setSelected(item.id); setRan(true); }} className={`text-start rounded-2xl border p-5 transition-all ${active ? "border-primary ring-2 ring-primary/10 bg-card" : "border-border bg-card hover:border-primary/40"}`}>
+              <button key={item.id} onClick={() => { setSelected(item.id); setRan(true); }} className={`text-start rounded-2xl border p-5 transition-all ${active ? "border-primary ring-2 ring-primary/10 bg-card" : "border-border bg-card hover:border-primary/40"}`} aria-label={isAr ? `تشغيل ${item.id}` : `Run ${item.id}`}>
                 <div className="flex items-start justify-between gap-3">
                   <span className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center text-xs font-bold">{index + 1}</span>
                   <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-primary/10 text-primary">{item.id}</span>
