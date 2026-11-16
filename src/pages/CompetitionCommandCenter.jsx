@@ -20,7 +20,7 @@ export default function CompetitionCommandCenter(){
   const {user,isLoadingAuth,authChecked,isAuthenticated}=useAuth();
   const {lang,isRTL}=useLanguage();
   const isAr=lang==="ar";
-  const [counts,setCounts]=useState({evidence:0,claims:0,validation:0});
+  const [counts,setCounts]=useState({evidence:0,claims:0,validation:0,liveRuns:0,livePasses:0});
   const [loading,setLoading]=useState(true);
   const BackIcon=isRTL?ArrowRight:ArrowLeft;
 
@@ -28,12 +28,13 @@ export default function CompetitionCommandCenter(){
     if(user?.role!=="admin") return;
     (async()=>{
       try{
-        const [e,c,v]=await Promise.all([
+        const [e,c,v,live]=await Promise.all([
           base44.entities.EvidenceItem.list("-created_date",500),
           base44.entities.HealthClaim.list("-created_date",500),
-          base44.entities.ProductValidationRecord.list("-date",500)
+          base44.entities.ProductValidationRecord.list("-date",500),
+          base44.entities.AgentEvaluationRun.list("-created_date",500)
         ]);
-        setCounts({evidence:e?.length||0,claims:c?.length||0,validation:v?.length||0});
+        setCounts({evidence:e?.length||0,claims:c?.length||0,validation:v?.length||0,liveRuns:live?.length||0,livePasses:(live||[]).filter(x=>x.passed).length});
       }catch{} finally{setLoading(false);}
     })();
   },[user?.role]);
@@ -70,8 +71,9 @@ export default function CompetitionCommandCenter(){
         </div>
       </section>
 
-      <section className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <section className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3">
         {status.map(s=><div key={s.label} className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2">{s.state==="done"?<CheckCircle2 className="w-4 h-4 text-primary"/>:<CircleAlert className="w-4 h-4 text-amber-500"/>}<span className="text-xs font-semibold">{s.label}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{s.detail}</p></div>)}
+        <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/><span className="text-xs font-semibold">{isAr?"اختبارات Live":"Live evaluations"}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{counts.livePasses}/{counts.liveRuns} {isAr?"ناجحة":"passed"}</p></div>
       </section>
 
       <section>
@@ -90,6 +92,7 @@ export default function CompetitionCommandCenter(){
         <div className="rounded-3xl border border-border bg-card p-6"><p className="text-xs font-semibold text-primary">{isAr?"ما ينقصنا الآن":"What is missing now"}</p><h2 className="mt-2 text-xl font-heading font-semibold">{isAr?"5–8 مقابلات + Task Test":"5–8 interviews + task test"}</h2><p className="mt-3 text-sm text-muted-foreground leading-7">{isAr?"هذه ليست إضافة تجميلية. هي الدليل الذي ينقل المشكلة من فرضية إلى إشارة قابلة للدفاع عنها، ثم يسمح لنا بقياس إن كان المنتج يضيف قيمة فعلية.":"This is not a cosmetic add-on. It is the proof that moves the problem from hypothesis to defensible signal and lets us measure whether the product adds real value."}</p><Link to="/product-validation" className="inline-flex mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold">{isAr?"فتح التحقق مع المستخدمين":"Open product validation"}</Link></div>
       </section>
 
+      <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-4 mb-5"><div><p className="text-xs font-semibold text-primary">{isAr?"إثبات الوكيل":"Agent proof"}</p><h2 className="text-xl font-heading font-semibold">{isAr?"من الادعاء إلى نتيجة اختبار قابلة للتتبع":"From claim to traceable test result"}</h2><p className="mt-2 text-sm text-muted-foreground">{isAr?"شغّل الاختبار الحي ثم عد إلى هنا لعرض النتيجة المحفوظة للمحكّم.":"Run a live test, then return here to show the persisted result to a judge."}</p></div><Link to="/agent-evaluation-lab" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold"><Bot className="w-4 h-4"/>{isAr?"فتح مختبر الوكيل":"Open Evaluation Lab"}</Link></div></section>
       <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
         <div className="flex items-start gap-3"><ExternalLink className="w-5 h-5 text-primary mt-1 shrink-0"/><div><h2 className="text-lg font-heading font-semibold">{isAr?"مرجع المسابقة الرسمي":"Official Championship reference"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"سنستخدم الصفحة الرسمية كمرجع للمتطلبات، وليس منشورات المشاركين أو التخمينات.":"We will use the official Championship page as the source of truth for requirements—not participant chatter or assumptions."}</p><a href="https://www.dubaichambers.com/en/web/dubai-chamber-of-digital-economy/create-ai-agents" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-4 text-sm font-semibold text-primary hover:underline"><ExternalLink className="w-4 h-4"/>{isAr?"فتح الصفحة الرسمية":"Open official page"}</a></div></div>
       </section>
