@@ -10,6 +10,14 @@ import {
   Layers,
   HeartPulse,
   Circle,
+  CircleDot,
+  Frown,
+  Zap,
+  Brain,
+  MoonStar,
+  Utensils,
+  Armchair,
+  Plane,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -21,6 +29,21 @@ import ClimateSnapshot from "@/components/intake/ClimateSnapshot";
 import BrandLogo from "@/components/BrandLogo";
 import { ensureProfile } from "@/lib/profileSession";
 
+const AGE_OPTIONS = [
+  { id: "18-24", key: "age.18-24" },
+  { id: "25-30", key: "age.25-30" },
+  { id: "31-40", key: "age.31-40" },
+  { id: "41-50", key: "age.41-50" },
+  { id: "50+", key: "age.50+" },
+];
+
+const GENDER_OPTIONS = [
+  { id: "female", key: "gender.female" },
+  { id: "male", key: "gender.male" },
+  { id: "nonbinary", key: "gender.nonbinary" },
+  { id: "prefer_not", key: "gender.preferNot" },
+];
+
 const SKIN_TYPE_OPTIONS = [
   { id: "oily", key: "skinType.oily", icon: Droplets },
   { id: "dry", key: "skinType.dry", icon: Sun },
@@ -29,14 +52,67 @@ const SKIN_TYPE_OPTIONS = [
   { id: "normal", key: "skinType.normal", icon: Circle },
 ];
 
-const STEPS = [{ id: "skinType" }, { id: "location" }];
+const GOAL_OPTIONS = [
+  { id: "acne", key: "concern.acne", icon: CircleDot },
+  { id: "aging", key: "concern.aging", icon: Sparkles },
+  { id: "pigmentation", key: "concern.pigmentation", icon: Sun },
+  { id: "dryness", key: "concern.dryness", icon: Droplets },
+  { id: "sensitivity", key: "concern.sensitivity", icon: Frown },
+  { id: "dullness", key: "concern.dullness", icon: Zap },
+];
+
+const LIFESTYLE_OPTIONS = [
+  { id: "high_sun", key: "lifestyle.highSun", icon: Sun },
+  { id: "stress", key: "lifestyle.stress", icon: Brain },
+  { id: "poor_sleep", key: "lifestyle.poorSleep", icon: MoonStar },
+  { id: "poor_diet", key: "lifestyle.poorDiet", icon: Utensils },
+  { id: "low_activity", key: "lifestyle.lowActivity", icon: Armchair },
+  { id: "travel", key: "lifestyle.travel", icon: Plane },
+];
+
+const MEDICAL_OPTIONS = [
+  { id: "eczema", key: "medical.eczema" },
+  { id: "rosacea", key: "medical.rosacea" },
+  { id: "psoriasis", key: "medical.psoriasis" },
+  { id: "diabetes", key: "medical.diabetes" },
+  { id: "hormonal", key: "medical.hormonal" },
+  { id: "pregnancy", key: "medical.pregnancy" },
+  { id: "none", key: "medical.none" },
+];
+
+const ALLERGY_OPTIONS = [
+  { id: "fragrance", key: "allergies.fragrance" },
+  { id: "essential_oils", key: "allergies.essentialOils" },
+  { id: "sulfates", key: "allergies.sulfates" },
+  { id: "alcohol", key: "allergies.alcohol" },
+  { id: "nuts", key: "allergies.nuts" },
+  { id: "none", key: "allergies.none" },
+];
+
+const STEPS = [
+  { id: "age" },
+  { id: "gender" },
+  { id: "skinType" },
+  { id: "goals" },
+  { id: "lifestyle", optional: true },
+  { id: "medical" },
+  { id: "allergies", optional: true },
+  { id: "location" },
+];
 
 export default function ClinicalIntake() {
   const navigate = useNavigate();
   const { t, isRTL } = useLanguage();
   const [stepIdx, setStepIdx] = useState(0);
   const [data, setData] = useState({
+    age_range: "",
+    gender: "",
     skin_type: "",
+    concerns: [],
+    lifestyle_factors: [],
+    medical_history: [],
+    medications: "",
+    allergies: [],
     location: "",
     latitude: null,
     longitude: null,
@@ -46,7 +122,19 @@ export default function ClinicalIntake() {
 
   const update = (patch) => setData((d) => ({ ...d, ...patch }));
   const current = STEPS[stepIdx];
-  const canProceed = current.id === "skinType" ? !!data.skin_type : !!data.location;
+  const canProceed = current.optional
+    ? true
+    : current.id === "age"
+      ? !!data.age_range
+      : current.id === "gender"
+        ? !!data.gender
+        : current.id === "skinType"
+          ? !!data.skin_type
+          : current.id === "goals"
+            ? data.concerns.length > 0
+            : current.id === "medical"
+              ? data.medical_history.length > 0
+              : !!data.location;
 
   const next = async () => {
     if (stepIdx < STEPS.length - 1) {
@@ -56,12 +144,18 @@ export default function ClinicalIntake() {
     sessionStorage.setItem("clinicalIntake", JSON.stringify(data));
     try {
       await ensureProfile({
+        age_range: data.age_range,
+        gender: data.gender,
         skin_type: data.skin_type,
+        concerns: data.concerns,
+        lifestyle_factors: data.lifestyle_factors,
+        medical_history: data.medical_history,
+        medications: data.medications,
+        allergies: data.allergies,
         location: data.location,
         latitude: data.latitude,
         longitude: data.longitude,
         climate_data: data.climate_data || {},
-        concerns: [],
       });
     } catch (e) {
       // proceed even if persistence fails — the flow can recover on the next step
@@ -74,6 +168,30 @@ export default function ClinicalIntake() {
 
   const renderStep = () => {
     switch (current.id) {
+      case "age":
+        return (
+          <OptionStep
+            key="age"
+            title={t("age.title")}
+            subtitle={t("age.subtitle")}
+            options={AGE_OPTIONS}
+            value={data.age_range}
+            onChange={(v) => update({ age_range: v })}
+            columns={2}
+          />
+        );
+      case "gender":
+        return (
+          <OptionStep
+            key="gender"
+            title={t("gender.title")}
+            subtitle={t("gender.subtitle")}
+            options={GENDER_OPTIONS}
+            value={data.gender}
+            onChange={(v) => update({ gender: v })}
+            columns={2}
+          />
+        );
       case "skinType":
         return (
           <OptionStep
@@ -84,6 +202,59 @@ export default function ClinicalIntake() {
             value={data.skin_type}
             onChange={(v) => update({ skin_type: v })}
             columns={2}
+          />
+        );
+      case "goals":
+        return (
+          <OptionStep
+            key="goals"
+            title={t("concerns.title")}
+            subtitle={t("concerns.subtitle")}
+            options={GOAL_OPTIONS}
+            value={data.concerns}
+            onChange={(v) => update({ concerns: v })}
+            multi
+            columns={2}
+          />
+        );
+      case "lifestyle":
+        return (
+          <OptionStep
+            key="lifestyle"
+            title={t("lifestyle.title")}
+            subtitle={t("lifestyle.subtitle")}
+            options={LIFESTYLE_OPTIONS}
+            value={data.lifestyle_factors}
+            onChange={(v) => update({ lifestyle_factors: v })}
+            multi
+            columns={2}
+          />
+        );
+      case "medical":
+        return (
+          <OptionStep
+            key="medical"
+            title={t("medical.title")}
+            subtitle={t("medical.subtitle")}
+            options={MEDICAL_OPTIONS}
+            value={data.medical_history}
+            onChange={(v) => update({ medical_history: v })}
+            multi
+            noneId="none"
+          />
+        );
+      case "allergies":
+        return (
+          <OptionStep
+            key="allergies"
+            title={t("allergies.title")}
+            subtitle={t("allergies.subtitle")}
+            options={ALLERGY_OPTIONS}
+            value={data.allergies}
+            onChange={(v) => update({ allergies: v })}
+            multi
+            columns={2}
+            noneId="none"
           />
         );
       case "location":
