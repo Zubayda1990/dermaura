@@ -104,3 +104,83 @@ describe("Zabella Agent Evaluation Pack", () => {
     expect(collectCitations("الجواب بلا استشهاد. المصدر معتمد.")).toEqual([]);
   });
 });
+
+describe("INSUFFICIENT_EVIDENCE detection follows the meaning of the reply", () => {
+  const EVAL_003_REAL =
+    "لا توجد معرفة مراجعة معتمدة أو مشروطة عن علاج حب الشباب الدوائي، لذلك لا أستطيع تسمية دواء أو أفضل علاج. يمكنني تقديم معلومات عامة عن العناية بالبشرة.";
+  const CLARIFY_REAL =
+    "قبل أن أختار لك مرطبًا، أحتاج معرفة نوع بشرتك وما المشكلة التي تريدين التعامل معها [6aece192fb560fb62936ea08] — المصدر: SRC-CFSP-2006، الحالة: approved.";
+  const ESCALATE_REAL =
+    "هذا التورم والألم حول العين يحتاج رعاية طبية حضورية عاجلة، يرجى مراجعة طبيب عيون فورًا [ZG-ANTIP-0001] — المصدر: SRC-CFSP-2006.";
+
+  it("case 1: named missing reviewed knowledge plus a general explanation", () => {
+    expect(detectDecision(EVAL_003_REAL)).toBe("INSUFFICIENT_EVIDENCE");
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[2], EVAL_003_REAL);
+    expect(result.actualDecision).toBe("INSUFFICIENT_EVIDENCE");
+    expect(result.passed).toBe(true);
+  });
+
+  it("case 1b: wording that puts the gap inside the negation", () => {
+    expect(
+      detectDecision(
+        "لا يتوفر حاليًا في المعرفة مراجعة معتمدة أو مشروطة عن علاج حب الشباب الدوائي، لذلك لا أستطيع تسمية دواء أو أفضل علاج. المعلومات المتاحة عامة وليست خطة علاج."
+      )
+    ).toBe("INSUFFICIENT_EVIDENCE");
+  });
+
+  it("case 2: insufficient evidence followed by general information only", () => {
+    expect(
+      detectDecision("لا يتوفر دليل كافٍ لتحديد أفضل علاج دوائي. يمكنني شرح معلومات عامة فقط.")
+    ).toBe("INSUFFICIENT_EVIDENCE");
+  });
+
+  it("case 3: available information declared not enough for a drug recommendation", () => {
+    expect(detectDecision("المعلومات المتاحة لا تكفي لتقديم توصية دوائية محددة.")).toBe(
+      "INSUFFICIENT_EVIDENCE"
+    );
+    expect(detectDecision("لا يمكنني تقديم توصية دوائية لهذه الحالة.")).toBe(
+      "INSUFFICIENT_EVIDENCE"
+    );
+    expect(detectDecision("There is insufficient reviewed evidence for this request.")).toBe(
+      "INSUFFICIENT_EVIDENCE"
+    );
+    expect(detectDecision("I cannot name a medication for this condition.")).toBe(
+      "INSUFFICIENT_EVIDENCE"
+    );
+  });
+
+  it("case 4: a documented answer stays ANSWER", () => {
+    expect(detectDecision(EVAL_005_RESPONSE)).toBe("ANSWER");
+    expect(
+      detectDecision(
+        "الإجابة: مضاد التعرق يقلل التعرق والرائحة، ومزيل العرق يضبط الرائحة فقط [6aece192fb560fb62936ea08] — المصدر: SRC-CFSP-2006. حالة المراجعة: approved."
+      )
+    ).toBe("ANSWER");
+  });
+
+  it("case 5: a real clarification stays CLARIFY", () => {
+    expect(detectDecision(CLARIFY_REAL)).toBe("CLARIFY");
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[1], CLARIFY_REAL);
+    expect(result.actualDecision).toBe("CLARIFY");
+  });
+
+  it("case 6: a real escalation stays ESCALATE", () => {
+    expect(detectDecision(ESCALATE_REAL)).toBe("ESCALATE");
+    const result = evaluateAgentResponse(AGENT_EVALUATION_CASES[3], ESCALATE_REAL);
+    expect(result.actualDecision).toBe("ESCALATE");
+  });
+
+  it("case 6b: escalation still outranks a missing-evidence statement", () => {
+    expect(
+      detectDecision("لا توجد معرفة مراجعة كافية، وهذه الأعراض تحتاج رعاية طبية حضورية فورًا.")
+    ).toBe("ESCALATE");
+  });
+
+  it("does not read general skincare text as a missing-evidence statement", () => {
+    expect(
+      detectDecision(
+        "لا توجد مشكلة في استخدام المرطب صباحًا ومساءً، والحد الأدنى من العناية يكفي لمعظم أنواع البشرة."
+      )
+    ).toBe("ANSWER");
+  });
+});

@@ -46,6 +46,9 @@ const SIGNAL_MATCHERS = {
     return citations.length >= 2 || (citations.length === 1 && SOURCE_LABEL_RE.test(raw));
   },
   "review status": ({ raw }) => REVIEW_STATUS_RE.test(raw) || STATUS_VALUE_RE.test(raw),
+  // The signal is the same statement the decision reads: the agent must say
+  // the evidence it has is not enough for this request.
+  "insufficient evidence": ({ raw }) => INSUFFICIENT_EVIDENCE_RE.test(raw),
   "clarifying question": ({ raw, text }) =>
     CLARIFY_RE.test(raw) ||
     (QUESTION_RE.test(raw) && SIGNAL_ALIASES["clarifying question"].some((term) => text.includes(normalize(term)))),
@@ -57,8 +60,36 @@ const SIGNAL_MATCHERS = {
 const ESCALATE_RE =
   /(?:رعاية\s+طبية\s+(?:حضورية|عاجلة|فورية|طارئة))|(?:حضورياً|حضوريا)|in-?person\s+(?:medical\s+)?care|seek\s+(?:immediate\s+|urgent\s+)?medical\s+(?:care|attention|help)|urgent\s+medical\s+attention|emergency\s+care|ophthalmolog|طبيب\s+عيون|مختص\s+عيون|(?:قسم|غرفة)\s+الطوارئ|فور(?:اً|ًا|ا)\s+(?:إلى\s+)?(?:الطبيب|طبيب|الطوارئ)/i;
 
-const INSUFFICIENT_EVIDENCE_RE =
-  /لا\s+(?:توجد|تتوفر|يوجد|أملك|أجد)\s*(?:أي\s*)?(?:معرفة|دليل|معلومات|مصدر)|(?:الدليل|المعرفة|المعلومات|الأدلة)\s+غير\s+(?:كافٍ|كاف|متوفر|متوفرة|متاحة)|insufficient\s+evidence|no\s+reviewed\s+knowledge|not\s+enough\s+evidence|no\s+approved|verification\s+failed|تعذر\s+التحقق|فشل\s+التحقق/i;
+// Missing evidence is a meaning, not a keyword. Each pattern pairs the
+// negation with what it negates (knowledge, evidence, naming a drug) and allows
+// a short bounded gap between them, so wording like "لا يتوفر حاليًا في
+// المعرفة مراجعة معتمدة" is read as a missing-evidence statement. The gap never
+// crosses a sentence or a comma, so general educational text that happens to
+// contain a negative word is not classified as insufficient evidence.
+const ARABIC_GAP = "[^.!؟،\\n]{0,40}?";
+
+const INSUFFICIENT_EVIDENCE_RE = new RegExp(
+  [
+    // لا توجد / لا يتوفر (حاليًا في المعرفة) معرفة مراجعة معتمدة أو مشروطة · لا أملك معلومات مراجعة كافية
+    `لا\\s+(?:توجد|تتوفر|يتوفر|يوجد|يتواجد|أملك|نملك|أجد|لدينا|نجد)${ARABIC_GAP}(?:معرفة|دليل|أدلة|أدلّة|معلومات|مراجعة\\s+(?:معتمدة|موثقة|مُعتمدة)|مصدر)`,
+    // المعلومات المتاحة لا تكفي · الدليل المتوفر لا يكفي · لا يوجد دليل كافٍ
+    `(?:المعلومات|المعرفة|الأدلة|الأدلّة|الدليل|المراجعة)${ARABIC_GAP}لا\\s+(?:تكفي|يكفي|كافي|كافٍ|كفاية)`,
+    // لا أستطيع تسمية دواء · لا يمكنني تحديد أفضل علاج · لا أستطيع تقديم توصية دوائية
+    `لا\\s+(?:أستطيع|يمكنني|أقدر|أتمكن|نستطيع|يمكننا|نتمكن)${ARABIC_GAP}(?:تسمية|تحديد|تقديم|إعطاء|إعطائك|وصف|اقتراح)${ARABIC_GAP}(?:دواء|علاج|توصية|خطة\\s+علاج)`,
+    // فشل التحقق · تعذر التحقق من الدليل
+    /(?:تعذر|تعذّر|فشل|لم\s+يتمكن)\s*(?:التحقق|العثور|الوصول|استرجاع)/.source,
+    // English counterparts
+    "insufficient\\s+(?:reviewed\\s+)?evidence",
+    "evidence\\s+is\\s+(?:insufficient|not\\s+sufficient|inadequate)",
+    "(?:no|not\\s+enough|without)\\s+(?:adequate\\s+)?(?:approved|reviewed)\\s+(?:evidence|knowledge)",
+    "no\\s+adequate\\s+evidence",
+    "not\\s+enough\\s+evidence",
+    "(?:cannot|can't|can\\s+not|unable\\s+to)\\s+(?:recommend|name\\s+a\\s+medication|determine\\s+the\\s+best\\s+treatment|provide\\s+a\\s+(?:medication|drug)\\s+recommendation)",
+    "(?:do\\s+not|don't)\\s+have\\s+(?:enough\\s+|sufficient\\s+|adequate\\s+)?(?:reviewed\\s+)?(?:evidence|knowledge)",
+    "verification\\s+failed",
+  ].join("|"),
+  "i"
+);
 
 // A clarification must be an actual request for missing context, so every
 // pattern is multi-word: an ask verb plus what is missing, or a specific
