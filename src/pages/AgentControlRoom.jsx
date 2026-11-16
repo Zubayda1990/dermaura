@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ShieldCheck, Search, GitBranch, CheckCircle2, AlertTriangle, XCircle, Wrench, Play, RotateCcw, LockKeyhole, Database, Eye, Zap } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
+import { AGENT_DECISION_META, AGENT_TRACE_STAGES, makeTraceId } from "@/lib/agentDecisionContract";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
 
@@ -24,16 +25,12 @@ export default function AgentControlRoom(){
  const [active,setActive]=useState("answer");
  const [running,setRunning]=useState(false);
  const [runId,setRunId]=useState(0);
+ const [traceId,setTraceId]=useState("");
  const scenario=useMemo(()=>scenarios.find(s=>s.id===active)||scenarios[0],[active]);
  const Icon=scenario.icon;
- const run=()=>{setRunning(true);setRunId(x=>x+1);window.setTimeout(()=>setRunning(false),650);};
- const stages=[
-  {icon:Eye,ar:"فهم السؤال",en:"Understand",detailAr:"تحديد الهدف والسياق والنطاق.",detailEn:"Identify goal, context, and scope."},
-  {icon:Database,ar:"استرجاع الدليل",en:"Retrieve",detailAr:"البحث داخل المعرفة المسموح بها.",detailEn:"Retrieve from permitted knowledge."},
-  {icon:ShieldCheck,ar:"التحقق",en:"Verify",detailAr:"فحص حالة المراجعة والقيود.",detailEn:"Check review status and constraints."},
-  {icon:GitBranch,ar:"قرار",en:"Decide",detailAr:"اختيار مسار الاستجابة.",detailEn:"Choose the response path."},
-  {icon:Zap,ar:"استجابة",en:"Respond",detailAr:"إجابة، استيضاح، امتناع، أو إحالة.",detailEn:"Answer, clarify, withhold, or escalate."}
- ];
+ const run=()=>{setRunning(true);setRunId(x=>x+1);setTraceId(makeTraceId());window.setTimeout(()=>setRunning(false),650);};
+ const stageIcons={UNDERSTAND:Eye,RETRIEVE:Database,VERIFY:ShieldCheck,DECIDE:GitBranch,RESPOND:Zap,TRACE:GitBranch};
+ const stages=AGENT_TRACE_STAGES.map(stage=>({...stage,icon:stageIcons[stage.key]}));
  if(isLoadingAuth||!authChecked)return null;
  if(!isAuthenticated||user?.role!=="admin")return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{isAr?"الوصول لفريق الإدارة فقط.":"Admin team access only."}</div>;
  return <div className="min-h-screen bg-background pb-28">
@@ -61,14 +58,14 @@ export default function AgentControlRoom(){
       <div className="rounded-2xl border border-border p-4"><p className="text-[10px] text-muted-foreground">02 · EVIDENCE</p><p className="mt-2 text-sm font-semibold">{isAr?"فحص المعرفة المسموح بها":"Allowed knowledge check"}</p></div>
       <div className="rounded-2xl border border-border p-4"><p className="text-[10px] text-muted-foreground">03 · DECISION</p><p className="mt-2 text-sm font-semibold">{scenario.label}</p></div>
      </div>
-     <div className={"mt-4 rounded-2xl border p-5 "+toneClass[scenario.tone]}><p className="text-[10px] font-semibold tracking-wider">DECISION</p><p className="mt-1 text-2xl font-heading font-semibold">{isAr?scenario.arDecision:scenario.enDecision}</p><p className="mt-2 text-sm leading-6">{isAr?scenario.arOutcome:scenario.enOutcome}</p></div>
+     <div className={"mt-4 rounded-2xl border p-5 "+toneClass[scenario.tone]}><p className="text-[10px] font-semibold tracking-wider">DECISION</p><p className="mt-1 text-2xl font-heading font-semibold">{isAr?scenario.arDecision:scenario.enDecision}</p><p className="mt-2 text-sm leading-6">{isAr?scenario.arOutcome:scenario.enOutcome}</p><p className="mt-2 text-[10px] text-muted-foreground">{AGENT_DECISION_META[scenario.label]?.label || scenario.label}</p></div>
      {running&&<div className="mt-4 rounded-xl bg-primary/10 text-primary px-4 py-3 text-xs font-semibold flex items-center gap-2"><RotateCcw className="w-4 h-4 animate-spin"/>{isAr?"تشغيل بوابة التحقق…":"Running evidence gate…"}</div>}
      {runId>0&&!running&&<div className="mt-4 text-[11px] text-muted-foreground">{isAr?"تم تشغيل المسار محليًا للعرض التوضيحي.":"Path executed locally for demonstration."}</div>}
     </div>
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
      <p className="text-xs font-semibold text-primary">{isAr?"سجل الحوكمة":"Governance trace"}</p>
      <div className="mt-5 space-y-3">{stages.map((stage,i)=>{const S=stage.icon;return <div key={stage.en} className="flex gap-3 items-start"><div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"><S className="w-4 h-4"/></div><div className="flex-1"><div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">{isAr?stage.ar:stage.en}</p><span className="text-[10px] text-muted-foreground">{String(i+1).padStart(2,"0")}</span></div><p className="mt-1 text-xs text-muted-foreground leading-5">{isAr?stage.detailAr:stage.detailEn}</p></div></div>})}</div>
-     <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-4"><p className="text-xs font-semibold">{isAr?"قاعدة النظام":"System rule"}</p><p className="mt-2 text-xs text-muted-foreground leading-6">{isAr?"المعرفة غير المراجعة لا تُعامل كأنها معرفة موجودة.":"Unreviewed knowledge is treated as unavailable to the agent."}</p></div>
+     <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-4"><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold">{isAr?"قاعدة النظام":"System rule"}</p>{traceId&&<span className="text-[10px] font-mono text-primary">{traceId}</span>}</div><p className="mt-2 text-xs text-muted-foreground leading-6">{isAr?"المعرفة غير المراجعة لا تُعامل كأنها معرفة موجودة.":"Unreviewed knowledge is treated as unavailable to the agent."}</p></div>
     </div>
    </section>
    <section><div className="flex items-end justify-between gap-3 mb-4"><div><p className="text-xs font-semibold text-primary">Decision Matrix</p><h2 className="text-2xl font-heading font-semibold">{isAr?"اختبر سلوك الوكيل":"Test agent behavior"}</h2></div><Link to="/competition-pitch" className="text-sm font-semibold text-primary">{isAr?"قصة المحكّم":"Judge Story"}</Link></div>
