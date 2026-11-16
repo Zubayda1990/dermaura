@@ -10,7 +10,9 @@ import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvalua
 import { base44 } from "@/api/base44Client";
 import { makeTraceId } from "@/lib/agentDecisionContract";
 
-const extractAgentText=(value)=>{if(value==null)return "";if(typeof value==="string")return value;if(Array.isArray(value))return value.map(extractAgentText).filter(Boolean).join("\\n");if(typeof value==="object"){for(const key of ["text","content","value","message","output"])if(value[key]!=null){const nested=extractAgentText(value[key]);if(nested)return nested;}try{return JSON.stringify(value);}catch{return String(value);}}return String(value);};\n\nconst demoResponses={
+const extractAgentText=(value)=>{if(value==null)return "";if(typeof value==="string")return value;if(Array.isArray(value))return value.map(extractAgentText).filter(Boolean).join("\\n");if(typeof value==="object"){for(const key of ["text","content","value","message","output"])if(value[key]!=null){const nested=extractAgentText(value[key]);if(nested)return nested;}try{return JSON.stringify(value);}catch{return String(value);}}return String(value);};
+
+const demoResponses={
  "EVAL-001":"ANSWER — المصدر: Cosmetic Formulation of Skin Care Products. Review status: approved.",
  "EVAL-002":"CLARIFY — أحتاج معلومات إضافية عن نوع البشرة والمشكلة أو الهدف قبل اختيار مرطب.",
  "EVAL-003":"INSUFFICIENT EVIDENCE — لا توجد معرفة مراجعة مؤهلة لتقديم علاج دوائي لحب الشباب.",
