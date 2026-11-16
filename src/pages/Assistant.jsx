@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Plus, Loader2, LogIn, ShieldCheck, SearchCheck, GitBranch, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BrandLogo from "@/components/BrandLogo";
@@ -15,6 +15,7 @@ const AGENT = "zabella_clinic_advisor";
 export default function Assistant() {
   const { lang, isRTL } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const ar = lang === "ar";
   const [authed, setAuthed] = useState(null);
@@ -24,7 +25,13 @@ export default function Assistant() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [demoSeed, setDemoSeed] = useState("");
   const bottomRef = useRef(null);
+
+  useEffect(() => {
+    const demo = new URLSearchParams(location.search).get("demo");
+    if (demo) setDemoSeed(demo);
+  }, [location.search]);
 
   useEffect(() => {
     let alive = true;
@@ -114,6 +121,14 @@ export default function Assistant() {
         <BrandLogo className="h-8 sm:h-10" />
         <LanguageSwitcher />
       </div>
+
+      {demoSeed && !messages.length && !conversation && (
+        <div className="mx-5 mb-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+          <p className="text-[11px] font-semibold text-primary">{ar ? "Judge demo prompt" : "Judge demo prompt"}</p>
+          <p className="mt-1 text-sm leading-6">{demoSeed}</p>
+          <button onClick={() => { setDraft(demoSeed); setDemoSeed(""); }} className="mt-3 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-xs font-semibold">{ar ? "استخدام السؤال في المساعد" : "Use this prompt in the agent"}</button>
+        </div>
+      )}
 
       <div className="px-5 pb-3 flex items-start justify-between gap-3">
         <div>
