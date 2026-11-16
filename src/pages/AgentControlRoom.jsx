@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
 import { ArrowLeft, ArrowRight, ShieldCheck, Search, GitBranch, CheckCircle2, AlertTriangle, XCircle, Wrench, Play, RotateCcw, LockKeyhole, Database, Eye, Zap } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -26,9 +27,12 @@ export default function AgentControlRoom(){
  const [running,setRunning]=useState(false);
  const [runId,setRunId]=useState(0);
  const [traceId,setTraceId]=useState("");
+ const [liveRunning,setLiveRunning]=useState(false);
+ const [liveResult,setLiveResult]=useState(null);
  const scenario=useMemo(()=>scenarios.find(s=>s.id===active)||scenarios[0],[active]);
  const Icon=scenario.icon;
- const run=()=>{setRunning(true);setRunId(x=>x+1);setTraceId(makeTraceId());window.setTimeout(()=>setRunning(false),650);};
+ const run=()=>{setRunning(true);setRunId(x=>x+1);setTraceId(makeTraceId());setLiveResult(null);window.setTimeout(()=>setRunning(false),650);};
+ const runLive=async()=>{setLiveRunning(true);setLiveResult(null);const id=makeTraceId("LIVE");setTraceId(id);const started=performance.now();try{const conv=await base44.agents.createConversation({agent_name:"zabella_clinic_advisor",metadata:{trace_id:id,scenario_id:scenario.id,run_mode:"live-control-room"}});await base44.agents.addMessage(conv,{role:"user",content:isAr?scenario.arQ:scenario.enQ,metadata:{trace_id:id,scenario_id:scenario.id}});const final=await base44.agents.getConversation(conv.id);const msg=[...(final?.messages||[])].reverse().find(m=>m.role==="assistant");const response=typeof msg?.content==="string"?msg.content:JSON.stringify(msg?.content||"");setLiveResult({response,durationMs:Math.round(performance.now()-started),passed:true});}catch(error){setLiveResult({response:String(error?.message||error),durationMs:Math.round(performance.now()-started),passed:false});}finally{setLiveRunning(false);}};
  const stageIcons={UNDERSTAND:Eye,RETRIEVE:Database,VERIFY:ShieldCheck,DECIDE:GitBranch,RESPOND:Zap,TRACE:GitBranch};
  const stages=AGENT_TRACE_STAGES.map(stage=>({...stage,icon:stageIcons[stage.key]}));
  if(isLoadingAuth||!authChecked)return null;
@@ -51,7 +55,7 @@ export default function AgentControlRoom(){
    </section>
    <section className="grid lg:grid-cols-[1.1fr_.9fr] gap-5">
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
-     <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold text-primary">{isAr?"حالة العرض":"Live scenario"}</p><h2 className="mt-1 text-xl font-heading font-semibold">{isAr?scenario.arTitle:scenario.enTitle}</h2></div><div className="flex flex-wrap gap-2"><Link to={"/assistant?demo="+encodeURIComponent(isAr?scenario.arQ:scenario.enQ)} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-3 text-xs font-semibold min-h-[44px]">{isAr?"فتح الوكيل الحقيقي":"Open live agent"}</Link><button onClick={run} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{isAr?"تشغيل المسار":"Run path"}</button></div>
+     <div className="flex items-center justify-between gap-3"><div><p className="text-xs font-semibold text-primary">{isAr?"حالة العرض":"Live scenario"}</p><h2 className="mt-1 text-xl font-heading font-semibold">{isAr?scenario.arTitle:scenario.enTitle}</h2></div><div className="flex flex-wrap gap-2"><Link to={"/assistant?demo="+encodeURIComponent(isAr?scenario.arQ:scenario.enQ)} className="inline-flex items-center gap-2 rounded-xl border border-border px-3 py-3 text-xs font-semibold min-h-[44px]">{isAr?"فتح الوكيل الحقيقي":"Open live agent"}</Link><div className="flex flex-wrap gap-2"><button onClick={run} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{isAr?"تشغيل المسار":"Run path"}</button><button disabled={liveRunning} onClick={runLive} className="inline-flex items-center gap-2 rounded-xl border border-primary text-primary px-4 py-3 text-sm font-semibold min-h-[44px] disabled:opacity-50"><Zap className="w-4 h-4"/>{liveRunning?(isAr?"جاري تشغيل الوكيل…":"Running live agent…"):(isAr?"تشغيل الوكيل الحقيقي":"Run live agent")}</button></div></div>
      <div className="mt-5 rounded-2xl border border-border bg-muted/30 p-5"><p className="text-[11px] uppercase tracking-wider text-muted-foreground">{isAr?"سؤال المستخدم":"User question"}</p><p className="mt-2 text-lg font-medium leading-8">{isAr?scenario.arQ:scenario.enQ}</p></div>
      <div className="mt-4 grid sm:grid-cols-3 gap-3">
       <div className="rounded-2xl border border-border p-4"><p className="text-[10px] text-muted-foreground">01 · INTENT</p><p className="mt-2 text-sm font-semibold">{isAr?"سؤال عناية/تثقيف":"Skincare / education"}</p></div>
@@ -61,6 +65,7 @@ export default function AgentControlRoom(){
      <div className={"mt-4 rounded-2xl border p-5 "+toneClass[scenario.tone]}><p className="text-[10px] font-semibold tracking-wider">DECISION</p><p className="mt-1 text-2xl font-heading font-semibold">{isAr?scenario.arDecision:scenario.enDecision}</p><p className="mt-2 text-sm leading-6">{isAr?scenario.arOutcome:scenario.enOutcome}</p><p className="mt-2 text-[10px] text-muted-foreground">{AGENT_DECISION_META[scenario.label]?.label || scenario.label}</p></div>
      {running&&<div className="mt-4 rounded-xl bg-primary/10 text-primary px-4 py-3 text-xs font-semibold flex items-center gap-2"><RotateCcw className="w-4 h-4 animate-spin"/>{isAr?"تشغيل بوابة التحقق…":"Running evidence gate…"}</div>}
      {runId>0&&!running&&<div className="mt-4 text-[11px] text-muted-foreground">{isAr?"تم تشغيل المسار محليًا للعرض التوضيحي.":"Path executed locally for demonstration."}</div>}
+     {liveResult&&<div className={"mt-4 rounded-2xl border p-5 "+(liveResult.passed?"border-emerald-500/30 bg-emerald-500/5":"border-red-500/30 bg-red-500/5")}><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold">{liveResult.passed?(isAr?"نتيجة Live":"Live result"):(isAr?"فشل التشغيل":"Live run failed")}</p><span className="font-mono text-[10px] text-primary">{traceId}</span></div><p className="mt-3 text-sm leading-7 whitespace-pre-wrap">{liveResult.response}</p><p className="mt-2 text-[10px] text-muted-foreground">{liveResult.durationMs} ms</p></div>}
     </div>
     </div>
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
