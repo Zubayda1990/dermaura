@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Play, ShieldCheck, SearchCheck, GitBranch, AlertCircle, CheckCircle2, Copy, ChevronDown, ChevronUp, Clock3, Target, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Play, ShieldCheck, SearchCheck, GitBranch, AlertCircle, CheckCircle2, Copy, ChevronDown, ChevronUp, Target, Trophy } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
