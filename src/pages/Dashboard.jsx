@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell } from "recharts";
-import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp, Settings, MessageSquare } from "lucide-react";
+import { ArrowLeft, ArrowRight, Users, Sparkles, Crown, Loader2, TrendingUp, Settings, MessageSquare, ScanFace, Sun, ShieldCheck, BookOpen } from "lucide-react";
 import { useTheme } from "next-themes";
 import BrandLogo from "@/components/BrandLogo";
 import { base44 } from "@/api/base44Client";
@@ -125,6 +125,84 @@ export default function Dashboard() {
           <h1 className="text-2xl font-heading font-semibold">{t("dashboard.title")}</h1>
           <p className="text-muted-foreground text-sm mt-1">{t("dashboard.subtitle")}</p>
         </div>
+
+        {/* Clinic Care Hub */}
+        <section className="rounded-3xl border border-primary/15 bg-gradient-to-br from-primary/[0.06] via-card to-card p-5 pearl-glow">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {lang === "ar" ? "مركز العناية" : "CARE HUB"}
+              </div>
+              <h2 className="text-lg font-heading font-semibold mt-3">
+                {lang === "ar" ? "شو بدك تعملي اليوم؟" : "What would you like to do today?"}
+              </h2>
+              <p className="text-xs text-muted-foreground mt-1 leading-5">
+                {lang === "ar"
+                  ? "اختاري المسار المناسب، وكل أداة لها وظيفة واضحة داخل العيادة."
+                  : "Choose a clear care path. Each tool has a defined role inside the clinic."}
+              </p>
+            </div>
+            {profiles.length > 0 && (
+              <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1.5 text-[10px] text-muted-foreground">
+                <Sparkles className="w-3 h-3 text-primary" />
+                {lang === "ar" ? "ملفك موجود" : "Profile ready"}
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 mt-5">
+            {[
+              {
+                href: "/assistant",
+                icon: MessageSquare,
+                title: lang === "ar" ? "اسألي Zabella" : "Ask Zabella",
+                body: lang === "ar" ? "سؤال عن البشرة أو مكوّن" : "Ask about skin or an ingredient",
+              },
+              {
+                href: "/scan",
+                icon: ScanFace,
+                title: lang === "ar" ? "فحص البشرة" : "Skin scan",
+                body: lang === "ar" ? "تحليل تجميلي داعم، وليس تشخيصًا" : "Cosmetic support, not diagnosis",
+              },
+              {
+                href: "/routine",
+                icon: Sparkles,
+                title: lang === "ar" ? "روتيني" : "My routine",
+                body: lang === "ar" ? "راجعي خطوات روتينك" : "Review your routine",
+              },
+              {
+                href: "/daily-care",
+                icon: Sun,
+                title: lang === "ar" ? "العناية اليومية" : "Daily care",
+                body: lang === "ar" ? "نصائح ومتابعة يومية" : "Daily guidance and follow-up",
+              },
+            ].map(({ href, icon: Icon, title, body }) => (
+              <Link
+                key={href}
+                to={href}
+                className="rounded-2xl border border-border bg-background/75 p-3.5 hover:border-primary/35 hover:bg-primary/[0.03] transition-colors min-h-[112px] flex flex-col justify-between"
+              >
+                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Icon className="w-4 h-4 text-primary" />
+                </div>
+                <div className="mt-3">
+                  <p className="text-xs font-semibold">{title}</p>
+                  <p className="text-[10px] text-muted-foreground leading-4 mt-1">{body}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-3 rounded-2xl border border-border/70 bg-background/55 px-3.5 py-3 flex items-start gap-2.5">
+            <BookOpen className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+            <p className="text-[10px] text-muted-foreground leading-5">
+              {lang === "ar"
+                ? "المساعد يستخدم المعرفة التي اجتازت بوابة المراجعة. عندما لا يكون الدليل كافيًا، لا يخمّن."
+                : "The assistant uses knowledge that passed the review gate. When evidence is insufficient, it does not guess."}
+            </p>
+          </div>
+        </section>
 
         {/* Daily Streak Tracker */}
         <DailyStreak />
