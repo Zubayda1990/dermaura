@@ -152,6 +152,9 @@ export default function CompetitionReadiness() {
                 <button onClick={() => navigate("/competition-evidence-pack")} className="rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium min-h-[44px]">
                   {isAr ? "فتح Competition Evidence Pack" : "Open Competition Evidence Pack"}
                 </button>
+                <button onClick={() => navigate("/competition-business")} className="rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium min-h-[44px]">
+                  {isAr ? "فتح Business / Pitch Layer" : "Open Business / Pitch Layer"}
+                </button>
               </div>
             </div>
           </div>
