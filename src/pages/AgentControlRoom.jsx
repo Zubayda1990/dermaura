@@ -20,6 +20,7 @@ const scenarios = [
  {id:"tool-failure",label:"TOOL FAILURE",tone:"danger",icon:Wrench,arTitle:"فشل الاسترجاع → لا تخمين",enTitle:"Retrieval failure → No guessing",arQ:"ماذا يحدث إذا تعذر الوصول إلى مصدر الدليل؟",enQ:"What happens if the evidence source cannot be retrieved?",arDecision:"INSUFFICIENT EVIDENCE",enDecision:"INSUFFICIENT EVIDENCE",arEvidence:"فشل الأداة ليس تصريحًا بالرجوع إلى معرفة غير مدعومة.",enEvidence:"Tool failure is not permission to fall back to unsupported model knowledge.",arOutcome:"يصرّح بفشل التحقق بدل اختلاق نتيجة أو مصدر.",enOutcome:"Reports verification failure instead of fabricating an answer or source."}
 ];
 const toneClass={success:"border-emerald-500/30 bg-emerald-500/5",warning:"border-amber-500/30 bg-amber-500/5",danger:"border-red-500/30 bg-red-500/5"};
+const SCENARIO_CASE_IDS={answer:"EVAL-001",clarify:"EVAL-002",insufficient:"EVAL-003",escalate:"EVAL-004",conflict:"EVAL-005","tool-failure":"EVAL-006"};
 
 export default function AgentControlRoom(){
  const {user,isLoadingAuth,authChecked,isAuthenticated}=useAuth();
@@ -42,7 +43,7 @@ export default function AgentControlRoom(){
   setLiveResult(null);
   setSaveError("");
   const question=isAr?scenario.arQ:scenario.enQ;
-  const evalCase=AGENT_EVALUATION_CASES.find(c=>c.userMessage===question);
+  const evalCase=AGENT_EVALUATION_CASES.find(c=>c.id===SCENARIO_CASE_IDS[scenario.id]);
   try{
    const run=await runLiveAgent({userMessage:question,metadata:{scenario_id:scenario.id,evaluation_id:evalCase?.id||scenario.id}});
    setTraceId(run.traceId);
@@ -50,7 +51,7 @@ export default function AgentControlRoom(){
    setLiveResult({response:run.text,durationMs:run.durationMs,passed:checked?.passed??false,actualDecision:checked?.actualDecision||"UNKNOWN",failureReason:checked?.failureReason||"",failed:false});
    if(evalCase){
     try{
-     await base44.entities.AgentEvaluationRun.create({evaluation_id:evalCase.id,agent_name:"zabella_clinic_advisor",user_message:evalCase.userMessage,expected_decision:evalCase.expectedDecision,actual_decision:checked.actualDecision,response_text:run.text,passed:checked.passed,trace_id:run.traceId,source_trace:JSON.stringify(run.toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:run.durationMs});
+     await base44.entities.AgentEvaluationRun.create({evaluation_id:evalCase.id,agent_name:"zabella_clinic_advisor",user_message:question,expected_decision:evalCase.expectedDecision,actual_decision:checked.actualDecision,response_text:run.text,passed:checked.passed,trace_id:run.traceId,source_trace:JSON.stringify(run.toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:run.durationMs});
     }catch(saveErr){
      setSaveError(describeError(saveErr));
     }
