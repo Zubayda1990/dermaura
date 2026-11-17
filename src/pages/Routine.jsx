@@ -24,22 +24,30 @@ export default function Routine() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("morning");
   const [removedMedicines, setRemovedMedicines] = useState([]);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    const p = (await loadCurrentProfile()) || loadGuestResult();
-    if (!p) { navigate("/intake"); return; }
-    if (!p.is_premium) { navigate("/results"); return; }
-    const localized = await localizeRoutineContent(p, lang);
-    // Phase 0: prescription-only medicines never render — including in routines
-    // that were stored before this control existed.
-    if (!safetyControlsEnabled()) {
-      setProfile(localized);
-    } else {
-      const { routine, removed } = stripPrescriptionSteps(localized.routine);
-      setProfile({ ...localized, routine });
-      setRemovedMedicines(removed);
+    setLoadFailed(false);
+    setLoading(true);
+    try {
+      const p = (await loadCurrentProfile()) || loadGuestResult();
+      if (!p) { navigate("/intake"); return; }
+      if (!p.is_premium) { navigate("/results"); return; }
+      const localized = await localizeRoutineContent(p, lang);
+      // Phase 0: prescription-only medicines never render — including in routines
+      // that were stored before this control existed.
+      if (!safetyControlsEnabled()) {
+        setProfile(localized);
+      } else {
+        const { routine, removed } = stripPrescriptionSteps(localized.routine);
+        setProfile({ ...localized, routine });
+        setRemovedMedicines(removed);
+      }
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [navigate, lang]);
 
   useEffect(() => {
@@ -50,6 +58,20 @@ export default function Routine() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-sm text-muted-foreground max-w-xs">{t("results.loadError")}</p>
+        <button
+          onClick={load}
+          className="px-6 h-11 rounded-full bg-primary text-primary-foreground text-sm font-semibold"
+        >
+          {t("results.retry")}
+        </button>
       </div>
     );
   }

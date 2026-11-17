@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import { base44 } from "@/api/base44Client";
 import { generateAnalysis } from "@/lib/generateAnalysis";
 import { ensureProfile, loadCurrentProfile } from "@/lib/profileSession";
+import { functionEntries } from "@/lib/functionResponse";
 import { saveGuestResult } from "@/lib/guestResult";
 import { matchBySelection } from "@/lib/clinicalMatcher";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
@@ -36,6 +37,23 @@ function isFilled(value) {
   if (Array.isArray(value)) return value.length > 0;
   if (value && typeof value === "object") return Object.keys(value).length > 0;
   return value !== undefined && value !== null && String(value).trim() !== "";
+}
+
+// The live weather call returns Open-Meteo's `current` object, while the intake
+// snapshot keeps the same readings under short keys. Both are reduced to the one
+// shape the Results and Routine screens read, so climate context is not lost
+// just because the second lookup did not run.
+function currentClimate(live, snapshot) {
+  const current = live?.current;
+  if (current && typeof current.uv_index === "number") return current;
+  if (snapshot && typeof snapshot.uv === "number") {
+    return {
+      uv_index: snapshot.uv,
+      relative_humidity_2m: snapshot.humidity,
+      temperature_2m: snapshot.temp,
+    };
+  }
+  return snapshot || {};
 }
 
 function mergeIntake(stored, fresh) {
@@ -67,7 +85,7 @@ export default function AIResults() {
         concerns: sel.concern ? [sel.concern] : [],
         climate: sel.climate || "",
       });
-      const entries = Array.isArray(evidenceResponse?.entries) ? evidenceResponse.entries : [];
+      const entries = functionEntries(evidenceResponse);
       const matched = matchBySelection(sel, entries);
       // The clinical database is stored in English only; on the Arabic interface
       // the matched rows are rendered through one translation pass so the screen
@@ -106,6 +124,17 @@ export default function AIResults() {
       const intake = mergeIntake(await loadCurrentProfile(), rawIntake);
       const sel = selections || {};
 
+      // The goals the user actually chose are read from the intake answers
+      // themselves, so a goal that happens to equal the condition picked
+      // afterwards is still reported instead of being filtered away.
+      const pickedCondition = String(sel.concern || "").trim();
+      const originalConcerns =
+        Array.isArray(rawIntake.concerns) && rawIntake.concerns.length > 0
+          ? rawIntake.concerns
+          : (Array.isArray(intake.concerns) ? intake.concerns : []).filter(
+              (item) => String(item).trim().toLowerCase() !== pickedCondition.toLowerCase()
+            );
+
       // Preserve the complete clinical intake all the way into AI analysis.
       // ConditionSelect adds a focused assessment concern, but it must not
       // overwrite age, gender, lifestyle, medical history, allergies, or the
@@ -128,6 +157,8 @@ export default function AIResults() {
             latitude: intake.latitude,
             longitude: intake.longitude,
             concerns,
+            intake_concerns: originalConcerns,
+            assessment_condition: pickedCondition,
             lifestyle_factors: intake.lifestyle_factors || [],
             medical_history: intake.medical_history || [],
             medications: intake.medications || "",
@@ -152,16 +183,13 @@ export default function AIResults() {
         allergies: Array.isArray(intake.allergies) ? intake.allergies : [],
         symptoms,
         // The original goals, kept apart from the condition selected afterwards.
-        intake_concerns: (Array.isArray(intake.concerns) ? intake.concerns : []).filter(
-          (item) =>
-            String(item).trim().toLowerCase() !== String(sel.concern || "").trim().toLowerCase()
-        ),
-        assessment_condition: sel.concern || "",
+        intake_concerns: Array.from(new Set(originalConcerns)),
+        assessment_condition: pickedCondition,
         assessment_climate: sel.climate || "",
         location: intake.location,
         latitude: intake.latitude,
         longitude: intake.longitude,
-        climate_data: climateData?.current || intake.climate_data || {},
+        climate_data: currentClimate(climateData, intake.climate_data),
         concerns,
         analysis_result: {
           ...analysis,

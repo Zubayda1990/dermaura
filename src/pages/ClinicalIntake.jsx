@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -26,6 +26,7 @@ import StepIndicator from "@/components/onboarding/StepIndicator";
 import OptionStep from "@/components/onboarding/OptionStep";
 import LocationStep from "@/components/onboarding/LocationStep";
 import ClimateSnapshot from "@/components/intake/ClimateSnapshot";
+import TextStep from "@/components/onboarding/TextStep";
 import BrandLogo from "@/components/BrandLogo";
 import { ensureProfile } from "@/lib/profileSession";
 
@@ -96,6 +97,7 @@ const STEPS = [
   { id: "goals" },
   { id: "lifestyle", optional: true },
   { id: "medical" },
+  { id: "medications", optional: true },
   { id: "allergies", optional: true },
   { id: "location" },
 ];
@@ -119,6 +121,16 @@ export default function ClinicalIntake() {
     climate_data: null,
     climate_label: "",
   });
+
+  // A new intake starts a new report: the previous run's assessment selections
+  // and its tab-local handoff copy are dropped, so nothing from an earlier
+  // session can surface in this one.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("assessmentSelections");
+      sessionStorage.removeItem("guestAssessmentResult");
+    } catch {}
+  }, []);
 
   const update = (patch) => setData((d) => ({ ...d, ...patch }));
   const current = STEPS[stepIdx];
@@ -241,6 +253,17 @@ export default function ClinicalIntake() {
             onChange={(v) => update({ medical_history: v })}
             multi
             noneId="none"
+          />
+        );
+      case "medications":
+        return (
+          <TextStep
+            key="medications"
+            title={t("medications.title")}
+            subtitle={t("medications.subtitle")}
+            placeholder={t("medications.placeholder")}
+            value={data.medications}
+            onChange={(v) => update({ medications: v })}
           />
         );
       case "allergies":

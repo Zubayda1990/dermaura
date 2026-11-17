@@ -6,6 +6,7 @@
 import { base44 } from "@/api/base44Client";
 import { matchClinicalEntries } from "@/lib/clinicalMatcher";
 import { matchKnowledgeEntries, buildKnowledgeContext } from "@/lib/knowledgeBase";
+import { functionEntries } from "@/lib/functionResponse";
 import { runSafetyCheck } from "@/lib/safetyEngine";
 import { splitActiveIngredients } from "@/lib/clinicalSafety";
 import {
@@ -28,6 +29,8 @@ USER PROFILE:
 - Gender: ${profileData.gender || "not specified"}
 - Self-reported skin type: ${profileData.skin_type || "unknown"}
 - Skin goals / concerns: ${(profileData.concerns || []).join(", ") || "none specified"}
+- Skin goals the user chose at intake: ${(profileData.intake_concerns || []).join(", ") || "none specified"}
+- Focused assessment condition: ${profileData.assessment_condition || "not specified"}
 - Lifestyle factors: ${(profileData.lifestyle_factors || []).join(", ") || "none reported"}
 - Medical history: ${(profileData.medical_history || []).join(", ") || "none reported"}
 - Current medications / supplements: ${profileData.medications || "none reported"}
@@ -214,9 +217,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     concerns: profileData.concerns || [],
     climate: climateData?.current || {},
   });
-  const clinicalEntries = Array.isArray(clinicalEvidenceResponse?.entries)
-    ? clinicalEvidenceResponse.entries
-    : [];
+  const clinicalEntries = functionEntries(clinicalEvidenceResponse);
   const matchedEntries = matchClinicalEntries(
     profileData.concerns || [],
     climateData?.current || {},
@@ -228,9 +229,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   // actives, herbs, concerns, or skin type — the clinical database above stays
   // the authoritative source for actives and herbs.
   const reviewedKnowledgeResponse = await base44.functions.invoke("getReviewedKnowledge", {});
-  const knowledgeEntries = Array.isArray(reviewedKnowledgeResponse?.entries)
-    ? reviewedKnowledgeResponse.entries
-    : [];
+  const knowledgeEntries = functionEntries(reviewedKnowledgeResponse);
   const knowledgeContext = buildKnowledgeContext(
     matchKnowledgeEntries(
       {

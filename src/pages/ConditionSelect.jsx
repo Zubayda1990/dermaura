@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Sparkles, Loader2, Search, ArrowLeft, ArrowRight, CloudSun } from "lucide-react";
+import { Sparkles, Loader2, Search, ArrowLeft, ArrowRight, CloudSun, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import ConditionCard from "@/components/assessment/ConditionCard";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ensureProfile } from "@/lib/profileSession";
+import { functionEntries } from "@/lib/functionResponse";
 import { concernKey, climateKey } from "@/lib/clinicalMatcher";
 import { displayLabel } from "@/lib/clinicalDisplayLabels";
 import { goBack } from "@/lib/navBack";
@@ -15,6 +16,7 @@ export default function ConditionSelect() {
   const { t, isRTL, lang } = useLanguage();
   const [options, setOptions] = useState({ concerns: [], climates: [], symptoms: [] });
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [concern, setConcern] = useState(null);
   const [climate, setClimate] = useState(null);
   const [symptoms, setSymptoms] = useState([]);
@@ -25,9 +27,11 @@ export default function ConditionSelect() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
   const loadOptions = useCallback(async () => {
+    setLoadFailed(false);
+    setLoading(true);
     try {
       const evidenceResponse = await base44.functions.invoke("getClinicalEvidence", {});
-      const entries = Array.isArray(evidenceResponse?.entries) ? evidenceResponse.entries : [];
+      const entries = functionEntries(evidenceResponse);
       const distinct = (field) => {
         const set = new Set();
         for (const e of entries) {
@@ -41,6 +45,9 @@ export default function ConditionSelect() {
         climates: distinct("climate_type"),
         symptoms: distinct("symptoms"),
       });
+    } catch {
+      // A failed lookup is not an empty list: say so and let the user retry.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -72,12 +79,12 @@ export default function ConditionSelect() {
       })
     );
     try {
-      // Keep the full intake profile intact. The selected condition is an
-      // additional focused assessment input, not a replacement for the user's
-      // original goals, medical history, allergies, or lifestyle data.
-      const intakeConcerns = Array.isArray(intake?.concerns) ? intake.concerns : [];
+      // The selected condition is recorded in its own fields. It is never folded
+      // into the stored concerns, which hold the goals chosen during intake —
+      // so the assessment focus can never replace or inflate the original goals.
       await ensureProfile({
-        concerns: Array.from(new Set([...intakeConcerns, ...(concern ? [concern] : [])])),
+        assessment_condition: concern || "",
+        assessment_climate: climate || "",
       });
     } catch (e) {
       // non-blocking — AIResults will still read the complete intake from sessionStorage
@@ -125,6 +132,17 @@ export default function ConditionSelect() {
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
           <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+        </div>
+      ) : loadFailed ? (
+        <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
+          <AlertCircle className="w-7 h-7 text-destructive" />
+          <p className="text-sm text-muted-foreground max-w-xs">{t("results.loadError")}</p>
+          <button
+            onClick={loadOptions}
+            className="px-6 h-11 rounded-full bg-primary text-primary-foreground text-sm font-semibold"
+          >
+            {t("results.retry")}
+          </button>
         </div>
       ) : (
         <main className="px-6 pb-32 space-y-8">

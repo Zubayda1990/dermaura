@@ -18,19 +18,51 @@ export function saveProfileId(id) {
   } catch {}
 }
 
+// Everything the clinical flow keeps for one person in this tab. It belongs to
+// whoever ran the flow, so it is dropped when that identity changes.
+const FLOW_KEYS = ["clinicalIntake", "assessmentSelections", "guestAssessmentResult"];
+
+export function clearFlowSession() {
+  try {
+    FLOW_KEYS.forEach((key) => sessionStorage.removeItem(key));
+    sessionStorage.removeItem("profileId");
+  } catch {}
+  cachedUserId = undefined;
+}
+
+// The signed-in user's id, or null for a public visitor.
+let cachedUserId;
+
+async function currentUserId() {
+  if (cachedUserId !== undefined) return cachedUserId;
+  try {
+    const me = await base44.auth.me();
+    cachedUserId = me?.id || null;
+  } catch {
+    cachedUserId = null;
+  }
+  return cachedUserId;
+}
+
 // Resolves the current profile: by stored id first, then by the logged-in
 // user's most recent profile. Returns null when no profile exists yet.
+// A stored id pointing at another person's record is ignored, so a stale
+// session can never render someone else's report.
 export async function loadCurrentProfile() {
   const id = getProfileId();
   if (id) {
     try {
-      return await base44.entities.SkinProfile.get(id);
+      const profile = await base44.entities.SkinProfile.get(id);
+      const owner = profile?.created_by_id;
+      const me = await currentUserId();
+      if (!owner || !me || owner === me) return profile;
     } catch {}
   }
+  const me = await currentUserId();
+  if (!me) return null;
   try {
-    const me = await base44.auth.me();
     const list = await base44.entities.SkinProfile.filter(
-      { created_by_id: me.id },
+      { created_by_id: me },
       "-created_date",
       1
     );
