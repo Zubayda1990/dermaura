@@ -7,7 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { matchClinicalEntries } from "@/lib/clinicalMatcher";
 import { matchKnowledgeEntries, buildKnowledgeContext } from "@/lib/knowledgeBase";
 import { functionEntries } from "@/lib/functionResponse";
-import { runSafetyCheck } from "@/lib/safetyEngine";
+import { runSafetyCheck, enforceRoutineSafety } from "@/lib/safetyEngine";
 import { splitActiveIngredients } from "@/lib/clinicalSafety";
 import {
   safetyControlsEnabled,
@@ -316,19 +316,27 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   const constrainedRoutine = controls
     ? constrainRoutineToMatchedEntries(generated, routineEligible)
     : generated;
-  const { routine, removed } = controls
+  const { routine: prescriptionSafeRoutine, removed } = controls
     ? stripPrescriptionSteps(constrainedRoutine)
     : { routine: constrainedRoutine, removed: [] };
+
+  // Run the safety audit against the full model output so any unsafe suggestion
+  // is still recorded as an alert, then enforce the same constraints
+  // deterministically before the routine is returned to the patient.
+  const deterministicAuditAlerts = runSafetyCheck(prescriptionSafeRoutine, profileData, "en");
+  const { routine: safeRoutine } = controls
+    ? enforceRoutineSafety(prescriptionSafeRoutine, profileData)
+    : { routine: prescriptionSafeRoutine };
 
   // Hard stop: without a matched cosmetic database record, the model is not
   // allowed to invent a personalized routine from general knowledge.
   const hasReviewedRoutineEvidence = routineEligible.length > 0;
-  const gatedRoutine = hasReviewedRoutineEvidence ? routine : { morning: [], night: [] };
+  const gatedRoutine = hasReviewedRoutineEvidence ? safeRoutine : { morning: [], night: [] };
 
   // Deterministic alerts are stored in the same canonical English as the rest
   // of the analysis, and localized for display like every other prose field.
   const deterministicAlerts = [
-    ...runSafetyCheck(routine, profileData, "en"),
+    ...deterministicAuditAlerts,
     ...(controls ? referralAlerts(referralOnly, "en") : []),
     ...(controls ? prescriptionRemovalAlerts(removed, "en") : []),
   ];
