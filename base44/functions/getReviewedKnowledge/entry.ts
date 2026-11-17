@@ -1,6 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-
-const APPROVED = new Set(['approved', 'conditional']);
+import { isEligibleStatus, hasTraceableEntry, isVerifiedSource } from '../getGovernedKnowledge/eligibility.ts';
 
 export default async function(req: Request): Promise<Response> {
   try {
