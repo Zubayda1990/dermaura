@@ -3,7 +3,6 @@ import {
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
-  isVerifiedSource,
   retrievalDecision,
 } from "./eligibility.ts";
 
