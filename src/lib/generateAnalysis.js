@@ -350,5 +350,13 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
 
   const safetyAlerts = [...(analysis.safety_alerts || []), ...deterministicAlerts, ...insufficientRoutineAlert];
 
-  return { analysis, routine: gatedRoutine, safetyAlerts, matchedEntries, climateData };
+  // Persistence/display boundary: raw model routine content and raw ingredient
+  // suggestions are never stored in analysis_result. The patient-facing
+  // routine is the separately gated/sanitized object above.
+  const patientAnalysis = { ...analysis };
+  delete patientAnalysis.morning_routine;
+  delete patientAnalysis.night_routine;
+  delete patientAnalysis.ingredients_to_use;
+
+  return { analysis: patientAnalysis, routine: gatedRoutine, safetyAlerts, matchedEntries, climateData };
 }
