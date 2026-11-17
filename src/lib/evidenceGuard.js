@@ -173,7 +173,7 @@ const ALERT_COPY = {
     en: {
       symptom: (name) => `Medical condition — professional referral required: ${name}`,
       advice: () =>
-        "This is a diagnosed skin disease, not a cosmetic concern. This app does not treat it and does not build a routine for it. Please see a licensed dermatologist for assessment and treatment.",
+        "This record identifies a medical skin condition, not a cosmetic concern. This app does not diagnose or treat it and does not build a routine for it. Please see a licensed dermatologist for assessment and treatment.",
     },
     ar: {
       symptom: (name) => `حالة طبية — يلزم تحويل إلى طبيب مختص: ${name}`,
