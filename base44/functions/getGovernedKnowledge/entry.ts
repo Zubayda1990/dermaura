@@ -3,6 +3,7 @@ import {
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
+  isVerifiedSource,
   retrievalDecision,
 } from "./eligibility.ts";
 
@@ -44,12 +45,19 @@ export default async function(req: Request): Promise<Response> {
     const entries = Array.isArray(entryResult) ? entryResult : (entryResult?.items || []);
     const claims = Array.isArray(claimResult) ? claimResult : (claimResult?.items || []);
     const sources = Array.isArray(sourceResult) ? sourceResult : (sourceResult?.items || []);
-    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));\n    const sourceByTitle = new Map(\n      sources\n        .filter((source: any) => text(source?.title))\n        .map((source: any) => [text(source.title).toLowerCase(), source])\n    );
+    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));
+    const sourceByTitle = new Map(
+      sources
+        .filter((source: any) => text(source?.title))
+        .map((source: any) => [text(source.title).toLowerCase(), source])
+    );
 
     const eligibleEntries = entries
-      .filter((entry: any) =>
-        isEligibleStatus(entry?.review_status) && hasTraceableEntry(entry)
-      )
+      .filter((entry: any) => {
+        if (!isEligibleStatus(entry?.review_status) || !hasTraceableEntry(entry)) return false;
+        const title = (text(entry?.source_title_en) || text(entry?.source_title_ar)).toLowerCase();
+        return isVerifiedSource(sourceByTitle.get(title));
+      })
       .map((entry: any) => ({
         record_type: "knowledge_entry",
         record_id: text(entry.knowledge_id),
