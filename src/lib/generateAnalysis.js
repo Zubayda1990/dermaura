@@ -13,6 +13,7 @@ import {
   safetyControlsEnabled,
   partitionClinicalEntries,
   stripPrescriptionSteps,
+  constrainRoutineToMatchedEntries,
   prescriptionRemovalAlerts,
   referralAlerts,
 } from "@/lib/evidenceGuard";
@@ -309,9 +310,15 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   // Phase 0: prescription-only medicines are stripped before the routine leaves
   // this function, so neither the screen nor the exported PDF can show them.
   const generated = { morning: analysis.morning_routine, night: analysis.night_routine };
+  // Hard provenance boundary: the model may format a routine, but every
+  // personalized active/herb step must resolve back to one of the matched
+  // clinical database records. Unknown model-invented steps are discarded.
+  const constrainedRoutine = controls
+    ? constrainRoutineToMatchedEntries(generated, routineEligible)
+    : generated;
   const { routine, removed } = controls
-    ? stripPrescriptionSteps(generated)
-    : { routine: generated, removed: [] };
+    ? stripPrescriptionSteps(constrainedRoutine)
+    : { routine: constrainedRoutine, removed: [] };
 
   // Hard stop: without a matched cosmetic database record, the model is not
   // allowed to invent a personalized routine from general knowledge.
