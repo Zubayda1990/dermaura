@@ -69,11 +69,31 @@ export default function AgentEvaluationLab(){
    const checked=evaluateAgentResponse(c,run.text);
    setLiveResults(x=>({...x,[c.id]:{...checked,traceId:run.traceId,responseText:run.text,durationMs:run.durationMs,conversationId:run.conversationId,runFailed:false}}));
    await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
+   return checked;
   }catch(error){
    setLiveResults(x=>({...x,[c.id]:{passed:false,actualDecision:"",signalMatches:[],responseText:"",durationMs:error?.durationMs||0,traceId:error?.traceId||"",errorText:describeError(error),runFailed:true}}));
+   return {passed:false,runFailed:true};
   }finally{
    setLiveRunning(false);
   }
+ };
+
+ const runLiveAll=async()=>{
+  if(liveRunning)return;
+  setLiveRunning(true);
+  for(const c of AGENT_EVALUATION_CASES.slice(0,4)){
+   setSaveErrors(x=>({...x,[c.id]:""}));
+   setLiveResults(x=>({...x,[c.id]:null}));
+   try{
+    const run=await runLiveAgent({userMessage:c.userMessage,metadata:{evaluation_id:c.id,batch:"acceptance-suite"}});
+    const checked=evaluateAgentResponse(c,run.text);
+    setLiveResults(x=>({...x,[c.id]:{...checked,traceId:run.traceId,responseText:run.text,durationMs:run.durationMs,conversationId:run.conversationId,runFailed:false}}));
+    await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
+   }catch(error){
+    setLiveResults(x=>({...x,[c.id]:{passed:false,actualDecision:"",signalMatches:[],responseText:"",durationMs:error?.durationMs||0,traceId:error?.traceId||"",errorText:describeError(error),runFailed:true}}));
+   }
+  }
+  setLiveRunning(false);
  };
 
  if(isLoadingAuth||!authChecked)return null;
@@ -105,7 +125,7 @@ export default function AgentEvaluationLab(){
    </section>
    <section className="grid lg:grid-cols-[.85fr_1.15fr] gap-5">
     <div className="rounded-3xl border border-border bg-card p-5">
-     <div className="flex items-center justify-between gap-3 mb-4"><div><p className="text-xs font-semibold text-primary">Decision paths</p><h2 className="text-xl font-heading font-semibold">{ar?"حالات الاختبار":"Test cases"}</h2></div><button onClick={runAll} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-3 py-2.5 text-xs font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{ar?"تشغيل الكل":"Run all"}</button></div>
+     <div className="flex items-center justify-between gap-3 mb-4"><div><p className="text-xs font-semibold text-primary">Decision paths</p><h2 className="text-xl font-heading font-semibold">{ar?"حالات الاختبار":"Test cases"}</h2></div><div className="flex flex-wrap gap-2"><button onClick={runAll} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-3 py-2.5 text-xs font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{ar?"اختبار العقد":"Run contract"}</button><button disabled={liveRunning} onClick={runLiveAll} className="inline-flex items-center gap-2 rounded-xl border border-primary text-primary px-3 py-2.5 text-xs font-semibold min-h-[44px] disabled:opacity-50"><Bot className="w-4 h-4"/>{liveRunning?(ar?"جاري التشغيل…":"Running live…"):(ar?"تشغيل الوكيل الحقيقي للـ4 حالات":"Run 4 live cases")}</button></div></div>
      <div className="space-y-2">{AGENT_EVALUATION_CASES.map(c=>{const r=results[c.id];return <button key={c.id} onClick={()=>{setSelected(c.id);setRan(false)}} className={"w-full text-start rounded-2xl border p-4 "+(selected===c.id?"border-primary bg-primary/5":"border-border bg-background")}><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold tracking-wider">{c.id}</span>{r?.passed?<CheckCircle2 className="w-4 h-4 text-emerald-600"/>:r?<XCircle className="w-4 h-4 text-red-600"/>:<span className="text-[10px] text-muted-foreground">PENDING</span>}</div><p className="mt-2 text-sm font-semibold">{c.name}</p><p className="mt-1 text-xs text-muted-foreground">{c.expectedDecision}</p></button>})}</div>
     </div>
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
