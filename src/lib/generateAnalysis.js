@@ -32,8 +32,10 @@ USER PROFILE:
 - Medical history: ${(profileData.medical_history || []).join(", ") || "none reported"}
 - Current medications / supplements: ${profileData.medications || "none reported"}
 - Known allergies: ${(profileData.allergies || []).join(", ") || "none reported"}
+- Reported assessment symptoms: ${(profileData.symptoms || []).join(", ") || "none reported"}
+- Selected assessment climate: ${profileData.selected_climate || "not specified"}
 - Location: ${profileData.location || "unknown"}
-- Climate: ${climateStr}
+- Current climate data: ${climateStr}
 
 REVIEWED KNOWLEDGE BASE REFERENCES (only approved or conditional records are supplied here):
 ${knowledgeContext || "None applicable for this profile."}
