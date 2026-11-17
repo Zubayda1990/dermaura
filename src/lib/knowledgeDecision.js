@@ -1,5 +1,6 @@
 import { base44 } from "@/api/base44Client";
 import { REGULATORY_TYPES, claimSourceIds, classifyClaim, requiredRoles } from "@/lib/knowledgeReview";
+import { SINGLE_DECISION_MARKER, finalStatusFor, pendingRoles } from "@/lib/decisionLedger";
 
 const SUPPORTING_VERDICTS = ["supported", "partially_supported"];
 const DISCIPLINE_LABELS = {
@@ -112,26 +113,72 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
 
 export const canApprove = (items) => items.every((item) => item.met);
 
-/** Writes the audit trail first, then the claim status. Any failure leaves the claim untouched. */
-export async function submitDecision(claim, { toStatus, actorRole, reviewerName, rationale }) {
+const GATED_STATUSES = ["approved", "conditional"];
+
+/** The decision ledger entry a status change is recorded as. */
+const DECISION_FOR_STATUS = {
+  approved: { key: "approve", verdict: "supported" },
+  conditional: { key: "conditional", verdict: "partially_supported" },
+  retired: { key: "reject", verdict: "unsupported" },
+  in_review: { key: "needs_more_evidence", verdict: "needs_more_evidence" },
+};
+
+/**
+ * Writes the decision, the audit trail, then the claim status. Any failure
+ * leaves the claim untouched.
+ *
+ * Approval and conditional approval are gated by the same multidisciplinary
+ * rule the batch review uses: the claim only reaches that status once every
+ * required discipline has recorded its own decision in the current round.
+ * Until then the decision is kept and the claim stays under review, so one
+ * discipline can never approve a claim that another discipline has not seen.
+ */
+export async function submitDecision(claim, { toStatus, actorRole, reviewerName, rationale, qualificationRef }) {
   const decidedAt = new Date().toISOString();
+  const decision = DECISION_FOR_STATUS[toStatus] || DECISION_FOR_STATUS.in_review;
+
+  await base44.entities.ReviewNote.create({
+    claim_id: claim.claim_id,
+    claim_record_id: claim.id,
+    claim_version_at_note: claim.version || 1,
+    claim_status_at_note: claim.status || "draft",
+    claim_snapshot_en: claim.claim_en,
+    note_scope: "governance",
+    verdict: decision.verdict,
+    note_text: `${SINGLE_DECISION_MARKER}${decision.key} · ${decision.verdict}\n${rationale}`,
+    evidence_locator_checked: claim.source_locator || "",
+    source_id: claim.primary_source_id || (claim.source_ids || [])[0] || "",
+    reviewer_discipline: actorRole,
+    reviewer_qualification_ref: qualificationRef || reviewerName,
+  });
+
+  const allNotes = await base44.entities.ReviewNote.filter({ claim_id: claim.claim_id });
+  const gated = GATED_STATUSES.includes(toStatus);
+  const nextStatus = gated ? finalStatusFor(claim, allNotes) || "in_review" : toStatus;
+  const waiting = gated ? pendingRoles(claim, allNotes) : [];
+  const statusLine = gated
+    ? `${claim.status || "draft"} → ${nextStatus}${
+        nextStatus === toStatus ? "" : ` · awaiting required discipline: ${waiting.join(", ")}`
+      }`
+    : `${claim.status || "draft"} → ${nextStatus}`;
+
   await base44.entities.ReviewLog.create({
     record_type: "KnowledgeClaim",
     record_id: claim.claim_id,
     from_status: claim.status || "draft",
-    to_status: toStatus,
+    to_status: nextStatus,
     actor_role: actorRole,
     decided_at: decidedAt,
-    rationale,
+    rationale: `${rationale} · ${statusLine}`,
   });
 
   const history = [
     ...(claim.review_history || []),
-    `${decidedAt} · ${claim.status || "draft"} → ${toStatus} · ${actorRole} · ${reviewerName}: ${rationale}`,
+    `${decidedAt} · ${statusLine} · ${actorRole} · ${reviewerName}: ${rationale}`,
   ];
 
   return base44.entities.KnowledgeClaim.update(claim.id, {
-    status: toStatus,
+    status: nextStatus,
     reviewer_id: reviewerName,
     review_date: decidedAt.slice(0, 10),
     version: (claim.version || 1) + 1,

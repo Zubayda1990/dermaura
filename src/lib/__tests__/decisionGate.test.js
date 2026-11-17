@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { SINGLE_DECISION_MARKER, finalStatusFor, pendingRoles } from "@/lib/decisionLedger";
+
+// Two claims: one discipline, and one that needs a dermatologist and a
+// cosmetic scientist. Both review paths write into the same decision ledger.
+const single = { claim_id: "T-ONE", reviewer_roles_required: ["cosmetic_scientist"], status: "draft" };
+const multi = {
+  claim_id: "T-MULTI",
+  reviewer_roles_required: ["cosmetic_scientist", "dermatologist"],
+  status: "draft",
+};
+
+const note = (claim, discipline, decisionKey, verdict, at) => ({
+  claim_id: claim.claim_id,
+  reviewer_discipline: discipline,
+  verdict,
+  reviewer_qualification_ref: `ref-${discipline}`,
+  created_date: at,
+  note_text: `${SINGLE_DECISION_MARKER}${decisionKey} · ${verdict}\nreview note`,
+});
+
+describe("multidisciplinary approval gate", () => {
+  it("does not approve a multi-discipline claim on one discipline's decision", () => {
+    const notes = [note(multi, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z")];
+    expect(finalStatusFor(multi, notes)).toBeNull();
+    expect(pendingRoles(multi, notes)).toEqual(["dermatologist"]);
+  });
+
+  it("approves once every required discipline has decided", () => {
+    const notes = [
+      note(multi, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
+      note(multi, "dermatologist", "approve", "supported", "2026-11-17T11:00:00Z"),
+    ];
+    expect(finalStatusFor(multi, notes)).toBe("approved");
+    expect(pendingRoles(multi, notes)).toEqual([]);
+  });
+
+  it("carries a conditional decision through as conditional", () => {
+    const notes = [
+      note(multi, "cosmetic_scientist", "conditional", "partially_supported", "2026-11-17T10:00:00Z"),
+      note(multi, "dermatologist", "approve", "supported", "2026-11-17T11:00:00Z"),
+    ];
+    expect(finalStatusFor(multi, notes)).toBe("conditional");
+  });
+
+  it("never approves after a required discipline rejected or asked for more evidence", () => {
+    const notes = [
+      note(multi, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
+      note(multi, "dermatologist", "reject", "unsupported", "2026-11-17T11:00:00Z"),
+    ];
+    expect(finalStatusFor(multi, notes)).toBeNull();
+  });
+
+  it("approves a single-discipline claim on its own decision", () => {
+    const notes = [note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z")];
+    expect(finalStatusFor(single, notes)).toBe("approved");
+  });
+
+  it("ignores decisions recorded before a reopen", () => {
+    const notes = [
+      note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
+      {
+        claim_id: single.claim_id,
+        reviewer_discipline: "governance",
+        verdict: "abstain",
+        created_date: "2026-11-17T12:00:00Z",
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-17T12:00:00Z\nreason",
+      },
+    ];
+    expect(finalStatusFor(single, notes)).toBeNull();
+    expect(pendingRoles(single, notes)).toEqual(["cosmetic_scientist"]);
+  });
+
+  it("still reads a batch decision note as a decision", () => {
+    const notes = [
+      {
+        claim_id: single.claim_id,
+        reviewer_discipline: "cosmetic_scientist",
+        verdict: "supported",
+        reviewer_qualification_ref: "Zubayda",
+        created_date: "2026-11-17T10:00:00Z",
+        note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\nthe wording is supported",
+      },
+    ];
+    expect(finalStatusFor(single, notes)).toBe("approved");
+  });
+});

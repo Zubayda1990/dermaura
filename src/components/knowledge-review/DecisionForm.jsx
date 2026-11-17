@@ -70,6 +70,16 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
         toStatus: decision.toStatus,
         actorRole: discipline,
         reviewerName: reviewerName.trim(),
+        qualificationRef:
+          qualificationRef.trim() ||
+          (notes || []).find(
+            (item) =>
+              item.claim_id === claim.claim_id &&
+              item.reviewer_discipline === discipline &&
+              !item.stop_gate &&
+              String(item.reviewer_qualification_ref || "").trim()
+          )?.reviewer_qualification_ref ||
+          "",
         rationale: `${discipline} · ${decisionKey} · ${note.trim()}${
           qualificationRef.trim() ? ` · qualification ref: ${qualificationRef.trim()}` : ""
         }`,
@@ -101,8 +111,8 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
       </div>
       <p className="mt-1 text-[11px] text-muted-foreground leading-relaxed">
         {isAr
-          ? "التخصص مقفل على هذا القسم. كل قرار يُسجَّل بهوية المراجع ومرجعه المؤهل ومبرره."
-          : "The discipline is locked to this area. Every decision records reviewer identity, qualification reference and rationale."}
+          ? "التخصص مقفل على هذا القسم. كل قرار يُسجَّل بهوية المراجع ومرجعه المؤهل ومبرره. لا يكتمل الاعتماد إلا بعد قرار كل تخصص مطلوب."
+          : "The discipline is locked to this area. Every decision records reviewer identity, qualification reference and rationale. Approval becomes final only once every required discipline has decided."}
       </p>
 
       <div className="mt-3">
