@@ -44,7 +44,7 @@ export default async function(req: Request): Promise<Response> {
     const entries = Array.isArray(entryResult) ? entryResult : (entryResult?.items || []);
     const claims = Array.isArray(claimResult) ? claimResult : (claimResult?.items || []);
     const sources = Array.isArray(sourceResult) ? sourceResult : (sourceResult?.items || []);
-    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));
+    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));\n    const sourceByTitle = new Map(\n      sources\n        .filter((source: any) => text(source?.title))\n        .map((source: any) => [text(source.title).toLowerCase(), source])\n    );
 
     const eligibleEntries = entries
       .filter((entry: any) =>
