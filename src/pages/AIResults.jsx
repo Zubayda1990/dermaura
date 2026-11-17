@@ -7,12 +7,44 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
 import { base44 } from "@/api/base44Client";
 import { generateAnalysis } from "@/lib/generateAnalysis";
-import { ensureProfile } from "@/lib/profileSession";
+import { ensureProfile, loadCurrentProfile } from "@/lib/profileSession";
 import { saveGuestResult } from "@/lib/guestResult";
 import { matchBySelection } from "@/lib/clinicalMatcher";
 import { classifyAnalysisError } from "@/lib/analysisErrors";
 import { localizeClinicalRows } from "@/lib/clinicalLocalization";
 import PullToRefresh from "@/components/PullToRefresh";
+
+// Intake fields carried through to the Results stage. A value the intake just
+// captured wins; otherwise the stored profile is used, so reopening the flow
+// never loses answers that were already collected.
+const INTAKE_FIELDS = [
+  "age_range",
+  "gender",
+  "skin_type",
+  "concerns",
+  "lifestyle_factors",
+  "medical_history",
+  "medications",
+  "allergies",
+  "location",
+  "latitude",
+  "longitude",
+  "climate_data",
+];
+
+function isFilled(value) {
+  if (Array.isArray(value)) return value.length > 0;
+  if (value && typeof value === "object") return Object.keys(value).length > 0;
+  return value !== undefined && value !== null && String(value).trim() !== "";
+}
+
+function mergeIntake(stored, fresh) {
+  const merged = {};
+  INTAKE_FIELDS.forEach((field) => {
+    merged[field] = isFilled(fresh?.[field]) ? fresh[field] : stored?.[field];
+  });
+  return merged;
+}
 
 export default function AIResults() {
   const navigate = useNavigate();
@@ -23,11 +55,13 @@ export default function AIResults() {
   const [matches, setMatches] = useState([]);
   const [selections, setSelections] = useState(null);
   const [noInput, setNoInput] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState(null);
   const [headerLabel, setHeaderLabel] = useState(null);
 
   const loadMatches = useCallback(async (sel) => {
+    setLoadError(false);
     try {
       const evidenceResponse = await base44.functions.invoke("getClinicalEvidence", {
         concerns: sel.concern ? [sel.concern] : [],
@@ -43,6 +77,10 @@ export default function AIResults() {
       if (localized[0] && lang === "ar") {
         setHeaderLabel(`${localized[0].skin_concern} · ${localized[0].climate_type}`);
       }
+    } catch {
+      // A failed lookup is not "no match": say the lookup failed and allow retry.
+      setMatches([]);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -64,7 +102,8 @@ export default function AIResults() {
     setGenerating(true);
     setGenError(null);
     try {
-      const intake = JSON.parse(sessionStorage.getItem("clinicalIntake") || "{}");
+      const rawIntake = JSON.parse(sessionStorage.getItem("clinicalIntake") || "{}");
+      const intake = mergeIntake(await loadCurrentProfile(), rawIntake);
       const sel = selections || {};
 
       // Preserve the complete clinical intake all the way into AI analysis.
@@ -100,8 +139,25 @@ export default function AIResults() {
           lang,
         });
 
+      // The whole intake travels with the result, so the Results stage can show
+      // what the user reported rather than re-deriving it or losing it. The
+      // assessment condition stays separate from the original goals.
       const result = {
+        age_range: intake.age_range,
+        gender: intake.gender,
         skin_type: intake.skin_type,
+        lifestyle_factors: Array.isArray(intake.lifestyle_factors) ? intake.lifestyle_factors : [],
+        medical_history: Array.isArray(intake.medical_history) ? intake.medical_history : [],
+        medications: intake.medications || "",
+        allergies: Array.isArray(intake.allergies) ? intake.allergies : [],
+        symptoms,
+        // The original goals, kept apart from the condition selected afterwards.
+        intake_concerns: (Array.isArray(intake.concerns) ? intake.concerns : []).filter(
+          (item) =>
+            String(item).trim().toLowerCase() !== String(sel.concern || "").trim().toLowerCase()
+        ),
+        assessment_condition: sel.concern || "",
+        assessment_climate: sel.climate || "",
         location: intake.location,
         latitude: intake.latitude,
         longitude: intake.longitude,
@@ -170,6 +226,20 @@ export default function AIResults() {
         <div className="flex flex-col items-center justify-center py-24 gap-3">
           <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
           <p className="text-sm text-muted-foreground">{t("clinic.resultsLoading")}</p>
+        </div>
+      ) : loadError ? (
+        <div className="flex flex-col items-center justify-center py-20 gap-4 px-6 text-center">
+          <AlertCircle className="w-7 h-7 text-destructive" />
+          <p className="text-sm text-muted-foreground max-w-xs">{t("results.loadError")}</p>
+          <button
+            onClick={() => {
+              setLoading(true);
+              loadMatches(selections || {});
+            }}
+            className="px-6 h-11 rounded-full bg-primary text-primary-foreground text-sm font-semibold"
+          >
+            {t("results.retry")}
+          </button>
         </div>
       ) : matches.length === 0 ? (
         <EmptyState

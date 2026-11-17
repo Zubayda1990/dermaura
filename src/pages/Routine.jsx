@@ -15,6 +15,7 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import PullToRefresh from "@/components/PullToRefresh";
 import { goBack } from "@/lib/navBack";
 import { safetyControlsEnabled, stripPrescriptionSteps } from "@/lib/evidenceGuard";
+import { reportLabel, reportList } from "@/lib/profileDisplay";
 
 export default function Routine() {
   const navigate = useNavigate();
@@ -57,6 +58,16 @@ export default function Routine() {
   const steps = activeTab === "morning" ? routine?.morning : routine?.night;
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
 
+  // What this routine was built from: the reported skin type and the concerns
+  // that entered the assessment, so a step is traceable to the actual intake.
+  const goals = Array.isArray(profile.intake_concerns) && profile.intake_concerns.length > 0
+    ? profile.intake_concerns
+    : profile.concerns;
+  const contextLabels = [
+    reportLabel(t, "skin_type", profile.skin_type, lang),
+    ...reportList(t, "concern", goals, lang),
+  ].filter(Boolean);
+
   return (
     <PullToRefresh onRefresh={load}>
     <div className="min-h-screen bg-background pb-28">
@@ -71,14 +82,14 @@ export default function Routine() {
           </div>
           <LanguageSwitcher />
         </div>
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-heading font-semibold">{t("routine.title")}</h1>
             <p className="text-muted-foreground text-sm mt-2">
               {t("routine.subtitle")}
             </p>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0 mt-1">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-shrink-0 sm:mt-1">
             <DownloadPDFButton profile={profile} />
             <ShareButton profile={profile} />
             <button
@@ -90,6 +101,11 @@ export default function Routine() {
             </button>
           </div>
         </div>
+        {contextLabels.length > 0 && (
+          <p className="text-muted-foreground text-sm mt-3 leading-relaxed">
+            {contextLabels.join(" · ")}
+          </p>
+        )}
       </div>
 
       <div className="px-6">
@@ -136,12 +152,21 @@ export default function Routine() {
           </div>
         )}
 
-        {/* Routine Steps */}
-        <div className="space-y-3">
-          {steps?.map((step, i) => (
-            <RoutineStep key={i} step={step} index={i} delay={i * 0.05} />
-          ))}
-        </div>
+        {/* Routine Steps — an empty phase states the evidence limitation instead of showing nothing */}
+        {steps?.length > 0 ? (
+          <div className="space-y-3">
+            {steps.map((step, i) => (
+              <RoutineStep key={i} step={step} index={i} delay={i * 0.05} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-card rounded-2xl p-5 border border-border pearl-glow space-y-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("results.insufficientTitle")}
+            </h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">{t("results.insufficientBody")}</p>
+          </div>
+        )}
 
         {/* Disclaimer */}
         <div className="mt-8 text-center">

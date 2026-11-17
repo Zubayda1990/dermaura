@@ -37,6 +37,28 @@
         "type": "string"
       }
     },
+    "intake_concerns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The skin goals the user selected during clinical intake, kept separate from the assessment condition chosen afterwards. Display and traceability only; matching keeps using concerns."
+    },
+    "assessment_condition": {
+      "type": "string",
+      "description": "The condition selected on the assessment screen for this analysis. It never replaces the original intake goals."
+    },
+    "assessment_climate": {
+      "type": "string",
+      "description": "The climate selected on the assessment screen for this analysis."
+    },
+    "symptoms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Symptoms the user reported on the assessment screen."
+    },
     "lifestyle_factors": {
       "type": "array",
       "items": {

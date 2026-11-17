@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, AlertTriangle } from "lucide-react";
+import { Lock, Shield, ArrowRight, ArrowLeft, Loader2, Sun, Droplets, Wind, AlertTriangle, AlertCircle } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { loadCurrentProfile } from "@/lib/profileSession";
@@ -15,6 +15,9 @@ import WhatsAppButton from "@/components/WhatsAppButton";
 import PullToRefresh from "@/components/PullToRefresh";
 import ResultsPDFButton from "@/components/results/ResultsPDFButton";
 import ClinicalMatchCard from "@/components/results/ClinicalMatchCard";
+import ProfileSummary from "@/components/results/ProfileSummary";
+import SourceTag from "@/components/results/SourceTag";
+import { cleanList, uniqueAlerts, uniqueMatches, numericScore } from "@/lib/resultsDisplay";
 
 export default function Results() {
   const navigate = useNavigate();
@@ -25,18 +28,25 @@ export default function Results() {
   // interface language — an export can never mix two languages.
   const [profileLang, setProfileLang] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
-    // A signed-in visitor's stored profile always wins; a public guest has no
-    // readable profile, so their own assessment is read from this tab.
-    const p = (await loadCurrentProfile()) || loadGuestResult();
-    if (!p) { navigate("/intake"); return; }
-    // Clinical-database rows and AI prose are stored in the language they were
-    // generated in; on the Arabic interface both are localized for display,
-    // keeping scientific names in Latin script.
-    setProfile(await localizeResultsContent(p, lang));
-    setProfileLang(lang);
-    setLoading(false);
+    setLoadFailed(false);
+    try {
+      // A signed-in visitor's stored profile always wins; a public guest has no
+      // readable profile, so their own assessment is read from this tab.
+      const p = (await loadCurrentProfile()) || loadGuestResult();
+      if (!p) { navigate("/intake"); return; }
+      // Clinical-database rows and AI prose are stored in the language they were
+      // generated in; on the Arabic interface both are localized for display,
+      // keeping scientific names in Latin script.
+      setProfile(await localizeResultsContent(p, lang));
+      setProfileLang(lang);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, [navigate, lang]);
 
   useEffect(() => {
@@ -51,9 +61,40 @@ export default function Results() {
     );
   }
 
-  const analysis = profile?.analysis_result;
-  const climate = profile?.climate_data;
+  if (loadFailed) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <AlertCircle className="w-7 h-7 text-destructive" />
+        <p className="text-sm text-muted-foreground max-w-xs">{t("results.loadError")}</p>
+        <Button onClick={load} className="px-6 h-11 rounded-full">{t("results.retry")}</Button>
+      </div>
+    );
+  }
+
+  // No profile means the redirect to intake is in flight — never flash an empty report.
+  if (!profile) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const analysis = profile.analysis_result || {};
+  const climate = profile.climate_data || {};
   const NextIcon = isRTL ? ArrowLeft : ArrowRight;
+
+  // Display guards: a value is printed only when it is real, and a repeat is
+  // printed once. Nothing is filled in or inferred.
+  const hasScore = numericScore(analysis.overall_score);
+  const metricEntries =
+    analysis.scores && typeof analysis.scores === "object"
+      ? Object.entries(analysis.scores).filter(([, value]) => numericScore(value))
+      : [];
+  const conditions = cleanList(analysis.detected_conditions);
+  const alerts = uniqueAlerts(analysis.safety_alerts);
+  const clinicalMatches = uniqueMatches(analysis.clinical_matches);
+  const findings = typeof analysis.key_findings === "string" ? analysis.key_findings.trim() : "";
 
   const metricLabel = (key) => {
     const translated = t(`metric.${key}`);
@@ -77,23 +118,36 @@ export default function Results() {
       </div>
 
       <div className="px-6 space-y-6 -mt-2">
-        {/* Overall Score */}
+        {/* What the user reported — shown before anything the AI inferred */}
+        <ProfileSummary profile={profile} />
+
+        {/* Overall Score — an AI estimate, never a measurement */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="bg-card rounded-2xl p-6 border border-border pearl-glow"
         >
-          <div className="flex items-center justify-center">
-            <div className="relative">
-              <ScoreRing score={analysis?.overall_score || 0} size={140} strokeWidth={8} />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-heading font-bold">{analysis?.overall_score}</span>
-                <span className="text-sm text-muted-foreground uppercase tracking-wider">{t("results.overall")}</span>
+          <div className="flex justify-end mb-2">
+            <SourceTag tone="ai" label={t("results.aiEstimated")} />
+          </div>
+          {hasScore ? (
+            <div className="flex items-center justify-center">
+              <div className="relative">
+                <ScoreRing score={analysis.overall_score} size={140} strokeWidth={8} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl font-heading font-bold">{analysis.overall_score}</span>
+                  <span className="text-sm text-muted-foreground uppercase tracking-wider">{t("results.overall")}</span>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-muted-foreground">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              {t("results.scoreUnavailable")}
+            </div>
+          )}
           <p className="text-sm text-muted-foreground text-center mt-4 leading-relaxed">
-            {analysis?.key_findings}
+            {findings || t("results.notProvided")}
           </p>
           <p className="text-xs text-muted-foreground/80 text-center mt-3 leading-relaxed border-t border-border pt-3">
             {t("results.estimatesNote")}
@@ -130,52 +184,67 @@ export default function Results() {
           </motion.div>
         )}
 
-        {/* Metric Bars */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-card rounded-2xl p-6 border border-border pearl-glow space-y-4"
-        >
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2">{t("results.metrics")}</h3>
-          {analysis?.scores && Object.entries(analysis.scores).map(([key, val], i) => (
-            <MetricBar key={key} label={metricLabel(key)} value={val} delay={i * 0.1} />
-          ))}
-        </motion.div>
+        {/* Metric Bars — omitted entirely when the analysis carries no scores */}
+        {metricEntries.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-card rounded-2xl p-6 border border-border pearl-glow space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("results.metrics")}</h3>
+              <SourceTag tone="ai" label={t("results.aiEstimated")} />
+            </div>
+            {metricEntries.map(([key, val], i) => (
+              <MetricBar key={key} label={metricLabel(key)} value={val} delay={i * 0.1} />
+            ))}
+          </motion.div>
+        )}
 
-        {/* Detected Conditions */}
-        {analysis?.detected_conditions?.length > 0 && (
+        {/* Detected Conditions — AI interpretation, explicitly not a diagnosis */}
+        {conditions.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
             className="bg-card rounded-2xl p-6 border border-border pearl-glow"
           >
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">{t("results.conditions")}</h3>
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("results.conditions")}</h3>
+              <SourceTag tone="ai" label={t("results.aiInterpretation")} />
+            </div>
             <div className="flex flex-wrap gap-2">
-              {analysis.detected_conditions.map((c, i) => (
-                <span key={i} className="text-sm px-3 py-1.5 rounded-full bg-accent text-foreground font-medium border border-border">
-                  {c}
+              {conditions.map((condition) => (
+                <span key={condition} className="text-sm px-3 py-1.5 rounded-full bg-accent text-foreground font-medium border border-border">
+                  {condition}
                 </span>
               ))}
             </div>
+            <p className="text-xs text-muted-foreground/80 mt-3 leading-relaxed border-t border-border pt-3">
+              {t("results.diagnosisNote")}
+            </p>
           </motion.div>
         )}
 
         {/* Safety Alerts — generated with the analysis and localized for display */}
-        {analysis?.safety_alerts?.length > 0 && (
+        {/* Safety & referral — always shown when present, never collapsed or hidden */}
+        {alerts.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.32 }}
             className="bg-amber-50 rounded-2xl p-5 border border-amber-200 space-y-3"
           >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700">{t("routine.safetyAlerts")}</h3>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-amber-700">{t("routine.safetyAlerts")}</h3>
+              </div>
+              <SourceTag tone="safety" label={t("results.safetyReferral")} />
             </div>
-            {analysis.safety_alerts.map((alert, i) => (
-              <div key={i} className="text-sm text-amber-900 leading-relaxed space-y-1">
+            {alerts.map((alert, i) => (
+              <div key={`${alert.symptom}-${i}`} className="text-sm text-amber-900 leading-relaxed space-y-1">
                 {alert.symptom && <p className="font-semibold">{alert.symptom}</p>}
                 {alert.advice && <p>{alert.advice}</p>}
               </div>
@@ -184,7 +253,7 @@ export default function Results() {
         )}
 
         {/* Clinical Database Matches */}
-        {analysis?.clinical_matches?.length > 0 ? (
+        {clinicalMatches.length > 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -192,11 +261,14 @@ export default function Results() {
             className="space-y-3"
           >
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-primary mb-1">{t("results.clinicalDb")}</h3>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-primary">{t("results.clinicalDb")}</h3>
+                <SourceTag tone="evidence" label={t("results.evidenceBacked")} />
+              </div>
               <p className="text-sm text-muted-foreground mb-4">{t("results.clinicalSubtitle")}</p>
             </div>
-            {analysis.clinical_matches.map((match, i) => (
-              <ClinicalMatchCard key={i} match={match} />
+            {clinicalMatches.map((match, i) => (
+              <ClinicalMatchCard key={`${match.record_id || match.skin_concern || i}-${i}`} match={match} />
             ))}
           </motion.div>
         ) : (
