@@ -186,10 +186,13 @@ export default function ResultsPDFButton({ profile, ready = true }) {
       <button
         onClick={handleDownload}
         disabled={busy || !ready}
-        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors disabled:opacity-50"
+        aria-label={t("results.download")}
+        title={t("results.download")}
+        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/10 text-primary text-xs font-medium whitespace-nowrap shrink-0 hover:bg-primary/20 transition-colors disabled:opacity-50"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-        {t("results.download")}
+        {/* The label would wrap the pill on a narrow phone; the icon carries it there. */}
+        <span className="hidden sm:inline">{t("results.download")}</span>
       </button>
 
       {/* Hidden printable node for PDF capture */}
