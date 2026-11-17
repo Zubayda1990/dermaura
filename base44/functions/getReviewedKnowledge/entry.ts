@@ -1,5 +1,16 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
-import { isEligibleStatus, hasTraceableEntry, isVerifiedSource } from '../getGovernedKnowledge/eligibility.ts';
+
+const isEligibleStatus = (status) => status === 'approved' || status === 'conditional';
+const hasTraceableEntry = (entry) => Boolean(
+  String(entry?.knowledge_id || '').trim() &&
+  (String(entry?.source_title_en || '').trim() || String(entry?.source_title_ar || '').trim()) &&
+  String(entry?.source_page || '').trim()
+);
+const isVerifiedSource = (source) => {
+  if (!source || source.verification_status !== 'verified') return false;
+  const identityStatus = String(source.identity_verification_status || '').trim();
+  return !identityStatus || identityStatus === 'internally_verified';
+};
 
 export default async function(req: Request): Promise<Response> {
   try {
