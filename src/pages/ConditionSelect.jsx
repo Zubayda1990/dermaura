@@ -72,9 +72,15 @@ export default function ConditionSelect() {
       })
     );
     try {
-      await ensureProfile({ concerns: concern ? [concern] : [] });
+      // Keep the full intake profile intact. The selected condition is an
+      // additional focused assessment input, not a replacement for the user's
+      // original goals, medical history, allergies, or lifestyle data.
+      const intakeConcerns = Array.isArray(intake?.concerns) ? intake.concerns : [];
+      await ensureProfile({
+        concerns: Array.from(new Set([...intakeConcerns, ...(concern ? [concern] : [])])),
+      });
     } catch (e) {
-      // non-blocking — AIResults will still read selections from sessionStorage
+      // non-blocking — AIResults will still read the complete intake from sessionStorage
     }
     navigate("/ai-results");
   };
