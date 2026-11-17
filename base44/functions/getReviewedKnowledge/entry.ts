@@ -16,11 +16,26 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: 'Authentication required' }, { status: 401 });
     }
 
-    const result = await base44.asServiceRole.entities.KnowledgeEntry.list('-created_date', 500);
-    const entries = Array.isArray(result) ? result : (result?.items || []);
+    const [entryResult, sourceResult] = await Promise.all([
+      base44.asServiceRole.entities.KnowledgeEntry.list('-created_date', 500),
+      base44.asServiceRole.entities.KnowledgeSource.list('-created_date', 500),
+    ]);
+    const entries = Array.isArray(entryResult) ? entryResult : (entryResult?.items || []);
+    const sources = Array.isArray(sourceResult) ? sourceResult : (sourceResult?.items || []);
+    const sourceByTitle = new Map(
+      sources
+        .filter((source) => String(source?.title || '').trim())
+        .map((source) => [String(source.title).trim().toLowerCase(), source])
+    );
 
     const safeEntries = entries
-      .filter((entry) => APPROVED.has(String(entry?.review_status || '').trim().toLowerCase()))
+      .filter((entry) => {
+        if (!isEligibleStatus(String(entry?.review_status || '').trim().toLowerCase())) return false;
+        if (!hasTraceableEntry(entry)) return false;
+        const title = String(entry?.source_title_en || entry?.source_title_ar || '').trim().toLowerCase();
+        const source = sourceByTitle.get(title);
+        return isVerifiedSource(source);
+      })
       .map((entry) => ({
         id: entry.id,
         knowledge_id: entry.knowledge_id,
