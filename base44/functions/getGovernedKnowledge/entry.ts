@@ -102,9 +102,40 @@ export default async function(req: Request): Promise<Response> {
     });
 
     const all = [...eligibleEntries, ...eligibleClaims];
-    const normalizedQuery = query.toLowerCase();
-    const filtered = normalizedQuery
-      ? all.filter((item: any) => JSON.stringify(item).toLowerCase().includes(normalizedQuery))
+
+    // Retrieval is deliberately lexical and conservative: exact phrase matching
+    // is attempted first, then normalized token overlap. This avoids returning
+    // unrelated evidence while allowing natural Arabic/English question wording
+    // to find the reviewed record (e.g. "مضاد التعرق" vs "مضادات التعرق").
+    const normalizeForSearch = (value: string): string[] => {
+      return value
+        .toLowerCase()
+        .replace(/[\u0640]/g, "")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/[ىي]/g, "ي")
+        .replace(/[ة]/g, "ه")
+        .replace(/[\u064B-\u065F]/g, "")
+        .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+        .split(/\\s+/)
+        .map((token) => token.replace(/^(ال|و|ف|ب|ك|ل)/, ""))
+        .filter((token) => token.length >= 3 && !["من", "في", "عن", "على", "الى", "the", "and", "for", "with", "what", "which"].includes(token));
+    };
+
+    const queryTokens = normalizeForSearch(query);
+    const filtered = queryTokens.length
+      ? all
+          .map((item: any) => {
+            const haystack = JSON.stringify(item);
+            const haystackLower = haystack.toLowerCase();
+            const exactPhrase = query.trim().length >= 4 && haystackLower.includes(query.trim().toLowerCase());
+            const itemTokens = new Set(normalizeForSearch(haystack));
+            const overlap = queryTokens.filter((token) => itemTokens.has(token)).length;
+            const score = exactPhrase ? 100 : overlap;
+            return { item, score };
+          })
+          .filter(({ score }) => score >= (queryTokens.length > 1 ? 2 : 1))
+          .sort((a, b) => b.score - a.score)
+          .map(({ item }) => item)
       : all;
 
     return Response.json({
