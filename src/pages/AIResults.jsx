@@ -66,16 +66,35 @@ export default function AIResults() {
     try {
       const intake = JSON.parse(sessionStorage.getItem("clinicalIntake") || "{}");
       const sel = selections || {};
-      const concerns = sel.concern ? [sel.concern] : [];
+
+      // Preserve the complete clinical intake all the way into AI analysis.
+      // ConditionSelect adds a focused assessment concern, but it must not
+      // overwrite age, gender, lifestyle, medical history, allergies, or the
+      // other concerns collected during intake.
+      const concerns = Array.from(
+        new Set([
+          ...(Array.isArray(intake.concerns) ? intake.concerns : []),
+          ...(sel.concern ? [sel.concern] : []),
+        ])
+      );
+      const symptoms = Array.isArray(sel.symptoms) ? sel.symptoms : [];
 
       const { analysis, routine, safetyAlerts, matchedEntries, climateData } =
         await generateAnalysis({
           profileData: {
+            age_range: intake.age_range,
+            gender: intake.gender,
             skin_type: intake.skin_type,
             location: intake.location,
             latitude: intake.latitude,
             longitude: intake.longitude,
             concerns,
+            lifestyle_factors: intake.lifestyle_factors || [],
+            medical_history: intake.medical_history || [],
+            medications: intake.medications || "",
+            allergies: intake.allergies || [],
+            symptoms,
+            selected_climate: sel.climate || "",
           },
           imageUrl: null,
           lang,
