@@ -73,6 +73,68 @@ export function partitionClinicalEntries(entries) {
  *
  * @returns {{routine: object, removed: string[]}}
  */
+/**
+ * Deterministic provenance gate for AI-generated routine steps.
+ * The model may explain or format a recommendation, but it may not introduce
+ * a new active ingredient or Korean herbal extract that was not present in the
+ * matched clinical records supplied to it.
+ */
+export function constrainRoutineToMatchedEntries(routine, matchedEntries) {
+  const entries = Array.isArray(matchedEntries) ? matchedEntries : [];
+  const normalize = (value) => String(value || "").trim().toLowerCase();
+  const allowedActives = new Set(
+    entries
+      .flatMap((entry) => splitActiveIngredients(entry?.cosmetic_active_ingredient).cosmetic.split(/[,;/|]+/))
+      .map(normalize)
+      .filter(Boolean)
+  );
+  const allowedHerbs = new Set(
+    entries
+      .map((entry) => normalize(entry?.korean_herbal_extract))
+      .filter(Boolean)
+  );
+
+  const findEntry = (step) => {
+    const active = normalize(step?.active_ingredient);
+    const herb = normalize(step?.korean_herb);
+    return entries.find((entry) => {
+      const entryActive = splitActiveIngredients(entry?.cosmetic_active_ingredient).cosmetic
+        .split(/[,;/|]+/)
+        .map(normalize)
+        .filter(Boolean);
+      const entryHerb = normalize(entry?.korean_herbal_extract);
+      return (
+        (active && entryActive.includes(active)) ||
+        (herb && entryHerb && herb === entryHerb)
+      );
+    });
+  };
+
+  const constrainPhase = (steps) =>
+    (Array.isArray(steps) ? steps : []).flatMap((step) => {
+      const matched = findEntry(step);
+      if (!matched) return [];
+      const allowedActive = splitActiveIngredients(matched.cosmetic_active_ingredient).cosmetic;
+      const allowedHerb = matched.korean_herbal_extract || "";
+      return [{
+        ...step,
+        active_ingredient: allowedActive,
+        korean_herb: allowedHerb,
+        ingredient_rationale: matched.mechanism_of_action
+          ? `Matched formulation record rationale: ${matched.mechanism_of_action}`
+          : "",
+        lifestyle_tip: matched.lifestyle_recommendation || "",
+        contraindications: matched.contraindications || step.contraindications || "",
+      }];
+    });
+
+  return {
+    ...(routine || {}),
+    morning: constrainPhase(routine?.morning),
+    night: constrainPhase(routine?.night),
+  };
+}
+
 export function stripPrescriptionSteps(routine) {
   const removed = [];
   const cleanPhase = (steps) =>
