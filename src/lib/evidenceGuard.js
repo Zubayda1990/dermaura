@@ -82,18 +82,6 @@ export function partitionClinicalEntries(entries) {
 export function constrainRoutineToMatchedEntries(routine, matchedEntries) {
   const entries = Array.isArray(matchedEntries) ? matchedEntries : [];
   const normalize = (value) => String(value || "").trim().toLowerCase();
-  const allowedActives = new Set(
-    entries
-      .flatMap((entry) => splitActiveIngredients(entry?.cosmetic_active_ingredient).cosmetic.split(/[,;/|]+/))
-      .map(normalize)
-      .filter(Boolean)
-  );
-  const allowedHerbs = new Set(
-    entries
-      .map((entry) => normalize(entry?.korean_herbal_extract))
-      .filter(Boolean)
-  );
-
   const findEntry = (step) => {
     const active = normalize(step?.active_ingredient);
     const herb = normalize(step?.korean_herb);
