@@ -1,37 +1,14 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
-
-const ELIGIBLE = new Set(["approved", "conditional"]);
-const REFERRAL_ONLY = new Set([
-  "referral_only",
-  "clinical_background_referral_only",
-  "referral-only",
-]);
+import {
+  hasTraceableClaim,
+  hasTraceableEntry,
+  isEligibleStatus,
+  isVerifiedSource,
+  retrievalDecision,
+} from "./eligibility.ts";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function hasTraceableEntry(entry: any): boolean {
-  return Boolean(
-    text(entry?.knowledge_id) &&
-    (text(entry?.source_title_en) || text(entry?.source_title_ar)) &&
-    text(entry?.source_page)
-  );
-}
-
-function hasTraceableClaim(claim: any): boolean {
-  const sourceIds = Array.isArray(claim?.source_ids) ? claim.source_ids.filter(Boolean) : [];
-  const sourceId = text(claim?.primary_source_id) || text(sourceIds[0]);
-  return Boolean(
-    text(claim?.claim_id) &&
-    (text(claim?.claim_en) || text(claim?.claim_ar)) &&
-    sourceId &&
-    text(claim?.source_locator) &&
-    text(claim?.quoted_evidence) &&
-    String(claim?.locator_verification_status || "").trim().toLowerCase() === "verified" &&
-    String(claim?.evidence_status || "").trim().toLowerCase() === "direct" &&
-    !REFERRAL_ONLY.has(text(claim?.scope_detail).toLowerCase())
-  );
 }
 
 export default async function(req: Request): Promise<Response> {
@@ -53,32 +30,31 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    // Knowledge is private to reviewers and admins. Do not expose a service-role
-    // knowledge read to ordinary signed-in users.
-    if (String(user.role || "").toLowerCase() !== "admin") {
-      return Response.json({ error: "Not authorized to retrieve governed knowledge" }, { status: 403 });
-    }
-
+    // Authenticated app users may receive only the curated, patient-facing
+    // whitelist below. Raw knowledge entities remain admin-only under RLS.
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
     const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
 
-    const [entryResult, claimResult] = await Promise.all([
+    const [entryResult, claimResult, sourceResult] = await Promise.all([
       base44.asServiceRole.entities.KnowledgeEntry.list("-created_date", 500),
       base44.asServiceRole.entities.KnowledgeClaim.list("-created_date", 500),
+      base44.asServiceRole.entities.KnowledgeSource.list("-created_date", 500),
     ]);
 
     const entries = Array.isArray(entryResult) ? entryResult : (entryResult?.items || []);
     const claims = Array.isArray(claimResult) ? claimResult : (claimResult?.items || []);
+    const sources = Array.isArray(sourceResult) ? sourceResult : (sourceResult?.items || []);
+    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));
 
     const eligibleEntries = entries
       .filter((entry: any) =>
-        ELIGIBLE.has(text(entry?.review_status).toLowerCase()) && hasTraceableEntry(entry)
+        isEligibleStatus(entry?.review_status) && hasTraceableEntry(entry)
       )
       .map((entry: any) => ({
         record_type: "knowledge_entry",
         record_id: text(entry.knowledge_id),
-        status: text(entry.review_status).toLowerCase(),
+        status: entry.review_status,
         category: lang === "ar" ? text(entry.category_ar) : text(entry.category_en),
         topic: lang === "ar" ? text(entry.topic_ar) : text(entry.topic_en),
         scientific_information: lang === "ar" ? text(entry.scientific_information_ar) : text(entry.scientific_information_en),
@@ -89,13 +65,18 @@ export default async function(req: Request): Promise<Response> {
       }));
 
     const eligibleClaims = claims
-      .filter((claim: any) =>
-        ELIGIBLE.has(text(claim?.status).toLowerCase()) && hasTraceableClaim(claim)
-      )
-      .map((claim: any) => ({
+      .filter((claim: any) => {
+        const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+        const source = sourceById.get(sourceId);
+        return isEligibleStatus(claim?.status) && hasTraceableClaim(claim, source);
+      })
+      .map((claim: any) => {
+        const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+        const source = sourceById.get(sourceId);
+        return ({
         record_type: "knowledge_claim",
         record_id: text(claim.claim_id),
-        status: text(claim.status).toLowerCase(),
+        status: claim.status,
         claim_en: text(claim.claim_en),
         claim_ar: text(claim.claim_ar),
         permitted_interpretation: text(claim.permitted_interpretation),
@@ -111,13 +92,15 @@ export default async function(req: Request): Promise<Response> {
         evidence_tier: text(claim.evidence_tier),
         certainty: text(claim.certainty),
         quoted_evidence: text(claim.quoted_evidence),
-        source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
+        source_id: sourceId,
+        source_title: text(source?.title),
         source_locator: text(claim.source_locator),
         locator_verification_status: text(claim.locator_verification_status),
         evidence_status: text(claim.evidence_status),
         scope: text(claim.scope),
         scope_detail: text(claim.scope_detail),
-      }));
+      });
+    });
 
     const all = [...eligibleEntries, ...eligibleClaims];
     const normalizedQuery = query.toLowerCase();
@@ -126,7 +109,7 @@ export default async function(req: Request): Promise<Response> {
       : all;
 
     return Response.json({
-      decision: filtered.length ? "REVIEWED_EVIDENCE_AVAILABLE" : "INSUFFICIENT_REVIEWED_EVIDENCE",
+      decision: retrievalDecision(filtered.length),
       counts: {
         eligible_entries: eligibleEntries.length,
         eligible_claims: eligibleClaims.length,
