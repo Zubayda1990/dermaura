@@ -44,6 +44,15 @@ export default function RoutineStep({ step, index, delay = 0 }) {
           className="px-4 pb-4 space-y-3"
         >
           <p className="text-sm text-muted-foreground leading-relaxed">{step.instruction}</p>
+          {step.ingredient_rationale && (
+            <div className="bg-slate-50 rounded-lg p-3 border border-border">
+              <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{t("routine.whyThisStep")}</span>
+              <p className="text-sm text-foreground mt-1 leading-relaxed">{step.ingredient_rationale}</p>
+              {typeof step.confidence === "number" && (
+                <p className="text-sm text-muted-foreground mt-2">{t("routine.confidence")}: {Math.max(0, Math.min(100, Math.round(step.confidence)))}%</p>
+              )}
+            </div>
+          )}
           <div className="flex gap-2">
             <div className="flex-1 bg-blue-50 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-1">
