@@ -82,19 +82,31 @@ export function partitionClinicalEntries(entries) {
 export function constrainRoutineToMatchedEntries(routine, matchedEntries) {
   const entries = Array.isArray(matchedEntries) ? matchedEntries : [];
   const normalize = (value) => String(value || "").trim().toLowerCase();
+  const ingredientBase = (value) =>
+    normalize(value)
+      .replace(/\\([^)]*\\)/g, "")
+      .replace(/\\d+(?:\\.\\d+)?%?/g, "")
+      .replace(/\\b(?:or|and)\\b/g, " ")
+      .replace(/\\s+/g, " ")
+      .trim();
+
   const findEntry = (step) => {
-    const active = normalize(step?.active_ingredient);
+    const active = ingredientBase(step?.active_ingredient);
     const herb = normalize(step?.korean_herb);
     return entries.find((entry) => {
-      const entryActive = splitActiveIngredients(entry?.cosmetic_active_ingredient).cosmetic
+      const entryActives = splitActiveIngredients(entry?.cosmetic_active_ingredient).cosmetic
         .split(/[,;/|]+/)
-        .map(normalize)
+        .map(ingredientBase)
         .filter(Boolean);
       const entryHerb = normalize(entry?.korean_herbal_extract);
-      return (
-        (active && entryActive.includes(active)) ||
-        (herb && entryHerb && herb === entryHerb)
-      );
+      const activeMatch =
+        active &&
+        entryActives.some((candidate) =>
+          candidate === active ||
+          candidate.includes(active) ||
+          active.includes(candidate)
+        );
+      return activeMatch || (herb && entryHerb && herb === entryHerb);
     });
   };
 
