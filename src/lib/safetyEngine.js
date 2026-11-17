@@ -171,6 +171,83 @@ const PHASE_LABEL = { morning: { en: "morning", ar: "الصباحي" }, night: {
  * @param {object} profile - the user profile behind the routine
  * @param {string} lang - interface language the alert is written in ("en" | "ar")
  */
+/**
+ * Deterministically removes steps that conflict with profile-level safety
+ * constraints or with another step in the same phase. The AI may still produce
+ * alerts, but unsafe steps do not reach the patient-facing routine.
+ */
+export function enforceRoutineSafety(routine, profile) {
+  const source = routine || { morning: [], night: [] };
+  const removed = [];
+  const isPregnant = (profile?.medical_history || []).includes("pregnancy");
+  const allergies = (profile?.allergies || []).filter((a) => a !== "none");
+
+  const ingredientText = (step) =>
+    lower(`${step?.active_ingredient || ""} ${step?.korean_herb || ""} ${step?.product_type || ""}`);
+
+  const allergyKeywords = allergies.flatMap((key) => ALLERGEN_KEYWORDS[key] || []);
+  const pregnancyPatterns = PREGNANCY_UNSAFE.map((entry) => entry.pattern);
+
+  const phasePairs = HARMFUL_PAIRS.map(({ a, b }) => [a, b]);
+
+  const sanitizePhase = (steps, phase) => {
+    const kept = [];
+    const seenIngredients = [];
+
+    for (const step of Array.isArray(steps) ? steps : []) {
+      const blob = ingredientText(step);
+
+      const prescription = splitActiveIngredients(step?.active_ingredient).prescription;
+      if (prescription.length) {
+        removed.push({ phase, reason: "prescription", step });
+        continue;
+      }
+
+      const matchedAllergy = allergyKeywords.find((kw) => blob.includes(kw));
+      if (matchedAllergy) {
+        removed.push({ phase, reason: `allergy:${matchedAllergy}`, step });
+        continue;
+      }
+
+      if (isPregnant) {
+        const pregnancyPattern = pregnancyPatterns.find((pattern) => blob.includes(pattern));
+        if (pregnancyPattern) {
+          removed.push({ phase, reason: `pregnancy:${pregnancyPattern}`, step });
+          continue;
+        }
+      }
+
+      const conflicts = phasePairs.find(([a, b]) => {
+        const hasCurrentA = blob.includes(a);
+        const hasCurrentB = blob.includes(b);
+        return seenIngredients.some((prior) =>
+          (prior.includes(a) && hasCurrentB) ||
+          (prior.includes(b) && hasCurrentA)
+        );
+      });
+
+      if (conflicts) {
+        removed.push({ phase, reason: `combination:${conflicts[0]}+${conflicts[1]}`, step });
+        continue;
+      }
+
+      kept.push(step);
+      seenIngredients.push(blob);
+    }
+
+    return kept;
+  };
+
+  return {
+    routine: {
+      ...(source || {}),
+      morning: sanitizePhase(source?.morning, "morning"),
+      night: sanitizePhase(source?.night, "night"),
+    },
+    removed,
+  };
+}
+
 export function runSafetyCheck(routine, profile, lang = "en") {
   const alerts = [];
   if (!routine) return alerts;
