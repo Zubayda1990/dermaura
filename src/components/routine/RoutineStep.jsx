@@ -54,6 +54,7 @@ export default function RoutineStep({ step, index, delay = 0 }) {
             </div>
           )}
           <div className="flex gap-2">
+            {step.active_ingredient && (
             <div className="flex-1 bg-blue-50 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-1">
                 <FlaskConical className="w-3 h-3 text-blue-500" />
@@ -68,6 +69,8 @@ export default function RoutineStep({ step, index, delay = 0 }) {
                 {t("routine.shopNow")}
               </button>
             </div>
+            )}
+            {step.korean_herb && (
             <div className="flex-1 bg-green-50 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-1">
                 <Leaf className="w-3 h-3 text-green-500" />
@@ -82,6 +85,7 @@ export default function RoutineStep({ step, index, delay = 0 }) {
                 {t("routine.shopNow")}
               </button>
             </div>
+            )}
           </div>
           {step.lifestyle_tip && (
             <div className="flex items-start gap-2 bg-amber-50 rounded-lg p-3">
