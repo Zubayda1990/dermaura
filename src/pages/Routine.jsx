@@ -169,7 +169,7 @@ export default function Routine() {
         )}
 
         {removedMedicines.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 pe-14 md:pe-4 mb-6">
             <p className="text-sm text-amber-900 leading-relaxed">{t("routine.prescriptionRemoved")}</p>
           </div>
         )}

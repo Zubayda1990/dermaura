@@ -234,7 +234,7 @@ export default function Results() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.32 }}
-            className="bg-amber-50 rounded-2xl p-5 border border-amber-200 space-y-3"
+            className="bg-amber-50 rounded-2xl p-5 pe-14 md:pe-5 border border-amber-200 space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
