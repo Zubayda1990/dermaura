@@ -7,12 +7,12 @@
 
 // Maps onboarding concern keys → keywords that appear in ClinicalEntry.skin_concern
 const CONCERN_KEYWORDS = {
-  acne: ["acne", "congested", "pores", "fungal", "inflammatory", "bacterial", "oily"],
-  aging: ["photoaging", "fine line", "mature", "wrinkle", "elasticity", "scar", "stretch", "roughness", "keratinized"],
-  pigmentation: ["hyperpigmentation", "melasma", "dark spot", "uneven", "sun spot", "post-inflammatory", "pigment", "erythema"],
-  dryness: ["dry", "dehydration", "barrier damage", "tewl", "water loss", "eczema", "atopic", "flaking", "chapping", "windburn", "itching", "keratinized", "roughness", "impaired"],
-  sensitivity: ["rosacea", "redness", "reactive", "sensitized", "barrier", "eczema", "atopic", "heat rash", "irritation", "erythema"],
-  dullness: ["dull", "uneven texture", "keratinized", "roughness"],
+  acne: ["acne", "congested", "pores", "fungal", "inflammatory", "bacterial"],
+  aging: ["photoaging", "fine line", "mature", "wrinkle", "elasticity", "scar", "stretch", "keratinized"],
+  pigmentation: ["hyperpigmentation", "melasma", "dark spot", "uneven", "sun spot", "post-inflammatory", "pigment"],
+  dryness: ["dry", "dehydration", "barrier damage", "tewl", "water loss", "eczema", "atopic", "flaking", "chapping", "windburn", "itching", "keratinized", "impaired"],
+  sensitivity: ["rosacea", "redness", "reactive", "sensitized", "barrier", "eczema", "atopic", "heat rash", "irritation"],
+  dullness: ["dull", "uneven texture", "keratinized"],
 };
 
 // Free-text synonyms (English + Arabic) that identify each concern family when a
@@ -116,14 +116,14 @@ function deriveClimateTags(climate) {
 // Maps climate tags → keywords that appear in ClinicalEntry.climate_type (EN + AR)
 const CLIMATE_KEYWORDS = {
   high_uv: ["high uv", "tropical", "desert", "equatorial", "coastal", "sun", "heat", "uv", "حار", "مشمس", "حرارة", "أشعة"],
-  moderate_uv: ["moderate", "temperate", "any", "معتدل"],
+  moderate_uv: ["moderate", "temperate", "معتدل"],
   hot_humid: ["hot & humid", "humid", "monsoon", "tropical", "subtropical", "رطب", "رطوبة"],
   humid: ["humid", "monsoon", "tropical", "رطب", "رطوبة"],
   cold_dry: ["cold & dry", "winter", "continental", "alpine", "arctic", "indoor heating", "بارد", "جاف"],
   dry: ["dry", "low humidity", "arid", "جاف"],
   cold_windy: ["cold", "windy", "alpine", "arctic", "winter", "wind", "قارس", "رياح", "متقلب"],
   hot: ["hot", "heat", "tropical", "حار", "حرارة"],
-  moderate: ["moderate", "temperate", "any climate", "any", "معتدل"],
+  moderate: ["moderate", "temperate", "any climate", "معتدل"],
 };
 
 function matchesKeywords(text, keywords) {
