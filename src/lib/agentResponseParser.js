@@ -57,8 +57,88 @@ export function extractMessageText(value, depth = 0) {
 }
 
 /** Finds the last assistant message that actually contains text. */
+function summarizeToolValue(value) {
+  if (value == null) return "";
+  if (typeof value === "string") return cleanText(value).slice(0, 240);
+  try {
+    return JSON.stringify(value).slice(0, 240);
+  } catch {
+    return String(value).slice(0, 240);
+  }
+}
+
+/** Extracts a compact, judge-safe trace from tool blocks exposed by the runtime. */
+export function extractToolTrace(messages) {
+  const trace = [];
+  const seen = new Set();
+
+  const visit = (value, depth = 0) => {
+    if (value == null || depth > 7) return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => visit(item, depth + 1));
+      return;
+    }
+    if (typeof value !== "object") return;
+
+    const type = typeof value.type === "string" ? value.type.toLowerCase() : "";
+    if (["tool_use", "tool_call", "tool_result", "tool_response"].includes(type)) {
+      const tool =
+        value.name ||
+        value.tool ||
+        value.tool_name ||
+        value.function?.name ||
+        value.action ||
+        "tool";
+      const status =
+        value.status ||
+        (type === "tool_result" || type === "tool_response" ? "completed" : "called");
+      const rawPayload =
+        value.input ??
+        value.arguments ??
+        value.args ??
+        value.output ??
+        value.result ??
+        value.content;
+      const summary = summarizeToolValue(rawPayload);
+      const key = JSON.stringify([tool, status, summary]);
+      if (!seen.has(key)) {
+        seen.add(key);
+        trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}) });
+      }
+    }
+
+    if (Array.isArray(value.tool_calls)) {
+      value.tool_calls.forEach((call) => {
+        const tool =
+          call?.name ||
+          call?.tool ||
+          call?.tool_name ||
+          call?.function?.name ||
+          "tool";
+        const status = call?.status || "called";
+        const summary = summarizeToolValue(call?.arguments ?? call?.input ?? call?.args);
+        const key = JSON.stringify([tool, status, summary]);
+        if (!seen.has(key)) {
+          seen.add(key);
+          trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}) });
+        }
+      });
+    }
+
+    Object.entries(value).forEach(([key, nested]) => {
+      if (key === "content" || key === "parts" || key === "messages" || key === "tool_calls" || key === "input" || key === "arguments" || key === "args" || key === "output" || key === "result") {
+        visit(nested, depth + 1);
+      }
+    });
+  };
+
+  visit(messages);
+  return trace.slice(0, 12);
+}
+
 export function findAssistantReply(messages) {
   if (!Array.isArray(messages)) return null;
+  const toolTrace = extractToolTrace(messages);
   for (let index = messages.length - 1; index >= 0; index -= 1) {
     const message = messages[index];
     if (!message || typeof message !== "object") continue;
@@ -69,7 +149,7 @@ export function findAssistantReply(messages) {
     return {
       message,
       text,
-      toolCalls: Array.isArray(message.tool_calls) ? message.tool_calls : [],
+      toolCalls: toolTrace.length > 0 ? toolTrace : (Array.isArray(message.tool_calls) ? message.tool_calls : []),
     };
   }
   return null;
