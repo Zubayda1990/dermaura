@@ -84,7 +84,10 @@ export function extractToolTrace(messages) {
     visitedObjects.add(value);
 
     const type = typeof value.type === "string" ? value.type.toLowerCase() : "";
-    if (["tool_use", "tool_call", "tool_result", "tool_response"].includes(type)) {
+    const isToolEvent = ["tool_use", "tool_call", "tool_result", "tool_response"].includes(type) ||
+      typeof value.tool_name === "string" ||
+      typeof value.tool === "string";
+    if (isToolEvent) {
       const tool =
         value.name ||
         value.tool ||
