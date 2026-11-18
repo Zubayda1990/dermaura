@@ -40,7 +40,11 @@ export default function CompetitionCommandCenter(){
           base44.entities.ProductValidationRecord.list("-date",500),
           base44.entities.AgentEvaluationRun.list("-created_date",500)
         ]);
-        setCounts({evidence:e?.length||0,claims:c?.length||0,validation:v?.length||0,liveRuns:live?.length||0,livePasses:(live||[]).filter(x=>x.passed).length});
+        const latestLive = new Map();
+        (live || []).filter(x => x?.run_mode === "live" && /^EVAL-00[1-4]$/.test(String(x?.evaluation_id || ""))).forEach(row => {
+          if (!latestLive.has(row.evaluation_id)) latestLive.set(row.evaluation_id, row);
+        });
+        setCounts({evidence:e?.length||0,claims:c?.length||0,validation:v?.length||0,liveRuns:latestLive.size,livePasses:[...latestLive.values()].filter(x=>x.passed).length});
       }catch{} finally{setLoading(false);}
     })();
   },[user?.role]);
@@ -79,7 +83,7 @@ export default function CompetitionCommandCenter(){
 
       <section className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3">
         {status.map(s=><div key={s.label} className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2">{s.state==="done"?<CheckCircle2 className="w-4 h-4 text-primary"/>:<CircleAlert className="w-4 h-4 text-amber-500"/>}<span className="text-xs font-semibold">{s.label}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{s.detail}</p></div>)}
-        <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/><span className="text-xs font-semibold">{isAr?"اختبارات Live":"Live evaluations"}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{counts.livePasses}/{counts.liveRuns} {isAr?"ناجحة":"passed"}</p></div>
+        <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/><span className="text-xs font-semibold">{isAr?"اختبارات Live":"Live evaluations"}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{counts.livePasses}/{counts.liveRuns} {isAr?"من آخر 4 حالات":"of the latest 4 cases"}</p></div>
       </section>
 
       <section>
@@ -104,6 +108,13 @@ export default function CompetitionCommandCenter(){
       <BusinessValueSection isAr={isAr} />
       <GovernanceSection isAr={isAr} />
       <JudgeClose isAr={isAr} />
+      <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div className="flex items-start gap-3"><Bot className="w-5 h-5 text-primary mt-1 shrink-0"/><div><p className="text-xs font-semibold text-primary">{isAr?"التحقق الحي":"Live verification"}</p><h2 className="text-xl font-heading font-semibold">{isAr?"شغّلي الحالات الأربع من مختبر الوكيل الحقيقي":"Run the four cases against the real agent"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"السجل هنا يعرض أحدث تشغيل محفوظ لكل حالة. التشغيل الفعلي وإعادة الاختبار موجودان في المختبر، والنتائج لا تُعرض كـPASS إلا إذا اجتازت عقد القرار والإشارات المطلوبة.":"This ledger shows the newest stored run for each case. Live execution and reruns happen in the lab, and a result is shown as PASS only when it satisfies both the decision contract and required signals."}</p></div></div>
+          <Link to="/agent-evaluation-lab" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-semibold min-h-[44px] shrink-0"><Bot className="w-4 h-4"/>{isAr?"فتح مختبر الوكيل":"Open live agent lab"}</Link>
+        </div>
+      </section>
+
       <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
         <div className="flex items-start gap-3"><ExternalLink className="w-5 h-5 text-primary mt-1 shrink-0"/><div><h2 className="text-lg font-heading font-semibold">{isAr?"مرجع المسابقة الرسمي":"Official Championship reference"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"سنستخدم الصفحة الرسمية كمرجع للمتطلبات، وليس منشورات المشاركين أو التخمينات.":"We will use the official Championship page as the source of truth for requirements—not participant chatter or assumptions."}</p><a href="https://www.dubaichambers.com/en/web/dubai-chamber-of-digital-economy/create-ai-agents" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-4 text-sm font-semibold text-primary hover:underline"><ExternalLink className="w-4 h-4"/>{isAr?"فتح الصفحة الرسمية":"Open official page"}</a></div></div>
       </section>
