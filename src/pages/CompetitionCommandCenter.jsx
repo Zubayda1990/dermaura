@@ -122,7 +122,7 @@ export default function CompetitionCommandCenter(){
 
       <section className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3">
         {status.map(s=><div key={s.label} className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2">{s.state==="done"?<CheckCircle2 className="w-4 h-4 text-primary"/>:<CircleAlert className="w-4 h-4 text-amber-500"/>}<span className="text-xs font-semibold">{s.label}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{s.detail}</p></div>)}
-        <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/><span className="text-xs font-semibold">{isAr?"اختبارات Live":"Live evaluations"}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{counts.livePasses}/{counts.liveRuns} {isAr?"من آخر 4 حالات":"of the latest 4 cases"}</p></div>
+        <div className="rounded-2xl border border-border bg-card p-4"><div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary"/><span className="text-xs font-semibold">{isAr?"اختبارات Live":"Live evaluations"}</span></div><p className="mt-2 text-xs text-muted-foreground leading-5">{counts.livePasses}/4 {isAr?"PASS من آخر 4 حالات":"PASS across the latest 4 cases"}{counts.liveRuns<4 ? (isAr ? " · " + counts.liveRuns + " تشغيلات محفوظة" : " · " + counts.liveRuns + " stored runs") : ""}</p></div>
       </section>
 
       <section>
