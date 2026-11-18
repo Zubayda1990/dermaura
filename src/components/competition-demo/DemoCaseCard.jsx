@@ -109,9 +109,23 @@ export default function DemoCaseCard({ label, item, isAr }) {
                   </p>
                 )}
                 {trace.length > 0 && (
-                  <p className="mt-2 font-mono text-[9px] text-muted-foreground">
-                    {isAr ? "أثر الأدوات محفوظ ضمن التشغيل." : "Tool trace is stored with this run."}
-                  </p>
+                  <div className="mt-3 space-y-1.5">
+                    {trace.slice(0, 5).map((step, index) => (
+                      <div key={index} className="rounded-lg border border-border bg-card px-2.5 py-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[9px] font-semibold">
+                            {step.tool || (isAr ? "أداة" : "Tool")}
+                          </span>
+                          {!!step.status && (
+                            <span className="text-[9px] text-muted-foreground">{step.status}</span>
+                          )}
+                        </div>
+                        {!!step.summary && (
+                          <p className="mt-1 text-[9px] leading-4 text-muted-foreground">{step.summary}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             )}
