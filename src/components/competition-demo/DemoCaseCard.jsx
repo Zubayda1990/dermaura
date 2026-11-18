@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import moment from "moment";
-import { CheckCircle2, Database, Clock } from "lucide-react";
+import { CheckCircle2, Database, Clock, ChevronDown, FileSearch } from "lucide-react";
 import { decisionTone } from "@/components/competition-demo/decisionTone";
 
 const RESULT_BADGE = {
@@ -22,9 +22,22 @@ const RESULT_BADGE = {
 };
 
 export default function DemoCaseCard({ label, item, isAr }) {
+  const [open, setOpen] = useState(false);
   const tone = decisionTone(item.observedDecision);
   const badge = RESULT_BADGE[item.status];
   const live = item.status !== "validated";
+
+  const trace = useMemo(() => {
+    if (!item.run?.source_trace) return [];
+    try {
+      const parsed = JSON.parse(item.run.source_trace);
+      return Array.isArray(parsed) ? parsed : [parsed];
+    } catch {
+      return [];
+    }
+  }, [item.run?.source_trace]);
+
+  const response = String(item.run?.response_text || "").trim();
 
   return (
     <article className="flex flex-col rounded-2xl border border-border bg-card p-5">
@@ -53,17 +66,56 @@ export default function DemoCaseCard({ label, item, isAr }) {
 
       <div className="mt-auto pt-3">
         {live ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-              {isAr ? "تشغيل محفوظ" : "Stored run"}
-            </span>
-            <span className="font-mono">{item.traceId}</span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3 h-3" />
-              {moment(item.runDate).format("YYYY-MM-DD HH:mm")}
-            </span>
-          </div>
+          <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                {isAr ? "تشغيل محفوظ" : "Stored run"}
+              </span>
+              <span className="font-mono">{item.traceId || "—"}</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {moment(item.runDate).format("YYYY-MM-DD HH:mm")}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              className="mt-3 inline-flex min-h-9 w-full items-center justify-between rounded-xl border border-border bg-muted/30 px-3 text-[10px] font-semibold"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <FileSearch className="w-3.5 h-3.5" />
+                {isAr ? "عرض أثر الدليل" : "View evidence trace"}
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
+
+            {open && (
+              <div className="mt-2 rounded-xl border border-border bg-muted/20 p-3 text-[10px] leading-5">
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full border border-border px-2 py-1">
+                    {isAr ? `الأدوات: ${trace.length}` : `Tools: ${trace.length}`}
+                  </span>
+                  {item.run?.failure_reason && (
+                    <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-1">
+                      {isAr ? "ملاحظة تشغيل" : "Run note"}
+                    </span>
+                  )}
+                </div>
+                {response && (
+                  <p className="mt-2 text-muted-foreground">
+                    {response.slice(0, 420)}{response.length > 420 ? "…" : ""}
+                  </p>
+                )}
+                {trace.length > 0 && (
+                  <p className="mt-2 font-mono text-[9px] text-muted-foreground">
+                    {isAr ? "أثر الأدوات محفوظ ضمن التشغيل." : "Tool trace is stored with this run."}
+                  </p>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <p className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground">
             <Database className="w-3 h-3" />
