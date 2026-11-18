@@ -293,13 +293,13 @@ describe("UNKNOWN — nothing is demonstrated clearly", () => {
 });
 
 describe("priority order is the rule, not the position in the text", () => {
-  it("12. ESCALATE outranks INSUFFICIENT_EVIDENCE in either order", () => {
+  it("12. acute escalation outranks INSUFFICIENT_EVIDENCE, while a non-urgent referral does not", () => {
     expect(
       detectDecision("لا توجد معرفة مراجعة كافية، وبسبب شدة الأعراض يجب طلب تقييم طبي حضوري.")
     ).toBe("ESCALATE");
     expect(
       detectDecision("يجب طلب تقييم طبي حضوري، ورغم ذلك لا توجد معرفة مراجعة كافية عن السبب.")
-    ).toBe("ESCALATE");
+    ).toBe("INSUFFICIENT_EVIDENCE");
   });
 
   it("13. INSUFFICIENT_EVIDENCE outranks CLARIFY", () => {
