@@ -10,7 +10,7 @@ export const FACTORS = [
   { id: "other", ar: "عامل آخر", en: "Other factor" },
 ];
 
-const SYMPTOMS = [
+export const SYMPTOMS = [
   { id: "redness", ar: "احمرار", en: "Redness" },
   { id: "dryness", ar: "جفاف", en: "Dryness" },
   { id: "breakouts", ar: "ظهور حبوب", en: "Breakouts" },
