@@ -4,7 +4,7 @@ import SectionShell from "@/components/competition-demo/SectionShell";
 import DemoCaseCard from "@/components/competition-demo/DemoCaseCard";
 import { buildProof } from "@/lib/judgeDemoProof";
 
-const LABELS = ["Case A", "Case B", "Case C"];
+const LABELS = ["Case A", "Case B", "Case C", "Case D"];
 
 export default function LiveProofSection({ isAr }) {
   const [state, setState] = useState({ loading: true, runs: [] });
@@ -35,7 +35,7 @@ export default function LiveProofSection({ isAr }) {
   return (
     <SectionShell
       eyebrow={isAr ? "الإثبات الحي" : "Live proof"}
-      title={isAr ? "ثلاث حالات، ثلاثة قرارات مختلفة" : "Three cases, three different decisions"}
+      title={isAr ? "أربع حالات، أربع قرارات سلوكية" : "Four cases, four behavioral decisions"}
       note={
         isAr
           ? "النتائج أدناه مقروءة من تشغيلات الوكيل الحقيقية المحفوظة. لا تُضاف أي نتيجة يدويًا."
