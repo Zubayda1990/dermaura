@@ -9,6 +9,7 @@ import ProblemSection from "@/components/competition-demo/ProblemSection";
 import DecisionLoop from "@/components/competition-demo/DecisionLoop";
 import LiveProofSection from "@/components/competition-demo/LiveProofSection";
 import ComparisonSection from "@/components/competition-demo/ComparisonSection";
+import BusinessValueSection from "@/components/competition-demo/BusinessValueSection";
 import GovernanceSection from "@/components/competition-demo/GovernanceSection";
 import JudgeClose from "@/components/competition-demo/JudgeClose";
 
@@ -37,6 +38,7 @@ export default function CompetitionDemo() {
         <LiveProofSection isAr={isAr} />
         <DecisionLoop isAr={isAr} />
         <ComparisonSection isAr={isAr} />
+        <BusinessValueSection isAr={isAr} />
         <GovernanceSection isAr={isAr} />
         <JudgeClose isAr={isAr} />
       </main>
