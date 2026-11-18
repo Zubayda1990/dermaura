@@ -1,0 +1,77 @@
+{
+  "name": "SkinFactorLog",
+  "type": "object",
+  "properties": {
+    "factor": {
+      "type": "string",
+      "enum": [
+        "poor_sleep",
+        "high_stress",
+        "heat_sweat",
+        "sun_exposure",
+        "new_product",
+        "irritant_exposure",
+        "other"
+      ],
+      "description": "Observed contextual factor logged by the user. It is an observation, not a diagnosis or causal conclusion."
+    },
+    "logged_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "intensity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "description": "User-reported intensity: 1 low, 2 moderate, 3 high."
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "factor",
+    "logged_date"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
