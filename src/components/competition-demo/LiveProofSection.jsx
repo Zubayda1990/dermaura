@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { RefreshCw, DatabaseZap } from "lucide-react";
 import SectionShell from "@/components/competition-demo/SectionShell";
 import DemoCaseCard from "@/components/competition-demo/DemoCaseCard";
 import { buildProof } from "@/lib/judgeDemoProof";
@@ -9,28 +10,28 @@ const LABELS = ["Case A", "Case B", "Case C", "Case D"];
 export default function LiveProofSection({ isAr }) {
   const [state, setState] = useState({ loading: true, runs: [] });
 
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      let runs = [];
-      try {
-        const page = await base44.entities.AgentEvaluationRun.filter(
-          { run_mode: "live" },
-          { sort: "-created_date", limit: 30 }
-        );
-        runs = Array.isArray(page) ? page : page?.items || [];
-      } catch {
-        runs = [];
-      }
-      if (alive) setState({ loading: false, runs });
-    })();
-    return () => {
-      alive = false;
-    };
+  const loadRuns = useCallback(async () => {
+    setState((current) => ({ ...current, loading: true }));
+    let runs = [];
+    try {
+      const page = await base44.entities.AgentEvaluationRun.filter(
+        { run_mode: "live" },
+        { sort: "-created_date", limit: 30 }
+      );
+      runs = Array.isArray(page) ? page : page?.items || [];
+    } catch {
+      runs = [];
+    }
+    setState({ loading: false, runs, refreshedAt: new Date() });
   }, []);
+
+  useEffect(() => {
+    loadRuns();
+  }, [loadRuns]);
 
   const proof = buildProof(undefined, state.runs);
   const hasValidated = proof.some((item) => item.status === "validated");
+  const liveCount = proof.filter((item) => item.status !== "validated").length;
 
   return (
     <SectionShell
