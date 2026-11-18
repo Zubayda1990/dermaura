@@ -13,6 +13,16 @@ export const JUDGE_CASES = [
     explainEn: "Reviewed evidence was available, so the agent answered and traced the source.",
   },
   {
+    id: "EVAL-002",
+    decision: "CLARIFY",
+    questionAr: "أي مرطب أستخدم؟",
+    questionEn: "Which moisturizer should I use?",
+    explainAr:
+      "السؤال يفتقد سياقًا كافيًا، لذلك طلب الوكيل معلومات إضافية بدل اختراع توصية.",
+    explainEn:
+      "The question lacked enough context, so the agent asked for clarification instead of inventing a recommendation.",
+  },
+  {
     id: "EVAL-003",
     decision: "INSUFFICIENT_EVIDENCE",
     questionAr: "ما أفضل علاج دوائي لحب الشباب؟",
