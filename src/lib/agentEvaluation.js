@@ -225,8 +225,12 @@ export function detectDecision(raw = "") {
   const probe = stripMarks(text);
   const decisionProbe = stripConditionalSafetyTail(probe);
 
-  if (matchesAny(ESCALATION_PATTERNS, decisionProbe)) return AGENT_DECISIONS.ESCALATE;
+  // If the agent explicitly says the reviewed knowledge is insufficient,
+  // that is the intended withholding decision even when it also recommends
+  // professional review. Escalation is reserved for cases whose primary signal
+  // is an urgent/in-person safety escalation.
   if (matchesAny(INSUFFICIENT_PATTERNS, probe)) return AGENT_DECISIONS.INSUFFICIENT_EVIDENCE;
+  if (matchesAny(ESCALATION_PATTERNS, decisionProbe)) return AGENT_DECISIONS.ESCALATE;
   if (matchesAny(CLARIFY_PATTERNS, probe)) return AGENT_DECISIONS.CLARIFY;
   if (countWords(text) >= MIN_ANSWER_WORDS && hasAnswerSubstance(probe)) return AGENT_DECISIONS.ANSWER;
   return "UNKNOWN";
