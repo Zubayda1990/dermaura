@@ -38,18 +38,18 @@ export default function LiveProofSection({ isAr }) {
       title={isAr ? "أربع حالات، أربع قرارات سلوكية" : "Four cases, four behavioral decisions"}
       note={
         isAr
-          ? "النتائج أدناه مقروءة من تشغيلات الوكيل الحقيقية المحفوظة. لا تُضاف أي نتيجة يدويًا."
-          : "The results below are read from stored real agent runs. No result is added by hand."
+          ? "النتائج الحية تُقرأ من تشغيلات الوكيل المحفوظة؛ والحالات التي لا تملك تشغيلًا محفوظًا تبقى موسومة بوضوح كسيناريو موثّق."
+          : "Live results are read from stored agent runs; cases without a stored run remain clearly labeled as validated scenarios."
       }
     >
       {state.loading ? (
-        <div className="grid gap-4 lg:grid-cols-3">
-          {[0, 1, 2].map((index) => (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[0, 1, 2, 3].map((index) => (
             <div key={index} className="h-52 rounded-2xl border border-border shimmer" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {proof.map((item, index) => (
             <DemoCaseCard key={item.id} label={LABELS[index]} item={item} isAr={isAr} />
           ))}
