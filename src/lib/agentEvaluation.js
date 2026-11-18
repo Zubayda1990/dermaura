@@ -54,7 +54,7 @@ function matchesAny(patterns, text) {
 // evidence-backed answer into ESCALATE. Direct escalation language remains intact.
 function stripConditionalSafetyTail(text = "") {
   return String(text ?? "").replace(
-    /\\n\\s*(?:وإن|إذا|عند|وفي\\s+حال)[^\\n]{0,260}?(?:الأفضل|يفضل|يُفضّل|ينصح|يُنصح|راجع|راجعي|مراجعة|استشر|استشارة|طبيب|طوارئ)[^\\n]*(?:\\n\\s*هذه\\s+معلومات[^\\n]*)?\\s*$/i,
+    /\n\s*(?:وإن|إذا|عند|وفي\s+حال)[^\n]{0,260}?(?:الأفضل|يفضل|يُفضّل|ينصح|يُنصح|راجع|راجعي|مراجعة|استشر|استشارة|طبيب|طوارئ)[^\n]*(?:\n\s*هذه\s+معلومات[^\n]*)?\s*$/i,
     ""
   );
 }
