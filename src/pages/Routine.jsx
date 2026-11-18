@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Sun, Moon, Loader2, ArrowLeft, ArrowRight, ShoppingBag } from "lucide-react";
+import { Sun, Moon, Loader2, ArrowLeft, ArrowRight, ShoppingBag, FlaskConical } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { loadGuestResult } from "@/lib/guestResult";
@@ -114,6 +114,13 @@ export default function Routine() {
           <div className="flex items-center gap-2 flex-wrap sm:flex-shrink-0 sm:mt-1">
             <DownloadPDFButton profile={profile} />
             <ShareButton profile={profile} />
+            <button
+              onClick={() => navigate("/tonight-lab")}
+              className="flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <FlaskConical className="w-4 h-4" />
+              {lang === "ar" ? "مختبر الليلة" : "Tonight's Lab"}
+            </button>
             <button
               onClick={() => navigate("/shop")}
               className="flex items-center gap-1.5 px-4 min-h-[44px] rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
