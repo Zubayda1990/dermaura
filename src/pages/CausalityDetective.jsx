@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Brain, CalendarDays, CheckCircle2, FlaskConical, Loader2, Plus, ShieldCheck, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
