@@ -43,6 +43,29 @@ export default function LiveProofSection({ isAr }) {
           : "Live results are read from stored agent runs; cases without a stored run remain clearly labeled as validated scenarios."
       }
     >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <DatabaseZap className="h-4 w-4 text-primary" />
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
+              {isAr ? "مصدر الحقيقة" : "Source of truth"}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">
+              {isAr ? liveCount + " من 4 حالات لها تشغيل حي محفوظ" : liveCount + " of 4 cases have a stored live run"}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={loadRuns}
+          disabled={state.loading}
+          className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[10px] font-semibold disabled:opacity-50"
+        >
+          <RefreshCw className={"h-3.5 w-3.5 " + (state.loading ? "animate-spin" : "")} />
+          {isAr ? "تحديث سجل التشغيل" : "Refresh run ledger"}
+        </button>
+      </div>
+
       {state.loading ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {[0, 1, 2, 3].map((index) => (
@@ -62,6 +85,13 @@ export default function LiveProofSection({ isAr }) {
           {isAr
             ? "الحالات الموسومة «سيناريو موثّق» معروضة من عقد التقييم لأن تشغيلًا حيًا محفوظًا غير متاح لها."
             : "Cases marked “Validated scenario” come from the evaluation contract because no stored live run was available for them."}
+        </p>
+      )}
+
+      {!state.loading && state.refreshedAt && (
+        <p className="mt-2 text-[9px] text-muted-foreground">
+          {isAr ? "آخر تحديث للسجل: " : "Ledger refreshed: "}
+          {state.refreshedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
         </p>
       )}
     </SectionShell>
