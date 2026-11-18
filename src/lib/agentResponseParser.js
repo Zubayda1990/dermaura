@@ -71,14 +71,17 @@ function summarizeToolValue(value) {
 export function extractToolTrace(messages) {
   const trace = [];
   const seen = new Set();
+  const visitedObjects = new WeakSet();
 
   const visit = (value, depth = 0) => {
-    if (value == null || depth > 7) return;
+    if (value == null || depth > 8) return;
     if (Array.isArray(value)) {
       value.forEach((item) => visit(item, depth + 1));
       return;
     }
     if (typeof value !== "object") return;
+    if (visitedObjects.has(value)) return;
+    visitedObjects.add(value);
 
     const type = typeof value.type === "string" ? value.type.toLowerCase() : "";
     if (["tool_use", "tool_call", "tool_result", "tool_response"].includes(type)) {
@@ -125,11 +128,10 @@ export function extractToolTrace(messages) {
       });
     }
 
-    Object.entries(value).forEach(([key, nested]) => {
-      if (key === "content" || key === "parts" || key === "messages" || key === "tool_calls" || key === "input" || key === "arguments" || key === "args" || key === "output" || key === "result") {
-        visit(nested, depth + 1);
-      }
-    });
+    // Runtime payloads differ across agent versions. Walk every nested
+    // object instead of assuming a single SDK shape, while keeping depth and
+    // object-identity guards so this remains bounded and safe.
+    Object.values(value).forEach((nested) => visit(nested, depth + 1));
   };
 
   visit(messages);
