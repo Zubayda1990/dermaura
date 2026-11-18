@@ -1,5 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { extractToolTrace, findAssistantReply } from "./agentResponseParser.js";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/base44Client", () => ({
+  base44: { agents: {} },
+}));
+
+const { extractToolTrace, findAssistantReply } = await import("./agentResponseParser.js");
 
 describe("live agent response parser", () => {
   it("extracts tool traces from nested runtime payloads", () => {
