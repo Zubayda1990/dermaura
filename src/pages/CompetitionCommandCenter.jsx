@@ -6,6 +6,12 @@ import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
+import LiveProofSection from "@/components/competition-demo/LiveProofSection";
+import DecisionLoop from "@/components/competition-demo/DecisionLoop";
+import ComparisonSection from "@/components/competition-demo/ComparisonSection";
+import BusinessValueSection from "@/components/competition-demo/BusinessValueSection";
+import GovernanceSection from "@/components/competition-demo/GovernanceSection";
+import JudgeClose from "@/components/competition-demo/JudgeClose";
 
 const pillars = [
   {id:"problem",icon:Target,ar:"مشكلة حقيقية",en:"Real problem",arBody:"لا نبيع فكرة عامة عن البشرة. نحدد نقطة ألم قابلة للملاحظة ثم نثبتها بمقابلات واختبار مهمة.",enBody:"Do not sell a generic skincare idea. Define an observable pain point, then validate it with interviews and a task test."},
@@ -65,7 +71,7 @@ export default function CompetitionCommandCenter(){
           <p className="mt-4 max-w-3xl text-sm sm:text-base text-muted-foreground leading-7">{isAr?"هذه الصفحة تعيد ترتيب المشروع بعين لجنة التحكيم: مشكلة → Agent → دليل → قيمة → Business → Demo. كل نقطة يجب أن تكون إما مثبتة أو معلّمة بوضوح كفرضية.":"This page reframes the project through a judge's lens: Problem → Agent → Evidence → Value → Business → Demo. Every point must be either proven or explicitly labeled as a hypothesis."}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/competition-pitch" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><Presentation className="w-4 h-4"/>{isAr?"قصة المحكّم":"Judge Story"}</Link>
-            <Link to="/competition-demo" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><Bot className="w-4 h-4"/>{isAr?"العرض التفاعلي":"Interactive Demo"}</Link>
+            <a href="#judge-demo" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><Bot className="w-4 h-4"/>{isAr?"العرض التفاعلي":"Interactive Demo"}</a>
             <Link to="/competition-evidence-pack" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><ShieldCheck className="w-4 h-4"/>{isAr?"حزمة الأدلة":"Evidence Pack"}</Link>
           </div>
         </div>
@@ -92,7 +98,12 @@ export default function CompetitionCommandCenter(){
         <div className="rounded-3xl border border-border bg-card p-6"><p className="text-xs font-semibold text-primary">{isAr?"ما ينقصنا الآن":"What is missing now"}</p><h2 className="mt-2 text-xl font-heading font-semibold">{isAr?"5–8 مقابلات + Task Test":"5–8 interviews + task test"}</h2><p className="mt-3 text-sm text-muted-foreground leading-7">{isAr?"هذه ليست إضافة تجميلية. هي الدليل الذي ينقل المشكلة من فرضية إلى إشارة قابلة للدفاع عنها، ثم يسمح لنا بقياس إن كان المنتج يضيف قيمة فعلية.":"This is not a cosmetic add-on. It is the proof that moves the problem from hypothesis to defensible signal and lets us measure whether the product adds real value."}</p><Link to="/product-validation" className="inline-flex mt-4 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold">{isAr?"فتح التحقق مع المستخدمين":"Open product validation"}</Link></div>
       </section>
 
-      <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8"><div className="flex flex-wrap items-center justify-between gap-4 mb-5"><div><p className="text-xs font-semibold text-primary">{isAr?"إثبات الوكيل":"Agent proof"}</p><h2 className="text-xl font-heading font-semibold">{isAr?"من الادعاء إلى نتيجة اختبار قابلة للتتبع":"From claim to traceable test result"}</h2><p className="mt-2 text-sm text-muted-foreground">{isAr?"شغّل الاختبار الحي ثم عد إلى هنا لعرض النتيجة المحفوظة للمحكّم.":"Run a live test, then return here to show the persisted result to a judge."}</p></div><Link to="/agent-evaluation-lab" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold"><Bot className="w-4 h-4"/>{isAr?"فتح مختبر الوكيل":"Open Evaluation Lab"}</Link></div></section>
+      <div id="judge-demo"><LiveProofSection isAr={isAr} /></div>
+      <DecisionLoop isAr={isAr} />
+      <ComparisonSection isAr={isAr} />
+      <BusinessValueSection isAr={isAr} />
+      <GovernanceSection isAr={isAr} />
+      <JudgeClose isAr={isAr} />
       <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
         <div className="flex items-start gap-3"><ExternalLink className="w-5 h-5 text-primary mt-1 shrink-0"/><div><h2 className="text-lg font-heading font-semibold">{isAr?"مرجع المسابقة الرسمي":"Official Championship reference"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"سنستخدم الصفحة الرسمية كمرجع للمتطلبات، وليس منشورات المشاركين أو التخمينات.":"We will use the official Championship page as the source of truth for requirements—not participant chatter or assumptions."}</p><a href="https://www.dubaichambers.com/en/web/dubai-chamber-of-digital-economy/create-ai-agents" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 mt-4 text-sm font-semibold text-primary hover:underline"><ExternalLink className="w-4 h-4"/>{isAr?"فتح الصفحة الرسمية":"Open official page"}</a></div></div>
       </section>
