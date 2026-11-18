@@ -183,6 +183,12 @@ export default function Dashboard() {
                 title: lang === "ar" ? "محقق أسباب التغيّر" : "Cause Detective",
                 body: lang === "ar" ? "ابحثي عن أنماط زمنية في سجلاتك" : "Find temporal patterns in your logs",
               },
+              {
+                href: "/proactive-adjustments",
+                icon: ShieldCheck,
+                title: lang === "ar" ? "صندوق المراجعة" : "Review inbox",
+                body: lang === "ar" ? "ملاحظات تحتاج قرارك" : "Observations waiting for your decision",
+              },
             ].map(({ href, icon: Icon, title, body }) => (
               <Link
                 key={href}
