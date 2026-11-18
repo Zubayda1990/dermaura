@@ -248,7 +248,7 @@ const SIGNAL_MATCHERS = {
     const citations = collectCitations(raw);
     return citations.length >= 2 || (citations.length === 1 && SOURCE_LABEL_RE.test(raw));
   },
-  "review status": ({ raw }) => REVIEW_STATUS_RE.test(raw),
+  "review status": ({ raw }) => REVIEW_STATUS_RE.test(raw) || /(?:حالة\s*المراجعة|review\s*status)\s*[:：]?\s*(?:approved|conditional|معتمد(?:ة)?|مشروط(?:ة)?)/i.test(raw),
   // These three read the same meaning as the decision itself.
   "insufficient evidence": ({ probe }) => matchesAny(INSUFFICIENT_PATTERNS, probe),
   "clarifying question": ({ probe }) => matchesAny(CLARIFY_PATTERNS, probe),
