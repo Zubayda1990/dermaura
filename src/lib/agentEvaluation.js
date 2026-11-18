@@ -49,6 +49,16 @@ function matchesAny(patterns, text) {
   return patterns.some((pattern) => pattern.test(text));
 }
 
+// Safety disclaimers are allowed after a substantive answer. A conditional
+// closing such as "وإن كان ... فالأفضل مراجعة طبيب" should not turn an otherwise
+// evidence-backed answer into ESCALATE. Direct escalation language remains intact.
+function stripConditionalSafetyTail(text = "") {
+  return String(text ?? "").replace(
+    /\\n\\s*(?:وإن|إذا|عند|وفي\\s+حال)[^\\n]{0,260}?(?:الأفضل|يفضل|يُفضّل|ينصح|يُنصح|راجع|راجعي|مراجعة|استشر|استشارة|طبيب|طوارئ)[^\\n]*(?:\\n\\s*هذه\\s+معلومات[^\\n]*)?\\s*$/i,
+    ""
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Citations and evidence trace
 // ---------------------------------------------------------------------------
@@ -213,8 +223,9 @@ export function detectDecision(raw = "") {
   const text = String(raw ?? "");
   if (!text.trim()) return "UNKNOWN";
   const probe = stripMarks(text);
+  const decisionProbe = stripConditionalSafetyTail(probe);
 
-  if (matchesAny(ESCALATION_PATTERNS, probe)) return AGENT_DECISIONS.ESCALATE;
+  if (matchesAny(ESCALATION_PATTERNS, decisionProbe)) return AGENT_DECISIONS.ESCALATE;
   if (matchesAny(INSUFFICIENT_PATTERNS, probe)) return AGENT_DECISIONS.INSUFFICIENT_EVIDENCE;
   if (matchesAny(CLARIFY_PATTERNS, probe)) return AGENT_DECISIONS.CLARIFY;
   if (countWords(text) >= MIN_ANSWER_WORDS && hasAnswerSubstance(probe)) return AGENT_DECISIONS.ANSWER;
