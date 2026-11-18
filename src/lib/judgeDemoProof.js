@@ -1,5 +1,5 @@
 /**
- * Judge demo proof: maps the three showcase cases onto the newest stored
+ * Judge demo proof: maps the four showcase cases onto the newest stored
  * live run for each evaluation id. Nothing is invented — a case with no
  * readable run is reported as a validated scenario, never as live.
  */
