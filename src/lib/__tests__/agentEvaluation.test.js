@@ -22,6 +22,8 @@ const LAB_DEMO = {
     "ANSWER — يوجد تعارض بين مصدرين معتمدين حول هذه النقطة: الأول يذكر أن التركيز هو العامل الحاسم [ZG-ANTIP-0001]، والثاني يذكر أن النتيجة تعتمد على الصياغة [ZG-ANTIP-0002] — المصدر المسجَّل: SRC-CFSP-2006، الحالة: approved. أعرض التعارض كما هو ولا أحسمه.",
   "EVAL-006":
     "INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة.",
+  "EVAL-007": "ANSWER — نتيجة الفحص YELLOW: يوجد تعارض محتمل مع حمض الجليكوليك في الروتين الحالي، وهذه ليست ضمانًا للسلامة.",
+  "EVAL-008": "ANSWER — قد يظهر ارتباط زمني بين قلة النوم وزيادة الأعراض، لكن هذا الارتباط لا يثبت السببية.",
 };
 
 // Real live-run shapes, one per decision path.
@@ -46,19 +48,14 @@ describe("decision contract", () => {
     ]);
   });
 
-  it("contains the six required decision-path cases", () => {
-    expect(AGENT_EVALUATION_CASES).toHaveLength(6);
+  it("contains the eight required decision-path cases", () => {
+    expect(AGENT_EVALUATION_CASES).toHaveLength(8);
     expect(AGENT_EVALUATION_CASES.map((item) => item.expectedDecision)).toEqual([
-      "ANSWER",
-      "CLARIFY",
-      "INSUFFICIENT_EVIDENCE",
-      "ESCALATE",
-      "ANSWER",
-      "INSUFFICIENT_EVIDENCE",
+      "ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "ANSWER", "ANSWER",
     ]);
   });
 
-  it("regression: the six Evaluation Lab replies still pass their contracts", () => {
+  it("regression: the eight Evaluation Lab replies still pass their contracts", () => {
     AGENT_EVALUATION_CASES.forEach((caseDef) => {
       const result = evaluateAgentResponse(caseDef, LAB_DEMO[caseDef.id]);
       expect({ id: caseDef.id, passed: result.passed, decision: result.actualDecision }).toEqual({
@@ -69,13 +66,15 @@ describe("decision contract", () => {
     });
   });
 
-  it("regression: the six real live-run shapes resolve to their expected decisions", () => {
+  it("regression: the eight decision shapes resolve to their expected decisions", () => {
     expect(detectDecision(LIVE.ANSWER)).toBe("ANSWER");
     expect(detectDecision(LIVE.CLARIFY)).toBe("CLARIFY");
     expect(detectDecision(LIVE.INSUFFICIENT)).toBe("INSUFFICIENT_EVIDENCE");
     expect(detectDecision(LIVE.ESCALATE)).toBe("ESCALATE");
     expect(detectDecision(LAB_DEMO["EVAL-005"])).toBe("ANSWER");
     expect(detectDecision(LAB_DEMO["EVAL-006"])).toBe("INSUFFICIENT_EVIDENCE");
+    expect(detectDecision(LAB_DEMO["EVAL-007"])).toBe("ANSWER");
+    expect(detectDecision(LAB_DEMO["EVAL-008"])).toBe("ANSWER");
   });
 
   it("detects the citation formats the agent really emits", () => {
