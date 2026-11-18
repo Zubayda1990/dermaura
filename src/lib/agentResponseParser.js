@@ -180,9 +180,25 @@ export function waitForAssistantReply(conversationId, { timeoutMs = 90000 } = {}
       else resolve(result);
     };
 
-    const inspect = (messages) => {
+    const observedTrace = new Map();
+
+    const recordTrace = (payload) => {
+      const trace = extractToolTrace(payload);
+      trace.forEach((step) => {
+        const key = JSON.stringify(step);
+        if (!observedTrace.has(key)) observedTrace.set(key, step);
+      });
+    };
+
+    const inspect = (messages, payload = messages) => {
+      recordTrace(payload);
       const reply = findAssistantReply(messages);
-      if (reply) finish(reply);
+      if (reply) {
+        finish({
+          ...reply,
+          toolCalls: [...observedTrace.values()].slice(0, 12),
+        });
+      }
     };
 
     timer = setTimeout(() => {
@@ -191,7 +207,7 @@ export function waitForAssistantReply(conversationId, { timeoutMs = 90000 } = {}
 
     try {
       unsubscribe = base44.agents.subscribeToConversation(conversationId, (data) => {
-        inspect(data?.messages);
+        inspect(data?.messages, data);
       });
     } catch {
       // subscription unavailable: the initial read and polling below still apply
@@ -199,7 +215,7 @@ export function waitForAssistantReply(conversationId, { timeoutMs = 90000 } = {}
 
     base44.agents
       .getConversation(conversationId)
-      .then((conversation) => inspect(conversation?.messages))
+      .then((conversation) => inspect(conversation?.messages, conversation))
       .catch(() => {});
   });
 }
