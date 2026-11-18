@@ -18,20 +18,11 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const base44 = createClientFromRequest(req);
-    let user: any = null;
-
-    try {
-      user = await base44.auth.me();
-    } catch {
-      return Response.json({ error: "Authentication required" }, { status: 401 });
-    }
-
-    if (!user?.id) {
-      return Response.json({ error: "Authentication required" }, { status: 401 });
-    }
-
-    // Authenticated app users may receive only the curated, patient-facing
-    // whitelist below. Raw knowledge entities remain admin-only under RLS.
+    // This function is intentionally callable by the anonymous patient-facing
+    // agent. It exposes only the curated, patient-facing whitelist below through
+    // service-role reads; raw knowledge entities remain admin-only under RLS.
+    // Authentication is not used as the evidence boundary here because the
+    // agent itself is configured for anonymous access.
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
     const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
