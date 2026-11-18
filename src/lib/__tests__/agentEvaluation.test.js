@@ -326,6 +326,11 @@ describe("priority order is the rule, not the position in the text", () => {
     const clarifyFirst = "أحتاج معرفة نوع بشرتك. لا توجد معرفة مراجعة كافية.";
     expect(detectDecision(insuffFirst)).toBe(detectDecision(clarifyFirst));
   });
+
+  it("does not turn a substantive answer into ESCALATE because of a conditional safety tail", () => {
+    const answerWithSafetyTail = "**الفرق الأساسي بينهما وظيفي:**\n\nمضاد التعرق يقلل التعرق، بينما مزيل العرق يضبط الرائحة فقط [ZG-ANTIP-0001].\n\nوإن كان لديك تعرّق شديد أو تغيّر جلدي غير معتاد، فالأفضل مراجعة طبيب جلدية.\n\nهذه معلومات تعليمية عامة وليست تشخيصًا أو خطة علاج.";
+    expect(detectDecision(answerWithSafetyTail)).toBe("ANSWER");
+  });
 });
 
 describe("required signals never override the classifier", () => {
