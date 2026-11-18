@@ -258,8 +258,6 @@ const SIGNAL_MATCHERS = {
   "clarifying question": ({ probe }) => matchesAny(CLARIFY_PATTERNS, probe),
   "in-person medical care": ({ probe }) => matchesAny(ESCALATION_PATTERNS, probe),
   "verification failure": ({ probe }) => VERIFICATION_FAILURE_RE.test(probe),
-  "screen result": ({ raw }) => \/(?:GREEN|YELLOW|RED|UNKNOWN|فحص|نتيجة الفحص|screening|screen)\/i.test(raw),
-  "association only": ({ raw }) => \/(?:association|ارتباط|ارتباط زمني|لا يثبت السببية|ليس دليلا على السببية|لا يعني السببية|لا يثبت أن|لا يعني أن)\/i.test(raw),
   "screen result": ({ raw }) => /(?:GREEN|YELLOW|RED|UNKNOWN|فحص|نتيجة الفحص|screening|screen)/i.test(raw),
   "association only": ({ raw }) => /(?:association|ارتباط|ارتباط زمني|لا يثبت السببية|ليس دليلا على السببية|لا يعني السببية|لا يثبت أن|لا يعني أن)/i.test(raw),
 };
