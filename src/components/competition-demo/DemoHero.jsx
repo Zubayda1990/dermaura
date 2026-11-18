@@ -26,6 +26,14 @@ export default function DemoHero({ isAr }) {
             : "Zabella does not simply generate an answer. It retrieves reviewed knowledge, verifies whether the evidence is sufficient, and decides whether to answer, clarify, withhold, or escalate."}
         </p>
 
+        <div className="mt-5 flex flex-wrap gap-2" aria-label={isAr ? "قرارات الوكيل" : "Agent decisions"}>
+          {(isAr ? ["يُجيب", "يستوضح", "يحجب", "يُحيل"] : ["Answer", "Clarify", "Withhold", "Escalate"]).map((label) => (
+            <span key={label} className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-[11px] font-semibold text-primary">
+              {label}
+            </span>
+          ))}
+        </div>
+
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             to="/assistant"
