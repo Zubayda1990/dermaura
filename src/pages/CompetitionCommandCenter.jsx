@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ShieldCheck, Target, Bot, BarChart3, BriefcaseBusiness, Presentation, Lock, CheckCircle2, CircleAlert, Sparkles, ExternalLink } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
+import { runLiveAgent } from "@/lib/agentLiveRun";
+import { describeError } from "@/lib/agentResponseParser";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -28,6 +31,8 @@ export default function CompetitionCommandCenter(){
   const isAr=lang==="ar";
   const [counts,setCounts]=useState({evidence:0,claims:0,validation:0,liveRuns:0,livePasses:0});
   const [loading,setLoading]=useState(true);
+  const [liveRunning,setLiveRunning]=useState(false);
+  const [liveBatchStatus,setLiveBatchStatus]=useState(null);
   const BackIcon=isRTL?ArrowRight:ArrowLeft;
 
   useEffect(()=>{
@@ -48,6 +53,40 @@ export default function CompetitionCommandCenter(){
       }catch{} finally{setLoading(false);}
     })();
   },[user?.role]);
+
+  const runLiveAcceptanceSuite = async () => {
+    if (liveRunning) return;
+    setLiveRunning(true);
+    setLiveBatchStatus({ running: true, completed: 0, results: [], error: "" });
+    const results = [];
+    for (const c of AGENT_EVALUATION_CASES.slice(0, 4)) {
+      try {
+        const run = await runLiveAgent({ userMessage: c.userMessage, metadata: { evaluation_id: c.id, batch: "command-center-acceptance-suite" } });
+        const checked = evaluateAgentResponse(c, run.text);
+        try {
+          await base44.entities.AgentEvaluationRun.create({ evaluation_id: c.id, agent_name: "zabella_clinic_advisor", user_message: c.userMessage, expected_decision: c.expectedDecision, actual_decision: checked.actualDecision, response_text: run.text, passed: checked.passed, trace_id: run.traceId, source_trace: JSON.stringify(run.toolCalls || []), failure_reason: checked.failureReason, run_mode: "live", duration_ms: run.durationMs });
+        } catch (saveError) {
+          results.push({ id: c.id, passed: false, saveError: describeError(saveError) });
+          setLiveBatchStatus({ running: true, completed: results.length, results: [...results], error: "" });
+          continue;
+        }
+        results.push({ id: c.id, passed: checked.passed, decision: checked.actualDecision, traceId: run.traceId });
+      } catch (error) {
+        results.push({ id: c.id, passed: false, error: describeError(error), traceId: error?.traceId || "" });
+      }
+      setLiveBatchStatus({ running: true, completed: results.length, results: [...results], error: "" });
+    }
+    setLiveBatchStatus({ running: false, completed: results.length, results, error: "" });
+    setLiveRunning(false);
+    try {
+      const live = await base44.entities.AgentEvaluationRun.list("-created_date", 500);
+      const latestLive = new Map();
+      (live || []).filter(x => x?.run_mode === "live" && /^EVAL-00[1-4]$/.test(String(x?.evaluation_id || ""))).forEach(row => {
+        if (!latestLive.has(row.evaluation_id)) latestLive.set(row.evaluation_id, row);
+      });
+      setCounts(current => ({ ...current, liveRuns: latestLive.size, livePasses: [...latestLive.values()].filter(x => x.passed).length }));
+    } catch {}
+  };
 
   const status=useMemo(()=>[
     {label:isAr?"المشكلة":"Problem",state:"partial",detail:isAr?"فرضية موثقة؛ إثبات المستخدمين ما زال مطلوبًا.":"Documented hypothesis; user proof is still required."},
@@ -110,9 +149,14 @@ export default function CompetitionCommandCenter(){
       <JudgeClose isAr={isAr} />
       <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-          <div className="flex items-start gap-3"><Bot className="w-5 h-5 text-primary mt-1 shrink-0"/><div><p className="text-xs font-semibold text-primary">{isAr?"التحقق الحي":"Live verification"}</p><h2 className="text-xl font-heading font-semibold">{isAr?"شغّلي الحالات الأربع من مختبر الوكيل الحقيقي":"Run the four cases against the real agent"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"السجل هنا يعرض أحدث تشغيل محفوظ لكل حالة. التشغيل الفعلي وإعادة الاختبار موجودان في المختبر، والنتائج لا تُعرض كـPASS إلا إذا اجتازت عقد القرار والإشارات المطلوبة.":"This ledger shows the newest stored run for each case. Live execution and reruns happen in the lab, and a result is shown as PASS only when it satisfies both the decision contract and required signals."}</p></div></div>
-          <Link to="/agent-evaluation-lab" className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-semibold min-h-[44px] shrink-0"><Bot className="w-4 h-4"/>{isAr?"فتح مختبر الوكيل":"Open live agent lab"}</Link>
+          <div className="flex items-start gap-3"><Bot className="w-5 h-5 text-primary mt-1 shrink-0"/><div><p className="text-xs font-semibold text-primary">{isAr?"التحقق الحي":"Live verification"}</p><h2 className="text-xl font-heading font-semibold">{isAr?"تشغيل الحالات الأربع على الوكيل الحقيقي":"Run the four cases against the real agent"}</h2><p className="mt-2 text-sm text-muted-foreground leading-6">{isAr?"هذا هو التشغيل الحقيقي من داخل مركز المنافسة. كل حالة تُرسل للوكيل، تُقيّم بالعقد، ثم تُحفظ في سجل AgentEvaluationRun. لا نعرض PASS إلا بعد تحقق القرار والإشارات المطلوبة.":"This is the real execution path from the competition command center. Each case is sent to the agent, evaluated against the contract, then persisted to AgentEvaluationRun. PASS is shown only when the decision and required signals are satisfied."}</p></div></div>
+          <button disabled={liveRunning} onClick={runLiveAcceptanceSuite} className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-semibold min-h-[44px] shrink-0 disabled:opacity-50"><Bot className="w-4 h-4"/>{liveRunning?(isAr?"جاري تشغيل الحالات…":"Running live cases…"):(isAr?"تشغيل 4 حالات حقيقية":"Run 4 live cases")}</button>
         </div>
+        {liveBatchStatus && <div className="mt-5 rounded-2xl border border-border bg-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-semibold">{liveBatchStatus.running ? (isAr ? "تم تشغيل " + liveBatchStatus.completed + " من 4" : "Completed " + liveBatchStatus.completed + " of 4") : (isAr ? "انتهى التشغيل الحي" : "Live suite complete")}</p><span className="text-[10px] text-muted-foreground">{liveBatchStatus.results.filter(x=>x.passed).length}/4 PASS</span></div>
+          <div className="mt-3 grid sm:grid-cols-2 gap-2">{liveBatchStatus.results.map(item=><div key={item.id} className="rounded-xl border border-border px-3 py-2 text-[10px] flex items-center justify-between gap-2"><span className="font-bold">{item.id}</span><span className={item.passed?"text-emerald-600":"text-red-600"}>{item.passed?"PASS":item.error?"RUN ERROR":"FAIL"}</span></div>)}</div>
+        </div>}
+        <div className="mt-4 flex flex-wrap gap-3"><Link to="/agent-evaluation-lab" className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs font-semibold min-h-[44px]"><Bot className="w-4 h-4"/>{isAr?"فتح المختبر التفصيلي":"Open detailed lab"}</Link></div>
       </section>
 
       <section className="rounded-3xl border border-primary/20 bg-primary/5 p-6 sm:p-8">
