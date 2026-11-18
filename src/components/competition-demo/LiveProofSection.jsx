@@ -71,6 +71,14 @@ export default function LiveProofSection({ isAr }) {
         </button>
       </div>
 
+      {state.error && !state.loading && (
+        <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-[11px] leading-5 text-muted-foreground">
+          {isAr
+            ? "تعذر تحميل الإسقاط الحي، لذلك لن نعرض نتائج حية غير متحقق منها."
+            : "The live proof projection could not be loaded, so unverified live results are not shown."}
+        </div>
+      )}
+
       {state.loading ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {[0, 1, 2, 3].map((index) => (
