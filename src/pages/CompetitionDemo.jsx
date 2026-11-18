@@ -34,8 +34,8 @@ export default function CompetitionDemo() {
       <main className="mx-auto max-w-6xl space-y-5 px-5 sm:px-8">
         <DemoHero isAr={isAr} />
         <ProblemSection isAr={isAr} />
-        <DecisionLoop isAr={isAr} />
         <LiveProofSection isAr={isAr} />
+        <DecisionLoop isAr={isAr} />
         <ComparisonSection isAr={isAr} />
         <GovernanceSection isAr={isAr} />
         <JudgeClose isAr={isAr} />
