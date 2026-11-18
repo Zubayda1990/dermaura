@@ -8,21 +8,26 @@ import { buildProof } from "@/lib/judgeDemoProof";
 const LABELS = ["Case A", "Case B", "Case C", "Case D"];
 
 export default function LiveProofSection({ isAr }) {
-  const [state, setState] = useState({ loading: true, runs: [] });
+  const [state, setState] = useState({ loading: true, runs: [], error: "" });
 
   const loadRuns = useCallback(async () => {
-    setState((current) => ({ ...current, loading: true }));
-    let runs = [];
+    setState((current) => ({ ...current, loading: true, error: "" }));
     try {
-      const page = await base44.entities.AgentEvaluationRun.filter(
-        { run_mode: "live" },
-        { sort: "-created_date", limit: 30 }
-      );
-      runs = Array.isArray(page) ? page : page?.items || [];
-    } catch {
-      runs = [];
+      const response = await base44.functions.invoke("getJudgeDemoProof", {});
+      const cases = Array.isArray(response?.data?.cases) ? response.data.cases : [];
+      const runs = cases.filter(Boolean).map((run) => ({
+        ...run,
+        source_trace: JSON.stringify(run.trace_steps || []),
+      }));
+      setState({ loading: false, runs, refreshedAt: new Date(), error: "" });
+    } catch (error) {
+      setState({
+        loading: false,
+        runs: [],
+        refreshedAt: new Date(),
+        error: error?.message || "Could not load judge proof.",
+      });
     }
-    setState({ loading: false, runs, refreshedAt: new Date() });
   }, []);
 
   useEffect(() => {
