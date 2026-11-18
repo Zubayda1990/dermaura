@@ -58,6 +58,7 @@ const DailyCare = lazy(() => import('@/pages/DailyCare'));
 const Reminders = lazy(() => import('@/pages/Reminders'));
 const TonightLab = lazy(() => import('@/pages/TonightLab'));
 const CausalityDetective = lazy(() => import('@/pages/CausalityDetective'));
+const ProactiveAdjustments = lazy(() => import('@/pages/ProactiveAdjustments'));
 const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
@@ -168,6 +169,7 @@ const AuthenticatedApp = () => {
               <Route path="/reminders" element={<Reminders />} />
               <Route path="/tonight-lab" element={<TonightLab />} />
               <Route path="/causality-detective" element={<CausalityDetective />} />
+              <Route path="/proactive-adjustments" element={<ProactiveAdjustments />} />
               <Route path="*" element={<PageNotFound />} />
             </Routes>
           </Suspense>
