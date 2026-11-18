@@ -177,6 +177,12 @@ export default function Dashboard() {
                 title: lang === "ar" ? "العناية اليومية" : "Daily care",
                 body: lang === "ar" ? "نصائح ومتابعة يومية" : "Daily guidance and follow-up",
               },
+              {
+                href: "/causality-detective",
+                icon: BookOpen,
+                title: lang === "ar" ? "محقق أسباب التغيّر" : "Cause Detective",
+                body: lang === "ar" ? "ابحثي عن أنماط زمنية في سجلاتك" : "Find temporal patterns in your logs",
+              },
             ].map(({ href, icon: Icon, title, body }) => (
               <Link
                 key={href}
