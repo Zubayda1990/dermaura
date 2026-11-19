@@ -87,7 +87,25 @@ export default function ProductValidation() {
     const problemSignal = interviews.length ? Math.round((problemYes / interviews.length) * 100) : null;
     const completionRate = tasks.length ? Math.round((completed / tasks.length) * 100) : null;
     const labelRate = tasks.length ? Math.round((understood / tasks.length) * 100) : null;
-    return { interviews: interviews.length, tasks: tasks.length, completed, understood, latestDecision, medianTime, problemSignal, completionRate, labelRate };
+    const minimumInterviewTarget = 5;
+    const interviewTargetProgress = Math.min(100, Math.round((interviews.length / minimumInterviewTarget) * 100));
+    const validationReady = interviews.length >= minimumInterviewTarget && tasks.length >= 1;
+    const validationStage = validationReady ? "ready_for_human_decision" : "evidence_collection";
+    return {
+      interviews,
+      tasks,
+      completed,
+      understood,
+      latestDecision,
+      medianTime,
+      problemSignal,
+      completionRate,
+      labelRate,
+      minimumInterviewTarget,
+      interviewTargetProgress,
+      validationReady,
+      validationStage,
+    };
   }, [records]);
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -167,6 +185,30 @@ export default function ProductValidation() {
                 <p className="mt-1 text-lg font-semibold">{value}</p>
               </div>
             ))}
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold">{isAr ? "حالة التحقق" : "Validation status"}</p>
+                <p className="mt-1 text-sm font-semibold">
+                  {stats.validationReady
+                    ? (isAr ? "جاهز لقرار بشري" : "Ready for human decision")
+                    : (isAr ? "ما زلنا نجمع الدليل" : "Still collecting evidence")}
+                </p>
+              </div>
+              <span className="rounded-full border border-border bg-background px-3 py-1.5 text-[11px] font-semibold">
+                {stats.interviews}/{stats.minimumInterviewTarget} {isAr ? "مقابلات الحد الأدنى" : "minimum interviews"}
+              </span>
+            </div>
+            <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-primary transition-all" style={{ width: `${stats.interviewTargetProgress}%` }} />
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
+              {isAr
+                ? "لن تتحول هذه الصفحة إلى ادعاء Product-Market Fit تلقائيًا. حتى عند اكتمال الحد الأدنى، يبقى القرار البشري مطلوبًا ويجب أن يستند إلى السجلات الفعلية."
+                : "This page never turns into a Product-Market Fit claim automatically. Even after the minimum is reached, a human decision is required and must be grounded in the recorded sessions."}
+            </p>
           </div>
 
           <div className="mt-4 rounded-2xl border border-border bg-background p-4">
