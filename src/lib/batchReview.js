@@ -1,6 +1,6 @@
 import { base44 } from "@/api/base44Client";
+import { functionBody } from "@/lib/functionResponse";
 import { requiredRoles } from "@/lib/knowledgeReview";
-import { DECISION_MARKER, REOPEN_MARKER, finalStatusFor } from "@/lib/decisionLedger";
 
 // The decision ledger lives in a client-free module so it can be tested and
 // shared by both review paths; it stays exported here for existing callers.
@@ -104,94 +104,43 @@ export function evidenceLimitFromNotes(notes) {
  * version are untouched, and nothing is approved by this step.
  */
 export async function reopenForReview(claim, { reason }) {
-  const at = new Date().toISOString();
-
-  await base44.entities.ReviewNote.create({
-    claim_id: claim.claim_id,
-    claim_record_id: claim.id,
-    claim_version_at_note: claim.version || 1,
-    claim_status_at_note: claim.status || "draft",
-    claim_snapshot_en: claim.claim_en,
-    note_scope: "governance",
-    verdict: "abstain",
-    note_text: `${REOPEN_MARKER}${at}\n${reason}`,
-    evidence_locator_checked: claim.source_locator || "",
-    source_id: claim.primary_source_id || (claim.source_ids || [])[0] || "",
-    reviewer_discipline: "governance",
-    reviewer_qualification_ref: "Workflow event — no clinical judgment",
+  const raw = await base44.functions.invoke("record-review-action", {
+    action: "reopen",
+    claimRecordId: claim.id,
+    reason: String(reason || "").trim(),
   });
-
-  await base44.entities.ReviewLog.create({
-    record_type: "KnowledgeClaim",
-    record_id: claim.claim_id,
-    from_status: claim.status || "draft",
-    to_status: "in_review",
-    actor_role: "system",
-    decided_at: at,
-    rationale: `Human Review Batch #1 · reopened for review after evidence completion · previous decision preserved · ${reason}`,
-  });
-
-  return base44.entities.KnowledgeClaim.update(claim.id, {
-    status: "in_review",
-    review_history: [
-      ...(claim.review_history || []),
-      `${at} · ${claim.status || "draft"} → in_review · reopened for review after evidence completion · previous decision preserved · no new scientific decision`,
-    ],
-  });
+  const body = functionBody(raw);
+  if (body?.success !== true) {
+    const error = new Error(body?.error || "The claim could not be reopened.");
+    error.code = body?.code || "REOPEN_FAILED";
+    error.partialWrite = Boolean(body?.partialWrite);
+    throw error;
+  }
+  return body.claim || body;
 }
 
 /**
- * Records the human decision: note first, then the audit log, then — only when
- * the decision carries a status and the gate is met — the claim status.
+ * Formal batch decisions are written only by the protected backend. The
+ * authenticated account and its verified credential are resolved server-side.
  */
-export async function recordBatchDecision(claim, { decisionKey, actorRole, reviewerName, note }) {
-  const decision = decisionByKey(decisionKey);
-  if (!decision) throw new Error("Unknown decision");
+export async function recordBatchDecision(claim, { decisionKey, actorRole, credentialReference, note }) {
+  if (!decisionByKey(decisionKey)) throw new Error("Unknown decision");
 
-  const decidedAt = new Date().toISOString();
-
-  await base44.entities.ReviewNote.create({
-    claim_id: claim.claim_id,
-    claim_record_id: claim.id,
-    claim_version_at_note: claim.version || 1,
-    claim_status_at_note: claim.status || "draft",
-    claim_snapshot_en: claim.claim_en,
-    note_scope: "governance",
-    verdict: decision.verdict,
-    note_text: `${DECISION_MARKER}${decision.key} · ${decision.verdict}\n${note}`,
-    evidence_locator_checked: claim.source_locator || "",
-    source_id: claim.primary_source_id || (claim.source_ids || [])[0] || "",
-    reviewer_discipline: actorRole,
-    reviewer_qualification_ref: reviewerName,
+  const raw = await base44.functions.invoke("record-review-action", {
+    action: "decision",
+    workflow: "batch",
+    claimRecordId: claim.id,
+    decisionKey,
+    discipline: actorRole,
+    credentialReference: String(credentialReference || "").trim(),
+    rationale: String(note || "").trim(),
   });
-
-  // Final approval needs every required discipline. A decision recorded while
-  // any discipline is still pending leaves the claim under review.
-  const allNotes = await base44.entities.ReviewNote.filter({ claim_id: claim.claim_id });
-  const nextStatus = finalStatusFor(claim, allNotes) || "in_review";
-  const statusLine =
-    nextStatus === claim.status
-      ? `status unchanged (${nextStatus})`
-      : `${claim.status || "draft"} → ${nextStatus}`;
-
-  await base44.entities.ReviewLog.create({
-    record_type: "KnowledgeClaim",
-    record_id: claim.claim_id,
-    from_status: claim.status || "draft",
-    to_status: nextStatus,
-    actor_role: logActorRole(actorRole),
-    decided_at: decidedAt,
-    rationale: `Human Review Batch #1 · ${actorRole} decision ${decision.key} · ${statusLine} · ${reviewerName}: ${note}`,
-  });
-
-  return base44.entities.KnowledgeClaim.update(claim.id, {
-    status: nextStatus,
-    reviewer_id: reviewerName,
-    review_date: decidedAt.slice(0, 10),
-    version: (claim.version || 1) + 1,
-    review_history: [
-      ...(claim.review_history || []),
-      `${decidedAt} · ${statusLine} · ${actorRole} · ${reviewerName}: ${note}`,
-    ],
-  });
+  const body = functionBody(raw);
+  if (body?.success !== true) {
+    const error = new Error(body?.error || "The batch decision was not accepted.");
+    error.code = body?.code || "BATCH_DECISION_FAILED";
+    error.partialWrite = Boolean(body?.partialWrite);
+    throw error;
+  }
+  return body.claim || body;
 }
