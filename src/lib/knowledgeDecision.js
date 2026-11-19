@@ -138,10 +138,13 @@ export async function submitDecision(claim, { toStatus, actorRole, credentialRef
   });
   const body = functionBody(raw);
   if (body?.success !== true) {
-    const error = new Error(body?.error || "The review decision was not accepted.");
-    error.code = body?.code || "REVIEW_DECISION_FAILED";
-    error.partialWrite = Boolean(body?.partialWrite);
-    throw error;
+    throw Object.assign(
+      new Error(body?.error || "The review decision was not accepted."),
+      {
+        code: body?.code || "REVIEW_DECISION_FAILED",
+        partialWrite: Boolean(body?.partialWrite),
+      }
+    );
   }
   return body.claim || body;
 }
