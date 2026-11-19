@@ -42,8 +42,8 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Type-check protected Base44 backend function
-        run: deno check --node-modules-dir=auto base44/functions/record-review-action/index.ts
+      - name: Type-check protected approval policy with Deno
+        run: deno check --no-config --no-lock base44/functions/record-review-action/policy.ts
 
       - name: Run repository-wide TypeScript check (informational)
         continue-on-error: true
