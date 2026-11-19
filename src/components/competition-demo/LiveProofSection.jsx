@@ -37,6 +37,8 @@ export default function LiveProofSection({ isAr }) {
   const proof = buildProof(undefined, state.runs);
   const hasValidated = proof.some((item) => item.status === "validated");
   const liveCount = proof.filter((item) => item.status !== "validated").length;
+  const livePassCount = proof.filter((item) => item.status === "live_pass").length;
+  const allLivePassed = proof.length === 4 && livePassCount === 4;
 
   return (
     <SectionShell
@@ -48,8 +50,9 @@ export default function LiveProofSection({ isAr }) {
           : "Live results are read from stored agent runs; cases without a stored run remain clearly labeled as validated scenarios."
       }
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3">
-        <div className="flex items-center gap-2.5">
+      <div className={`mb-4 rounded-2xl border px-4 py-3 ${allLivePassed ? "border-emerald-500/30 bg-emerald-500/5" : "border-primary/20 bg-primary/5"}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
           <DatabaseZap className="h-4 w-4 text-primary" />
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
@@ -58,6 +61,11 @@ export default function LiveProofSection({ isAr }) {
             <p className="mt-0.5 text-[11px] text-muted-foreground">
               {isAr ? liveCount + " من 4 حالات لها تشغيل حي محفوظ" : liveCount + " of 4 cases have a stored live run"}
             </p>
+          </div>
+          <div className={`rounded-full border px-3 py-1.5 text-[10px] font-bold ${allLivePassed ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10" : "border-border text-muted-foreground bg-card"}`}>
+            {allLivePassed
+              ? (isAr ? "4/4 نجاح حي" : "4/4 LIVE PASS")
+              : (isAr ? `${livePassCount}/4 نجاح حي` : `${livePassCount}/4 LIVE PASS`)}
           </div>
         </div>
         <button
@@ -70,6 +78,17 @@ export default function LiveProofSection({ isAr }) {
           {isAr ? "تحديث سجل التشغيل" : "Refresh run ledger"}
         </button>
       </div>
+
+      {allLivePassed && (
+        <div className="mb-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3">
+          <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            {isAr ? "الإثبات الحي مكتمل: الحالات الأربع نجحت على الوكيل الحقيقي." : "Live proof complete: all four cases passed against the real agent."}
+          </p>
+          <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
+            {isAr ? "هذه النتائج مأخوذة من أحدث تشغيل محفوظ لكل حالة." : "These results come from the newest stored live run for each case."}
+          </p>
+        </div>
+      )}
 
       {state.error && !state.loading && (
         <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-[11px] leading-5 text-muted-foreground">
