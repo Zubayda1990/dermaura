@@ -156,10 +156,18 @@ export function pendingVerifiedRoles(claim: any, notes: any[]): string[] {
 
 export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
   const roles = requiredRoles(claim);
-  if (!roles.length || pendingVerifiedRoles(claim, notes).length) return null;
+  if (!roles.length) return null;
 
+  const reopen = latestCommittedReopen(notes);
   const decisions = latestVerifiedDecisionsByDiscipline(notes);
-  const currentRound = roles.map((role) => decisions.get(role)).filter(Boolean);
+  const currentRound: Array<{ decisionKey: string; discipline: string; at: string }> = [];
+
+  for (const role of roles) {
+    const decision = decisions.get(role);
+    if (!decision || (reopen && decision.at <= eventTime(reopen))) return null;
+    currentRound.push(decision);
+  }
+
   if (currentRound.some((item) =>
     item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence"
   )) return null;
@@ -176,8 +184,24 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[]): s
   if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
 
-  if (text(claim?.scope).toLowerCase() === "safety" &&
-      !Array.isArray(claim?.limitations)) {
+  const sourceIds = [
+    ...(Array.isArray(claim?.source_ids) ? claim.source_ids : []),
+    ...(claim?.primary_source_id ? [claim.primary_source_id] : []),
+  ].map(text).filter(Boolean);
+  const primarySourceId = text(claim?.primary_source_id) || sourceIds[0] || "";
+  const primarySource = (sources || []).find((source) => text(source?.source_id) === primarySourceId);
+  if (
+    !primarySource ||
+    primarySource.verification_status !== "verified" ||
+    primarySource.identity_verification_status !== "internally_verified"
+  ) {
+    blockers.push("source_identity_unverified");
+  }
+
+  if (
+    text(claim?.scope).toLowerCase() === "safety" &&
+    (!Array.isArray(claim?.limitations) || claim.limitations.length === 0 || !claim.limitations.some((item: any) => text(item)))
+  ) {
     blockers.push("missing_safety_limitations");
   }
 
