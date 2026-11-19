@@ -227,11 +227,13 @@ describe("server-side multidisciplinary approval policy", () => {
   it("blocks claims without a verified printed locator, quote, or Arabic wording", () => {
     expect(approvalBlockers({
       ...multiRoleClaim,
+      source_locator: "",
       locator_verification_status: "unverified",
       quoted_evidence: "",
+      evidence_status: "partial",
       claim_ar: "",
     }, [], ["dermatologist"])).toEqual(
-      expect.arrayContaining(["locator_unverified", "missing_verbatim_quote", "missing_arabic_wording"])
+      expect.arrayContaining(["missing_printed_locator", "locator_unverified", "missing_verbatim_quote", "evidence_not_direct", "missing_arabic_wording"])
     );
   });
 });
