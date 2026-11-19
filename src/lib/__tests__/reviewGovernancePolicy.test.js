@@ -30,6 +30,7 @@ const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
   reviewer_qualification_ref: `ref-${discipline}`,
   reviewer_qualification_verified: true,
   decision_committed: true,
+  audit_log_committed: true,
   created_date: at,
   note_text: `HUMAN REVIEW BATCH #1 — decision: ${decisionKey} · supported\\nReviewer rationale.`,
   ...overrides,
