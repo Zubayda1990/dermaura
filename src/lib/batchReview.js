@@ -108,9 +108,9 @@ export async function reopenForReview(claim, { reason }) {
     reason: String(reason || "").trim(),
   });
   const body = functionBody(raw);
-  if (body?.success !== true) {
+  if (body?.partialWrite || body?.success !== true) {
     throw Object.assign(
-      new Error(body?.error || "The claim could not be reopened."),
+      new Error(body?.warning || body?.error || "The claim could not be reopened completely."),
       {
         code: body?.code || "REOPEN_FAILED",
         partialWrite: Boolean(body?.partialWrite),
