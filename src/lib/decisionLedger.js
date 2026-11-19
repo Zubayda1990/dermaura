@@ -14,6 +14,8 @@ export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
 
 export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
 
+const splitReviewNoteText = (value) =>
+  String(value || "").split(/\r?\n|\\n/);
 const isDecisionMarker = (note) => {
   const text = note?.note_text || "";
   return text.startsWith(DECISION_MARKER) || text.startsWith(SINGLE_DECISION_MARKER);
@@ -33,7 +35,7 @@ const newestFirst = (items) =>
   );
 
 function parseDecision(note) {
-  const lines = (note.note_text || "").split("\n");
+  const lines = splitReviewNoteText(note.note_text);
   const head = lines[0].startsWith(SINGLE_DECISION_MARKER)
     ? lines[0].slice(SINGLE_DECISION_MARKER.length)
     : lines[0].replace(DECISION_MARKER, "");
@@ -97,7 +99,7 @@ export function reopenEvent(notes) {
 export function reopenReasonFromNotes(notes) {
   const reopen = reopenEvent(notes);
   if (!reopen) return "";
-  return (reopen.note_text || "").split("\n").slice(1).join("\n").trim();
+  return splitReviewNoteText(reopen.note_text).slice(1).join("\n").trim();
 }
 
 /** Required disciplines still waiting for a decision in the current round. */
