@@ -53,14 +53,15 @@ export default function LiveProofSection({ isAr }) {
       <div className={`mb-4 rounded-2xl border px-4 py-3 ${allLivePassed ? "border-emerald-500/30 bg-emerald-500/5" : "border-primary/20 bg-primary/5"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-          <DatabaseZap className="h-4 w-4 text-primary" />
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
-              {isAr ? "مصدر الحقيقة" : "Source of truth"}
-            </p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
-              {isAr ? liveCount + " من 4 حالات لها تشغيل حي محفوظ" : liveCount + " of 4 cases have a stored live run"}
-            </p>
+            <DatabaseZap className="h-4 w-4 text-primary" />
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
+                {isAr ? "مصدر الحقيقة" : "Source of truth"}
+              </p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {isAr ? liveCount + " من 4 حالات لها تشغيل حي محفوظ" : liveCount + " of 4 cases have a stored live run"}
+              </p>
+            </div>
           </div>
           <div className={`rounded-full border px-3 py-1.5 text-[10px] font-bold ${allLivePassed ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10" : "border-border text-muted-foreground bg-card"}`}>
             {allLivePassed
@@ -68,15 +69,17 @@ export default function LiveProofSection({ isAr }) {
               : (isAr ? `${livePassCount}/4 نجاح حي` : `${livePassCount}/4 LIVE PASS`)}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={loadRuns}
-          disabled={state.loading}
-          className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[10px] font-semibold disabled:opacity-50"
-        >
-          <RefreshCw className={"h-3.5 w-3.5 " + (state.loading ? "animate-spin" : "")} />
-          {isAr ? "تحديث سجل التشغيل" : "Refresh run ledger"}
-        </button>
+        <div className="mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={loadRuns}
+            disabled={state.loading}
+            className="inline-flex min-h-9 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[10px] font-semibold disabled:opacity-50"
+          >
+            <RefreshCw className={"h-3.5 w-3.5 " + (state.loading ? "animate-spin" : "")} />
+            {isAr ? "تحديث سجل التشغيل" : "Refresh run ledger"}
+          </button>
+        </div>
       </div>
 
       {allLivePassed && (
