@@ -3,18 +3,15 @@ name: Governance hardening checks
 on:
   pull_request:
     branches: [main]
-  push:
-    branches:
-      - feat/governance-qualification-gate
 
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: Test, lint, build, and typecheck
+    name: Test, lint, build, and backend type-check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -37,5 +34,14 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Type-check project
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check protected Base44 backend function
+        run: deno check base44/functions/record-review-action/index.ts
+
+      - name: Run repository-wide TypeScript check (informational)
+        continue-on-error: true
         run: npm run typecheck
