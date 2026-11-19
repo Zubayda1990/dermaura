@@ -12,6 +12,7 @@ import ComparisonSection from "@/components/competition-demo/ComparisonSection";
 import BusinessValueSection from "@/components/competition-demo/BusinessValueSection";
 import GovernanceSection from "@/components/competition-demo/GovernanceSection";
 import JudgeClose from "@/components/competition-demo/JudgeClose";
+import AgentBriefSection from "@/components/competition-demo/AgentBriefSection";
 
 export default function CompetitionDemo() {
   const { lang, isRTL } = useLanguage();
@@ -35,6 +36,7 @@ export default function CompetitionDemo() {
       <main className="mx-auto max-w-6xl space-y-5 px-5 sm:px-8">
         <DemoHero isAr={isAr} />
         <ProblemSection isAr={isAr} />
+        <AgentBriefSection isAr={isAr} />
         <LiveProofSection isAr={isAr} />
         <DecisionLoop isAr={isAr} />
         <ComparisonSection isAr={isAr} />
