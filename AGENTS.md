@@ -35,6 +35,8 @@ Zabella is designed to provide skincare education grounded in reviewed evidence.
 - Make the scope and limitations of evidence visible. Do not generalize a finding beyond the population, body site, ingredient, formulation, use conditions, or context actually supported by its source.
 - If a source identity, edition, page locator, or quote cannot be verified, treat the evidence as unverified and do not use it to justify an answer or approval.
 - Do not replace a missing reviewed source with model memory or a general web result. External research may be proposed as new evidence, but it must enter the established review process before becoming approved product knowledge.
+- The legacy `ClinicalEntry` dataset has no review status or source provenance in its schema. Until each record is migrated and reviewed through the governed evidence workflow, it may supply selector labels only; it must not supply clinical matches, ingredients, herbs, mechanisms, contraindications, lifestyle recommendations, scores, or patient-facing advice.
+- If no reviewed clinical record supports a personalized assessment, stop before the LLM call. Do not generate patient-specific findings, scores, or routines from general model knowledge, an image alone, or unreviewed legacy records.
 
 ### Claim review and approval are human-governed
 
