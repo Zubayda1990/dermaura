@@ -23,7 +23,8 @@ const isQualifiedDecisionNote = (note) =>
   isDecisionMarker(note) &&
   note?.decision_committed === true &&
   note?.reviewer_qualification_verified === true &&
-  Boolean(String(note?.reviewer_user_id || "").trim());
+  Boolean(String(note?.reviewer_user_id || "").trim()) &&
+  Boolean(String(note?.reviewer_credential_id || "").trim());
 
 const newestFirst = (items) =>
   (items || []).slice().sort((a, b) =>
