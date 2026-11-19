@@ -1,0 +1,434 @@
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import {
+  DECISION_MARKER,
+  DECISION_KEYS,
+  REOPEN_MARKER,
+  REVIEWER_DISCIPLINES,
+  approvalBlockers,
+  asArray,
+  credentialMatchesReviewer,
+  requiredRoles,
+  text,
+  verifiedFinalStatusFor,
+} from "./policy.ts";
+
+const NOTE_SCOPES = new Set(["source", "wording", "clinical", "regulatory", "testing", "governance"]);
+const NOTE_VERDICTS = new Set(["supported", "partially_supported", "unsupported", "needs_more_evidence", "abstain"]);
+const NOTE_DISCIPLINES = new Set([
+  ...REVIEWER_DISCIPLINES,
+  "evidence_librarian",
+  "quality_lead",
+  "governance",
+  "other",
+]);
+
+function responseError(message: string, status = 400, code = "INVALID_REQUEST", extra = {}) {
+  return Response.json({ success: false, error: message, code, ...extra }, { status });
+}
+
+function historyLine(at: string, from: string, to: string, actor: string, rationale: string) {
+  return `${at} · ${from} → ${to} · ${actor} · ${rationale}`;
+}
+
+async function requireAdmin(base44: any) {
+  const user = await base44.auth.me();
+  if (!user?.id) throw Object.assign(new Error("Authentication required"), { status: 401, code: "UNAUTHENTICATED" });
+  if (user.role !== "admin") throw Object.assign(new Error("Administrator access is required"), { status: 403, code: "ADMIN_REQUIRED" });
+  return user;
+}
+
+async function registerCredential(base44: any, user: any, body: any) {
+  const reviewerUserId = text(body.reviewerUserId);
+  const discipline = text(body.discipline).toLowerCase();
+  const credentialReference = text(body.credentialReference);
+  if (!reviewerUserId || !credentialReference || !REVIEWER_DISCIPLINES.includes(discipline as any)) {
+    return responseError("A reviewer account, supported discipline, and credential reference are required.", 422, "CREDENTIAL_FIELDS_REQUIRED");
+  }
+
+  const reviewer = await base44.asServiceRole.entities.User.get(reviewerUserId);
+  if (!reviewer?.id || reviewer.role !== "admin") {
+    return responseError("The reviewer must be an existing administrator account.", 422, "REVIEWER_ACCOUNT_INVALID");
+  }
+
+  const existing = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
+    reviewer_user_id: reviewer.id,
+    discipline,
+    credential_reference: credentialReference,
+  }));
+  if (existing.length) {
+    return responseError("This credential reference is already registered for this reviewer and discipline.", 409, "CREDENTIAL_DUPLICATE");
+  }
+
+  const credential = await base44.asServiceRole.entities.ReviewerCredential.create({
+    reviewer_user_id: reviewer.id,
+    reviewer_email: text(reviewer.email).toLowerCase(),
+    reviewer_display_name: text(reviewer.full_name) || text(reviewer.email),
+    discipline,
+    credential_reference: credentialReference,
+    credential_type: text(body.credentialType),
+    verification_status: "pending",
+    registered_by_user_id: user.id,
+    registration_notes: text(body.registrationNotes),
+  });
+
+  return Response.json({
+    success: true,
+    credential,
+    message: "Credential registered as pending. A different administrator must independently verify it before it can support a review decision.",
+  }, { status: 201 });
+}
+
+async function verifyCredential(base44: any, user: any, body: any) {
+  const credentialId = text(body.credentialId);
+  const verificationSource = text(body.verificationSource);
+  const verificationNotes = text(body.verificationNotes);
+  if (!credentialId || verificationSource.length < 8 || verificationNotes.length < 15) {
+    return responseError("Credential id, verification source, and a meaningful verification note are required.", 422, "VERIFICATION_DETAILS_REQUIRED");
+  }
+
+  const credential = await base44.asServiceRole.entities.ReviewerCredential.get(credentialId);
+  if (!credential?.id) return responseError("Credential record not found.", 404, "CREDENTIAL_NOT_FOUND");
+  if (credential.verification_status !== "pending") {
+    return responseError("Only pending credentials can be verified. Revoke or register a new record when appropriate.", 409, "CREDENTIAL_NOT_PENDING");
+  }
+  if (text(credential.reviewer_user_id) === text(user.id)) {
+    return responseError("A reviewer cannot verify their own credential. Another administrator must complete this check.", 403, "SELF_VERIFICATION_BLOCKED");
+  }
+
+  const reviewer = await base44.asServiceRole.entities.User.get(credential.reviewer_user_id);
+  if (!reviewer?.id || reviewer.role !== "admin" || text(reviewer.email).toLowerCase() !== text(credential.reviewer_email).toLowerCase()) {
+    return responseError("The registered reviewer account no longer matches the credential record.", 409, "REVIEWER_ACCOUNT_MISMATCH");
+  }
+
+  const updated = await base44.asServiceRole.entities.ReviewerCredential.update(credential.id, {
+    verification_status: "verified",
+    verified_by_user_id: user.id,
+    verified_at: new Date().toISOString(),
+    verification_source: verificationSource,
+    verification_notes: verificationNotes,
+  });
+
+  return Response.json({ success: true, credential: updated });
+}
+
+async function revokeCredential(base44: any, user: any, body: any) {
+  const credentialId = text(body.credentialId);
+  const reason = text(body.reason);
+  if (!credentialId || reason.length < 10) {
+    return responseError("Credential id and a revocation reason are required.", 422, "REVOCATION_REASON_REQUIRED");
+  }
+  const credential = await base44.asServiceRole.entities.ReviewerCredential.get(credentialId);
+  if (!credential?.id) return responseError("Credential record not found.", 404, "CREDENTIAL_NOT_FOUND");
+
+  const updated = await base44.asServiceRole.entities.ReviewerCredential.update(credential.id, {
+    verification_status: "revoked",
+    revoked_by_user_id: user.id,
+    revoked_at: new Date().toISOString(),
+    revocation_reason: reason,
+  });
+  return Response.json({ success: true, credential: updated });
+}
+
+async function saveGenericNote(base44: any, user: any, body: any) {
+  const input = body.note && typeof body.note === "object" ? body.note : {};
+  const noteText = text(input.note_text);
+  const scope = text(input.note_scope);
+  const verdict = text(input.verdict);
+  const discipline = text(input.reviewer_discipline).toLowerCase();
+
+  if (noteText.length < 5 || !NOTE_SCOPES.has(scope) || !NOTE_VERDICTS.has(verdict) || !NOTE_DISCIPLINES.has(discipline)) {
+    return responseError("The review note is incomplete or contains an unsupported scope, verdict, or discipline.", 422, "NOTE_FIELDS_INVALID");
+  }
+  if (noteText.startsWith(DECISION_MARKER) || noteText.startsWith("HUMAN REVIEW — decision:") || noteText.startsWith(REOPEN_MARKER)) {
+    return responseError("Workflow decision markers can only be written by the protected decision workflow.", 403, "WORKFLOW_MARKER_FORBIDDEN");
+  }
+
+  const claimRecordId = text(input.claim_record_id);
+  const claim = claimRecordId ? await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId) : null;
+  if (!claim?.id || text(claim.claim_id) !== text(input.claim_id)) {
+    return responseError("The related claim record could not be confirmed.", 404, "CLAIM_NOT_FOUND");
+  }
+
+  const payload = {
+    claim_id: claim.claim_id,
+    claim_record_id: claim.id,
+    claim_version_at_note: Number(input.claim_version_at_note) || Number(claim.version) || 1,
+    claim_status_at_note: text(input.claim_status_at_note) || text(claim.status) || "draft",
+    claim_snapshot_en: text(input.claim_snapshot_en) || text(claim.claim_en),
+    note_scope: scope,
+    verdict,
+    reviewer_discipline: discipline,
+    reviewer_qualification_ref: text(input.reviewer_qualification_ref),
+    reviewer_user_id: user.id,
+    reviewer_qualification_verified: false,
+    reviewer_credential_id: "",
+    decision_committed: false,
+    workflow_event_committed: false,
+    evidence_locator_checked: text(input.evidence_locator_checked),
+    source_id: text(input.source_id),
+    note_text: noteText,
+    proposed_wording_en: text(input.proposed_wording_en),
+    proposed_wording_ar: text(input.proposed_wording_ar),
+    stop_gate: Boolean(input.stop_gate),
+  };
+
+  const note = await base44.asServiceRole.entities.ReviewNote.create(payload);
+  return Response.json({ success: true, note });
+}
+
+async function reopenClaim(base44: any, user: any, body: any) {
+  const claimRecordId = text(body.claimRecordId);
+  const reason = text(body.reason);
+  if (!claimRecordId || reason.length < 10) {
+    return responseError("Claim record and a reason of at least 10 characters are required.", 422, "REOPEN_DETAILS_REQUIRED");
+  }
+
+  const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId);
+  if (!claim?.id) return responseError("Claim not found.", 404, "CLAIM_NOT_FOUND");
+
+  const at = new Date().toISOString();
+  const note = await base44.asServiceRole.entities.ReviewNote.create({
+    claim_id: claim.claim_id,
+    claim_record_id: claim.id,
+    claim_version_at_note: Number(claim.version) || 1,
+    claim_status_at_note: text(claim.status) || "draft",
+    claim_snapshot_en: text(claim.claim_en),
+    note_scope: "governance",
+    verdict: "abstain",
+    note_text: `${REOPEN_MARKER}${at}\n${reason}`,
+    evidence_locator_checked: text(claim.source_locator),
+    source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
+    reviewer_discipline: "governance",
+    reviewer_user_id: user.id,
+    reviewer_qualification_ref: "",
+    reviewer_qualification_verified: false,
+    reviewer_credential_id: "",
+    decision_committed: false,
+    workflow_event_committed: false,
+    stop_gate: false,
+  });
+
+  await base44.asServiceRole.entities.ReviewLog.create({
+    record_type: "KnowledgeClaim",
+    record_id: claim.claim_id,
+    from_status: text(claim.status) || "draft",
+    to_status: "in_review",
+    actor_role: "system",
+    decided_at: at,
+    rationale: `Human review reopened; prior decisions preserved; ${reason}`,
+  });
+
+  await base44.asServiceRole.entities.ReviewNote.update(note.id, { workflow_event_committed: true });
+
+  try {
+    const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
+      status: "in_review",
+      version: (Number(claim.version) || 1) + 1,
+      review_history: [
+        ...(Array.isArray(claim.review_history) ? claim.review_history : []),
+        historyLine(at, text(claim.status) || "draft", "in_review", text(user.full_name) || text(user.email), `reopened for review: ${reason}`),
+      ],
+    });
+    return Response.json({ success: true, claim: updated, reopenNoteId: note.id });
+  } catch (error: any) {
+    return responseError(
+      "The reopen event and audit log were saved, but the claim status update failed. Reload the claim before retrying.",
+      500,
+      "CLAIM_STATUS_UPDATE_FAILED",
+      { partialWrite: true, reopenNoteId: note.id, detail: text(error?.message) }
+    );
+  }
+}
+
+async function recordDecision(base44: any, user: any, body: any) {
+  const claimRecordId = text(body.claimRecordId);
+  const decisionKey = text(body.decisionKey);
+  const discipline = text(body.discipline).toLowerCase();
+  const credentialReference = text(body.credentialReference);
+  const rationale = text(body.rationale);
+  const workflow = body.workflow === "single" ? "single" : body.workflow === "batch" ? "batch" : "";
+
+  if (!claimRecordId || !DECISION_KEYS.includes(decisionKey) || !REVIEWER_DISCIPLINES.includes(discipline as any) || !credentialReference || rationale.length < 10 || !workflow) {
+    return responseError("Claim, decision, discipline, verified credential reference, workflow, and reviewer note are required.", 422, "DECISION_FIELDS_INVALID");
+  }
+
+  const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId);
+  if (!claim?.id) return responseError("Claim not found.", 404, "CLAIM_NOT_FOUND");
+
+  const required = requiredRoles(claim);
+  if (!required.includes(discipline)) {
+    return responseError("This discipline is not required for the selected claim.", 403, "DISCIPLINE_NOT_REQUIRED");
+  }
+
+  const credentials = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
+    reviewer_user_id: user.id,
+    discipline,
+    credential_reference: credentialReference,
+    verification_status: "verified",
+  }));
+  const credential = credentials.find((item) => credentialMatchesReviewer({
+    credential: item,
+    user,
+    discipline,
+    credentialReference,
+  }));
+  if (!credential) {
+    return responseError(
+      "No independently verified credential matches this signed-in account, discipline, and reference. A reviewer cannot verify their own credential.",
+      403,
+      "VERIFIED_CREDENTIAL_REQUIRED"
+    );
+  }
+
+  if ((decisionKey === "approve" || decisionKey === "conditional")) {
+    const sourceIds = [
+      ...(Array.isArray(claim.source_ids) ? claim.source_ids : []),
+      ...(claim.primary_source_id ? [claim.primary_source_id] : []),
+    ].map(text).filter(Boolean);
+    const sources = sourceIds.length
+      ? asArray(await base44.asServiceRole.entities.KnowledgeSource.filter({ source_id: { $in: [...new Set(sourceIds)] } }))
+      : [];
+    const blockers = approvalBlockers(claim, sources, required);
+    if (blockers.length) {
+      return responseError(
+        "Approval is blocked until the required evidence and scope checks are satisfied.",
+        422,
+        "APPROVAL_PREREQUISITES_MISSING",
+        { blockers }
+      );
+    }
+  }
+
+  const previousNotes = asArray(await base44.asServiceRole.entities.ReviewNote.filter({ claim_id: claim.claim_id }));
+  const at = new Date().toISOString();
+  const marker = workflow === "single" ? "HUMAN REVIEW — decision: " : DECISION_MARKER;
+  const verdict = {
+    approve: "supported",
+    conditional: "partially_supported",
+    reject: "unsupported",
+    needs_more_evidence: "needs_more_evidence",
+  }[decisionKey];
+
+  const note = await base44.asServiceRole.entities.ReviewNote.create({
+    claim_id: claim.claim_id,
+    claim_record_id: claim.id,
+    claim_version_at_note: Number(claim.version) || 1,
+    claim_status_at_note: text(claim.status) || "draft",
+    claim_snapshot_en: text(claim.claim_en),
+    note_scope: "governance",
+    verdict,
+    note_text: `${marker}${decisionKey} · ${verdict}\n${rationale}`,
+    evidence_locator_checked: text(claim.source_locator),
+    source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
+    reviewer_discipline: discipline,
+    reviewer_user_id: user.id,
+    reviewer_qualification_ref: credentialReference,
+    reviewer_qualification_verified: true,
+    reviewer_credential_id: credential.id,
+    decision_committed: false,
+    workflow_event_committed: false,
+    stop_gate: false,
+  });
+
+  const prospectiveNotes = [...previousNotes, {
+    ...note,
+    created_date: text(note.created_date) || at,
+    decision_committed: true,
+  }];
+  const approvedStatus = verifiedFinalStatusFor(claim, prospectiveNotes);
+  let nextStatus = "in_review";
+  if (decisionKey === "retired" || (decisionKey === "reject" && workflow === "single")) {
+    nextStatus = "retired";
+  } else if (decisionKey === "approve" || decisionKey === "conditional") {
+    nextStatus = approvedStatus || "in_review";
+  }
+
+  const statusLine = `${text(claim.status) || "draft"} → ${nextStatus}`;
+  try {
+    await base44.asServiceRole.entities.ReviewLog.create({
+      record_type: "KnowledgeClaim",
+      record_id: claim.claim_id,
+      from_status: text(claim.status) || "draft",
+      to_status: nextStatus,
+      actor_role: discipline,
+      decided_at: at,
+      rationale: `${discipline} decision ${decisionKey}; ${statusLine}; ${text(user.full_name) || text(user.email)}: ${rationale}`,
+    });
+  } catch (error: any) {
+    return responseError(
+      "The review note was saved but the audit log could not be written. The decision is not committed and claim status was not changed.",
+      500,
+      "REVIEW_LOG_WRITE_FAILED",
+      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
+    );
+  }
+
+  try {
+    await base44.asServiceRole.entities.ReviewNote.update(note.id, { decision_committed: true });
+  } catch (error: any) {
+    return responseError(
+      "The review log was saved but the decision could not be committed. Claim status was not changed.",
+      500,
+      "DECISION_COMMIT_FAILED",
+      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
+    );
+  }
+
+  try {
+    const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
+      status: nextStatus,
+      reviewer_id: text(user.full_name) || text(user.email),
+      review_date: at.slice(0, 10),
+      version: (Number(claim.version) || 1) + 1,
+      review_history: [
+        ...(Array.isArray(claim.review_history) ? claim.review_history : []),
+        historyLine(at, text(claim.status) || "draft", nextStatus, discipline, rationale),
+      ],
+    });
+    return Response.json({
+      success: true,
+      claim: updated,
+      decisionNoteId: note.id,
+      decision: decisionKey,
+      nextStatus,
+      pendingRoles: required.filter((role) => {
+        const allNotes = [...previousNotes, { ...note, created_date: text(note.created_date) || at, decision_committed: true }];
+        return !asArray(allNotes).some((item) => item.reviewer_discipline === role && item.reviewer_qualification_verified === true && item.decision_committed === true);
+      }),
+    });
+  } catch (error: any) {
+    return responseError(
+      "The qualified decision and audit log were saved, but updating the claim status failed. The claim status remains unchanged; reload before retrying.",
+      500,
+      "CLAIM_STATUS_UPDATE_FAILED",
+      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
+    );
+  }
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method !== "POST") return responseError("Method not allowed.", 405, "METHOD_NOT_ALLOWED");
+
+  try {
+    const base44 = createClientFromRequest(req);
+    const user = await requireAdmin(base44);
+    const body = await req.json().catch(() => ({}));
+    const action = text(body?.action);
+
+    if (action === "register_credential") return await registerCredential(base44, user, body);
+    if (action === "verify_credential") return await verifyCredential(base44, user, body);
+    if (action === "revoke_credential") return await revokeCredential(base44, user, body);
+    if (action === "note") return await saveGenericNote(base44, user, body);
+    if (action === "reopen") return await reopenClaim(base44, user, body);
+    if (action === "decision") return await recordDecision(base44, user, body);
+
+    return responseError("Unknown review action.", 400, "UNKNOWN_ACTION");
+  } catch (error: any) {
+    const status = Number(error?.status) || 500;
+    return responseError(
+      text(error?.message) || "Review action failed.",
+      status,
+      text(error?.code) || "REVIEW_ACTION_FAILED"
+    );
+  }
+});
