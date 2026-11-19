@@ -120,7 +120,7 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     });
   }
 
-  if (lanes.includes("regulatory")) {
+  if (required.includes("regulatory_specialist")) {
     const backed = claimSourceIds(claim).some((sourceId) => {
       const source = (sources || []).find((item) => item.source_id === sourceId);
       if (
