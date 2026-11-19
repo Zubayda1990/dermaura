@@ -110,6 +110,37 @@ describe("server-side multidisciplinary approval policy", () => {
     ])).toBeNull();
   });
 
+  it("treats legacy reopen notes without a commit flag as historical workflow events", () => {
+    const beforeReopen = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T10:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T10:30:00.000Z"),
+      {
+        created_date: "2026-11-19T11:00:00.000Z",
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\\nLegacy reopen without explicit commit flag.",
+      },
+    ];
+    expect(verifiedFinalStatusFor(multiRoleClaim, beforeReopen)).toBeNull();
+    const afterReopen = [
+      ...beforeReopen,
+      verifiedNote("dermatologist", "approve", "2026-11-19T12:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:30:00.000Z"),
+    ];
+    expect(verifiedFinalStatusFor(multiRoleClaim, afterReopen)).toBe("approved");
+  });
+
+  it("ignores explicitly uncommitted reopen notes", () => {
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T10:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T10:30:00.000Z"),
+      {
+        created_date: "2026-11-19T11:00:00.000Z",
+        workflow_event_committed: false,
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\\nPending event not committed.",
+      },
+    ];
+    expect(verifiedFinalStatusFor(multiRoleClaim, notes)).toBe("approved");
+  });
+
   it("ignores decisions that predate the latest committed reopen event", () => {
     const notes = [
       verifiedNote("dermatologist", "approve", "2026-11-19T10:00:00.000Z"),
