@@ -215,6 +215,44 @@ describe("server-side multidisciplinary approval policy", () => {
     }], ["dermatologist"])).toContain("source_identity_unverified");
   });
 
+  it("requires a verified official regulatory source when regulatory review is required", () => {
+    const regulatoryClaim = {
+      ...multiRoleClaim,
+      primary_source_id: "SRC-PRIMARY",
+      source_ids: ["SRC-PRIMARY", "SRC-REG"],
+    };
+    const sources = [
+      {
+        source_id: "SRC-PRIMARY",
+        title: "Primary source",
+        verification_status: "verified",
+        identity_verification_status: "internally_verified",
+        source_type: "textbook",
+      },
+      {
+        source_id: "SRC-REG",
+        title: "Official regulation",
+        verification_status: "verified",
+        identity_verification_status: "internally_verified",
+        source_type: "regulation",
+      },
+    ];
+    expect(approvalBlockers(regulatoryClaim, sources, ["dermatologist", "regulatory_specialist"]))
+      .not.toContain("missing_verified_regulatory_source");
+
+    expect(approvalBlockers(regulatoryClaim, [
+      ...sources.slice(0, 1),
+      { ...sources[1], identity_verification_status: "unverified" },
+    ], ["dermatologist", "regulatory_specialist"]))
+      .toContain("missing_verified_regulatory_source");
+
+    expect(approvalBlockers(regulatoryClaim, [
+      ...sources.slice(0, 1),
+      { ...sources[1], source_type: "textbook" },
+    ], ["dermatologist", "regulatory_specialist"]))
+      .toContain("missing_verified_regulatory_source");
+  });
+
   it("requires explicit safety limitations before approval", () => {
     const safetyClaim = {
       ...multiRoleClaim,
