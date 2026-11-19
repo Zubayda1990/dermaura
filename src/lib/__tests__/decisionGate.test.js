@@ -47,10 +47,23 @@ describe("multidisciplinary approval gate", () => {
     expect(finalStatusFor(multi, notes)).toBe("conditional");
   });
 
-  it("never approves after a required discipline rejected or asked for more evidence", () => {
+  it("does not finalize a rejection until every required discipline has decided", () => {
+    const oneReject = [
+      note(multi, "dermatologist", "reject", "unsupported", "2026-11-17T11:00:00Z"),
+    ];
+    expect(finalStatusFor(multi, oneReject)).toBeNull();
+
+    const allDecided = [
+      ...oneReject,
+      note(multi, "cosmetic_scientist", "approve", "supported", "2026-11-17T12:00:00Z"),
+    ];
+    expect(finalStatusFor(multi, allDecided)).toBe("retired");
+  });
+
+  it("keeps a claim in review when any required discipline asks for more evidence", () => {
     const notes = [
       note(multi, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
-      note(multi, "dermatologist", "reject", "unsupported", "2026-11-17T11:00:00Z"),
+      note(multi, "dermatologist", "needs_more_evidence", "needs_more_evidence", "2026-11-17T11:00:00Z"),
     ];
     expect(finalStatusFor(multi, notes)).toBeNull();
   });
