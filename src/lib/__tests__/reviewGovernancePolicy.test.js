@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   approvalBlockers,
   credentialMatchesReviewer,
+  formatDecisionNote,
+  formatReopenNote,
   verifiedFinalStatusFor,
 } from "../../../base44/functions/record-review-action/policy.ts";
 
@@ -32,7 +34,7 @@ const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
   decision_committed: true,
   audit_log_committed: true,
   created_date: at,
-  note_text: `HUMAN REVIEW BATCH #1 — decision: ${decisionKey} · supported\\nReviewer rationale.`,
+  note_text: `HUMAN REVIEW BATCH #1 — decision: ${decisionKey} · supported\nReviewer rationale.`,
   ...overrides,
 });
 
@@ -47,6 +49,28 @@ const multiRoleClaim = {
   claim_ar: "صياغة عربية",
 };
 
+describe("protected review note formatting", () => {
+  it("writes decision and reopen rationales as real newline-delimited text", () => {
+    const decision = formatDecisionNote(
+      "HUMAN REVIEW — decision: ",
+      "approve",
+      "supported",
+      "The evidence supports the scoped claim."
+    );
+    expect(decision.split("\n")).toEqual([
+      "HUMAN REVIEW — decision: approve · supported",
+      "The evidence supports the scoped claim.",
+    ]);
+    expect(decision.includes("\n")).toBe(false);
+
+    const reopen = formatReopenNote("2026-11-19T12:00:00.000Z", "The source was rechecked.");
+    expect(reopen.split("\n")).toEqual([
+      "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T12:00:00.000Z",
+      "The source was rechecked.",
+    ]);
+    expect(reopen.includes("\n")).toBe(false);
+  });
+});
 describe("protected reviewer credential policy", () => {
   it("accepts a verified credential only for its exact authenticated user, discipline, email, and reference", () => {
     expect(credentialMatchesReviewer({
@@ -135,7 +159,7 @@ describe("server-side multidisciplinary approval policy", () => {
       verifiedNote("cosmetic_scientist", "approve", "2026-11-19T10:30:00.000Z"),
       {
         created_date: "2026-11-19T11:00:00.000Z",
-        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\\nLegacy reopen without explicit commit flag.",
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\nLegacy reopen without explicit commit flag.",
       },
     ];
     expect(verifiedFinalStatusFor(multiRoleClaim, beforeReopen)).toBeNull();
@@ -154,7 +178,7 @@ describe("server-side multidisciplinary approval policy", () => {
       {
         created_date: "2026-11-19T11:00:00.000Z",
         workflow_event_committed: false,
-        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\\nPending event not committed.",
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\nPending event not committed.",
       },
     ];
     expect(verifiedFinalStatusFor(multiRoleClaim, notes)).toBe("approved");
@@ -167,7 +191,7 @@ describe("server-side multidisciplinary approval policy", () => {
       {
         created_date: "2026-11-19T11:00:00.000Z",
         workflow_event_committed: true,
-        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\\nEvidence amended.",
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\nEvidence amended.",
       },
     ];
     expect(verifiedFinalStatusFor(multiRoleClaim, notes)).toBeNull();
