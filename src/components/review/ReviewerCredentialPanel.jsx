@@ -57,7 +57,10 @@ export default function ReviewerCredentialPanel() {
       if (user?.role === "admin" && !admins.some((item) => item.id === user.id)) admins.unshift(user);
       setUsers(admins);
       setCredentials(credentialList || []);
-      if (!reviewerUserId && admins.length) setReviewerUserId(admins[0].id);
+      if (!reviewerUserId && admins.length) {
+        const defaultReviewer = admins.find((item) => item.id === user?.id) || admins[0];
+        setReviewerUserId(defaultReviewer.id);
+      }
     } catch (e) {
       setError(isAr
         ? "تعذّر تحميل حسابات المراجعين وسجل المؤهلات. تحققي من صلاحية مسؤول النظام."
