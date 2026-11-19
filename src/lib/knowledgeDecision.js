@@ -35,6 +35,7 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
       !note.stop_gate &&
       note.reviewer_qualification_verified === true &&
       Boolean(String(note.reviewer_user_id || "").trim()) &&
+      Boolean(String(note.reviewer_credential_id || "").trim()) &&
       SUPPORTING_VERDICTS.includes(note.verdict) &&
       String(note.reviewer_qualification_ref || "").trim()
   );
