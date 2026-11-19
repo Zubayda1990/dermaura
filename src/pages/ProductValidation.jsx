@@ -110,6 +110,28 @@ export default function ProductValidation() {
 
   const update = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
+  const copyValidationSummary = async () => {
+    const summary = [
+      "Zabella Product Validation",
+      `Interviews: ${stats.interviews.length}/5 minimum`,
+      `Task tests: ${stats.tasks.length}`,
+      `Problem-confirmation signal: ${stats.problemSignal === null ? "not yet measured" : stats.problemSignal + "%"}`,
+      `Task completion: ${stats.completionRate === null ? "not yet measured" : stats.completionRate + "%"}`,
+      `Evidence-label comprehension: ${stats.labelRate === null ? "not yet measured" : stats.labelRate + "%"}`,
+      `Median task time: ${stats.medianTime === null ? "not yet measured" : stats.medianTime + " seconds"}`,
+      `Validation stage: ${stats.validationStage}`,
+      `Latest decision gate: ${stats.latestDecision}`,
+      "",
+      "Rule: these records validate the product hypothesis only. They do not establish clinical effectiveness or Product-Market Fit."
+    ].join("\n");
+    try {
+      await navigator.clipboard?.writeText(summary);
+      setMessage(isAr ? "تم نسخ ملخص التحقق." : "Validation summary copied.");
+    } catch {
+      setMessage(isAr ? "تعذر نسخ الملخص." : "Could not copy the summary.");
+    }
+  };
+
   const save = async (e) => {
     e.preventDefault();
     if (!form.participant_code.trim()) {
@@ -254,12 +276,17 @@ export default function ProductValidation() {
         </section>
 
         <section className="rounded-3xl border border-border bg-card p-5 sm:p-7">
-          <div className="flex items-center justify-between gap-3 mb-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
             <div>
               <h2 className="text-lg font-heading font-semibold">{isAr ? "إضافة جلسة تحقق" : "Add validation session"}</h2>
               <p className="text-xs text-muted-foreground mt-1">{isAr ? "استخدمي رمزًا مجهولًا فقط؛ لا تسجلي أسماء أو بيانات صحية حساسة." : "Use an anonymous code only; do not record names or sensitive health data."}</p>
             </div>
-            <Plus className="w-5 h-5 text-primary" />
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={copyValidationSummary} className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 text-xs font-semibold min-h-[44px]">
+                <BarChart3 className="w-4 h-4" />{isAr ? "نسخ ملخص التحقق" : "Copy validation summary"}
+              </button>
+              <Plus className="w-5 h-5 text-primary" />
+            </div>
           </div>
 
           <form onSubmit={save} className="space-y-5">
