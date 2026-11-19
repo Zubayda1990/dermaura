@@ -190,6 +190,7 @@ describe("server-side multidisciplinary approval policy", () => {
     };
     expect(approvalBlockers(claim, [{
       source_id: "SRC-VERIFIED",
+      title: "Verified source title",
       verification_status: "verified",
       identity_verification_status: "internally_verified",
       source_type: "textbook",
@@ -197,6 +198,7 @@ describe("server-side multidisciplinary approval policy", () => {
 
     expect(approvalBlockers(claim, [{
       source_id: "SRC-VERIFIED",
+      title: "Verified source title",
       verification_status: "verified",
       identity_verification_status: "",
       source_type: "textbook",
