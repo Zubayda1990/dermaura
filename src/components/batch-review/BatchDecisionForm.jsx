@@ -93,8 +93,8 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
       setError(
         e?.partialWrite
           ? (isAr
-              ? "تم حفظ القرار وسجل التدقيق، لكن تعذّر تحديث حالة الادعاء. أعيدي تحميل السجل قبل إعادة المحاولة."
-              : "The decision and audit log were saved, but the claim status update failed. Reload the record before retrying.")
+              ? "تعذّر إكمال العملية بالكامل. قد تكون بعض سجلات المراجعة قد حُفظت، لكن حالة الادعاء لم تُحدّث. أعيدي تحميل السجل وتحققي منه قبل إعادة المحاولة."
+              : "The operation did not complete. Some review records may have been saved, but the claim status was not updated. Reload and inspect the record before retrying.")
           : (isAr
               ? (e?.message || "تعذّر تسجيل القرار. لم تتغيّر حالة الادعاء ولا صياغته.")
               : (e?.message || "The decision could not be recorded. The claim wording and status are unchanged."))
