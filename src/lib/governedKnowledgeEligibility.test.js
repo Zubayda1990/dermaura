@@ -51,6 +51,8 @@ describe("governed knowledge eligibility", () => {
     expect(isVerifiedSource(verifiedSource)).toBe(true);
     expect(isVerifiedSource({ ...verifiedSource, verification_status: "unverified" })).toBe(false);
     expect(isVerifiedSource({ ...verifiedSource, identity_verification_status: "externally_corroborated_internal_identity_gap" })).toBe(false);
+    expect(isVerifiedSource({ ...verifiedSource, identity_verification_status: "" })).toBe(false);
+    expect(isVerifiedSource({ ...verifiedSource, identity_verification_status: undefined })).toBe(false);
     expect(isVerifiedSource(null)).toBe(false);
   });
 
