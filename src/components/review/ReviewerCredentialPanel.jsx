@@ -54,6 +54,7 @@ export default function ReviewerCredentialPanel() {
         base44.entities.ReviewerCredential.list("-created_date"),
       ]);
       const admins = (userList || []).filter((item) => item.role === "admin");
+      if (user?.role === "admin" && !admins.some((item) => item.id === user.id)) admins.unshift(user);
       setUsers(admins);
       setCredentials(credentialList || []);
       if (!reviewerUserId && admins.length) setReviewerUserId(admins[0].id);
@@ -64,7 +65,7 @@ export default function ReviewerCredentialPanel() {
     } finally {
       setLoading(false);
     }
-  }, [isAr, reviewerUserId]);
+  }, [isAr, reviewerUserId, user]);
 
   useEffect(() => {
     if (expanded) load();
