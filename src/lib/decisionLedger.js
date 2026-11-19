@@ -72,9 +72,16 @@ export function latestDecisionByDiscipline(notes) {
   return map;
 }
 
-/** A decision recorded before the latest reopen belongs to the previous round. */
-const countsForCurrentRound = (decision, reopen) =>
-  !reopen || String(decision.at || "") > String(reopen.created_date || "");
+/** Current round boundary survives even if the reopen note's final audit flag write fails. */
+export function reviewRoundStartedAt(claim, notes) {
+  const claimStart = String(claim?.review_round_started_at || "");
+  const reopenStart = String(reopenEvent(notes)?.created_date || "");
+  return claimStart > reopenStart ? claimStart : reopenStart;
+}
+
+/** A decision recorded before the current round boundary belongs to history. */
+const countsForCurrentRound = (decision, roundStartedAt) =>
+  !roundStartedAt || String(decision.at || "") > roundStartedAt;
 
 /** The most recent reopen event for a claim, if any. */
 export function reopenEvent(notes) {
@@ -94,11 +101,11 @@ export function reopenReasonFromNotes(notes) {
 
 /** Required disciplines still waiting for a decision in the current round. */
 export function pendingRoles(claim, notes) {
-  const reopen = reopenEvent(notes);
+  const roundStartedAt = reviewRoundStartedAt(claim, notes);
   const latest = latestDecisionByDiscipline(notes);
   return requiredRoles(claim).filter((role) => {
     const decision = latest.get(role);
-    return !decision || !countsForCurrentRound(decision, reopen);
+    return !decision || !countsForCurrentRound(decision, roundStartedAt);
   });
 }
 
@@ -110,9 +117,9 @@ export function pendingRoles(claim, notes) {
 export function finalStatusFor(claim, notes) {
   const roles = requiredRoles(claim);
   if (roles.length === 0) return null;
-  const reopen = reopenEvent(notes);
+  const roundStartedAt = reviewRoundStartedAt(claim, notes);
   const latest = latestDecisionByDiscipline(notes);
-  const decisions = roles.map((role) => latest.get(role)).filter((item) => item && countsForCurrentRound(item, reopen));
+  const decisions = roles.map((role) => latest.get(role)).filter((item) => item && countsForCurrentRound(item, roundStartedAt));
   if (decisions.length !== roles.length) return null;
   if (decisions.some((item) => item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence")) return null;
   return decisions.some((item) => item.decisionKey === "conditional") ? "conditional" : "approved";
@@ -123,10 +130,10 @@ export function finalStatusFor(claim, notes) {
  * exists and no decision has been recorded after it. The earlier decision stays
  * readable as history either way.
  */
-export function isAwaitingReopenDecision(notes) {
-  const reopen = reopenEvent(notes);
-  if (!reopen) return false;
+export function isAwaitingReopenDecision(notes, claim = null) {
+  const roundStartedAt = reviewRoundStartedAt(claim, notes);
+  if (!roundStartedAt) return false;
   const decision = recordedDecision(notes);
   if (!decision) return true;
-  return String(reopen.created_date || "") > String(decision.at || "");
+  return roundStartedAt > String(decision.at || "");
 }
