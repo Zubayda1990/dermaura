@@ -59,16 +59,14 @@ export const DECISIONS = [
 
 export const decisionByKey = (key) => DECISIONS.find((item) => item.key === key) || null;
 
-/** Reviewer disciplines this claim requires, plus governance (log-only). */
+/** Only required professional disciplines can record formal decisions. Governance-only
+ * notes remain available through the separate ReviewNote workflow and never approve claims.
+ */
 export function disciplineOptions(claim) {
-  const roles = requiredRoles(claim).filter((role) =>
+  return requiredRoles(claim).filter((role) =>
     ["dermatologist", "pharmacist", "cosmetic_scientist", "regulatory_specialist"].includes(role)
   );
-  return [...roles, "governance"];
 }
-
-/** ReviewLog only accepts the clinical roles plus admin. */
-const logActorRole = (role) => (role === "governance" ? "admin" : role);
 
 const QUOTE_START = "2. Exact evidence quote:";
 const QUOTE_END = "3. Page number:";
