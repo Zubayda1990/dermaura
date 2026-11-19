@@ -225,10 +225,21 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     clinicalEntries
   );
 
-  // Bilingual knowledge-base references (status: "Pending scientific review").
-  // Retrieved only when a record's topic is actually touched by this profile's
-  // actives, herbs, concerns, or skin type — the clinical database above stays
-  // the authoritative source for actives and herbs.
+  // Legacy ClinicalEntry records without source provenance and human review are
+  // no longer returned by getClinicalEvidence. Stop before any LLM call when
+  // no reviewed clinical record supports this profile; do not invent scores,
+  // findings, ingredient advice, or a personalized routine from general model
+  // knowledge or an uploaded image alone.
+  if (matchedEntries.length === 0) {
+    const error = new Error("No reviewed clinical evidence is available for this selection.");
+    error.kind = "insufficient_evidence";
+    throw error;
+  }
+
+  // Only approved/conditional knowledge entries with traceable pages and
+  // explicitly internally verified source identity are returned here.
+  // Retrieved references may inform limited educational rationale, but the
+  // reviewed clinical record remains required for a personalized routine.
   const reviewedKnowledgeResponse = await base44.functions.invoke("getReviewedKnowledge", {});
   const knowledgeEntries = functionEntries(reviewedKnowledgeResponse);
   const knowledgeContext = buildKnowledgeContext(
