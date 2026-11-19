@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SINGLE_DECISION_MARKER, finalStatusFor, pendingRoles, reopenEvent } from "@/lib/decisionLedger";
+import { SINGLE_DECISION_MARKER, finalStatusFor, pendingRoles, recordedDecision, reopenEvent, reopenReasonFromNotes } from "@/lib/decisionLedger";
 
 // Two claims: one discipline, and one that needs a dermatologist and a
 // cosmetic scientist. Both review paths write into the same decision ledger.
@@ -132,6 +132,18 @@ describe("multidisciplinary approval gate", () => {
     expect(reopenEvent([newer, older])?.created_date).toBe("2026-11-17T14:00:00Z");
   });
 
+  it("reads legacy audit notes whose line break was stored as a literal escape", () => {
+    const legacyDecision = note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z");
+    legacyDecision.note_text = "HUMAN REVIEW — decision: approve · supported\\nLegacy decision rationale";
+    expect(recordedDecision([legacyDecision])?.note).toBe("Legacy decision rationale");
+
+    const legacyReopen = {
+      created_date: "2026-11-17T12:00:00Z",
+      workflow_event_committed: true,
+      note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-17T12:00:00Z\\nLegacy reopen reason",
+    };
+    expect(reopenReasonFromNotes([legacyReopen])).toBe("Legacy reopen reason");
+  });
   it("still reads a batch decision note as a decision", () => {
     const notes = [
       {
