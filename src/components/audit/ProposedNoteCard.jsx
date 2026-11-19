@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { AlertTriangle, Ban, Loader2, Lock, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
+import { saveReviewNote } from "@/lib/reviewActions";
 import { DISCIPLINES, NOTE_SCOPES, VERDICTS } from "@/lib/reviewCenter";
 import { duplicateInfo } from "@/lib/evidenceAudit";
 
@@ -56,7 +56,7 @@ export default function ProposedNoteCard({ row, draft, isAr, onDiscard, onSaved 
       Object.keys(payload).forEach((key) => {
         if (payload[key] === "") delete payload[key];
       });
-      const created = await base44.entities.ReviewNote.create(payload);
+      const created = await saveReviewNote(payload);
       onSaved?.(created);
     } catch {
       setError(isAr ? "تعذّر حفظ الملاحظة. لم يتم تعديل أي ادعاء." : "The note could not be saved. No claim was modified.");
