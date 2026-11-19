@@ -359,13 +359,10 @@ async function recordDecision(base44: any, user: any, body: any) {
     created_date: text(note.created_date) || at,
     decision_committed: true,
   }];
-  const approvedStatus = verifiedFinalStatusFor(claim, prospectiveNotes);
-  let nextStatus = "in_review";
-  if (decisionKey === "reject" && workflow === "single") {
-    nextStatus = "retired";
-  } else if (decisionKey === "approve" || decisionKey === "conditional") {
-    nextStatus = approvedStatus || "in_review";
-  }
+  // Final outcomes (approved, conditional, or retired) are available only
+  // after every required discipline has a committed verified decision.
+  const finalStatus = verifiedFinalStatusFor(claim, prospectiveNotes);
+  const nextStatus = finalStatus || "in_review";
 
   const statusLine = `${text(claim.status) || "draft"} → ${nextStatus}`;
   try {
