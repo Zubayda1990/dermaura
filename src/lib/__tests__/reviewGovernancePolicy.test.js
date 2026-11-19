@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import {
+  approvalBlockers,
+  credentialMatchesReviewer,
+  verifiedFinalStatusFor,
+} from "../../../base44/functions/record-review-action/policy.ts";
+
+const user = {
+  id: "user-reviewer-1",
+  email: "reviewer@example.test",
+  role: "admin",
+};
+
+const verifiedCredential = {
+  id: "credential-1",
+  reviewer_user_id: user.id,
+  reviewer_email: user.email,
+  discipline: "dermatologist",
+  credential_reference: "LIC-12345",
+  verification_status: "verified",
+  verified_by_user_id: "user-independent-admin",
+  verified_at: "2026-11-19T10:00:00.000Z",
+};
+
+const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
+  claim_id: "ZG-TEST-001",
+  reviewer_discipline: discipline,
+  reviewer_user_id: `user-${discipline}`,
+  reviewer_credential_id: `credential-${discipline}`,
+  reviewer_qualification_ref: `ref-${discipline}`,
+  reviewer_qualification_verified: true,
+  decision_committed: true,
+  created_date: at,
+  note_text: `HUMAN REVIEW BATCH #1 — decision: ${decisionKey} · supported\\nReviewer rationale.`,
+  ...overrides,
+});
+
+const multiRoleClaim = {
+  claim_id: "ZG-TEST-001",
+  reviewer_roles_required: ["dermatologist", "cosmetic_scientist"],
+  reviewer_role_required: "dermatologist",
+  scope: "formulation",
+  scope_detail: "cosmetic_formulation",
+  locator_verification_status: "verified",
+  quoted_evidence: "Verbatim source quote",
+  claim_ar: "صياغة عربية",
+};
+
+describe("protected reviewer credential policy", () => {
+  it("accepts a verified credential only for its exact authenticated user, discipline, email, and reference", () => {
+    expect(credentialMatchesReviewer({
+      credential: verifiedCredential,
+      user,
+      discipline: "dermatologist",
+      credentialReference: "LIC-12345",
+    })).toBe(true);
+  });
+
+  it.each([
+    ["pending status", { verification_status: "pending" }],
+    ["revoked status", { verification_status: "revoked" }],
+    ["different reviewer", { reviewer_user_id: "another-user" }],
+    ["different email", { reviewer_email: "other@example.test" }],
+    ["different discipline", { discipline: "pharmacist" }],
+    ["different reference", { credential_reference: "LIC-OTHER" }],
+    ["missing verifier", { verified_by_user_id: "" }],
+    ["self verified", { verified_by_user_id: user.id }],
+    ["missing verification time", { verified_at: "" }],
+  ])("rejects credential mismatch: %s", (_label, patch) => {
+    expect(credentialMatchesReviewer({
+      credential: { ...verifiedCredential, ...patch },
+      user,
+      discipline: "dermatologist",
+      credentialReference: "LIC-12345",
+    })).toBe(false);
+  });
+});
+
+describe("server-side multidisciplinary approval policy", () => {
+  it("does not approve until every required discipline has a committed verified decision", () => {
+    const dermatologist = verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z");
+    expect(verifiedFinalStatusFor(multiRoleClaim, [dermatologist])).toBeNull();
+    expect(verifiedFinalStatusFor(multiRoleClaim, [
+      dermatologist,
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z"),
+    ])).toBe("approved");
+  });
+
+  it("does not count unverified, uncommitted, or user-unbound notes", () => {
+    const unverified = verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z", {
+      reviewer_qualification_verified: false,
+    });
+    const uncommitted = verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z", {
+      decision_committed: false,
+    });
+    expect(verifiedFinalStatusFor(multiRoleClaim, [unverified, uncommitted])).toBeNull();
+  });
+
+  it("preserves conditional outcomes when at least one required discipline is conditional", () => {
+    expect(verifiedFinalStatusFor(multiRoleClaim, [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "conditional", "2026-11-19T12:00:00.000Z"),
+    ])).toBe("conditional");
+  });
+
+  it.each(["reject", "needs_more_evidence"])("never approves after a required %s decision", (decisionKey) => {
+    expect(verifiedFinalStatusFor(multiRoleClaim, [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", decisionKey, "2026-11-19T12:00:00.000Z"),
+    ])).toBeNull();
+  });
+
+  it("ignores decisions that predate the latest committed reopen event", () => {
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T10:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T10:30:00.000Z"),
+      {
+        created_date: "2026-11-19T11:00:00.000Z",
+        workflow_event_committed: true,
+        note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T11:00:00.000Z\\nEvidence amended.",
+      },
+    ];
+    expect(verifiedFinalStatusFor(multiRoleClaim, notes)).toBeNull();
+    expect(verifiedFinalStatusFor(multiRoleClaim, [
+      ...notes,
+      verifiedNote("dermatologist", "approve", "2026-11-19T12:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:30:00.000Z"),
+    ])).toBe("approved");
+  });
+
+  it("blocks referral-only claims from approval", () => {
+    expect(approvalBlockers({
+      ...multiRoleClaim,
+      scope_detail: "clinical_background_referral_only",
+    }, [], ["dermatologist"])).toContain("referral_only");
+  });
+
+  it("blocks claims without a verified printed locator, quote, or Arabic wording", () => {
+    expect(approvalBlockers({
+      ...multiRoleClaim,
+      locator_verification_status: "unverified",
+      quoted_evidence: "",
+      claim_ar: "",
+    }, [], ["dermatologist"])).toEqual(
+      expect.arrayContaining(["locator_unverified", "missing_verbatim_quote", "missing_arabic_wording"])
+    );
+  });
+});
