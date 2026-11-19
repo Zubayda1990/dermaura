@@ -40,7 +40,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
   const draft = useMemo(() => readDraft(claim.claim_id, lock), [claim.claim_id, lock]);
   const [decisionKey, setDecisionKey] = useState(draft.decisionKey || "");
   const [actorRole, setActorRole] = useState(
-    lock || (options.includes(draft.actorRole) ? draft.actorRole : options[0] || "governance")
+    lock || (options.includes(draft.actorRole) ? draft.actorRole : options[0] || "")
   );
   const [credentialReference, setCredentialReference] = useState(draft.credentialReference || "");
   const [note, setNote] = useState(draft.note || "");
@@ -74,7 +74,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
 
   const gateOk = canApprove(gateItems);
   const blocked = Boolean(decision?.gated) && !gateOk;
-  const complete = Boolean(decisionKey) && Boolean(user?.id) && credentialReference.trim().length >= 2 && note.trim().length >= 10;
+  const complete = Boolean(decisionKey) && Boolean(user?.id) && options.includes(actorRole) && credentialReference.trim().length >= 2 && note.trim().length >= 10;
 
   const handleSubmit = async () => {
     if (!complete || blocked) return;
@@ -132,6 +132,14 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
           </p>
         )}
       </div>
+
+      {options.length === 0 && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] text-amber-700 dark:text-amber-400">
+          {isAr
+            ? "لا يوجد تخصص مهني مطلوب لهذا الادعاء. سجّلي ملاحظة حوكمة منفصلة، ولا يمكن إصدار قرار اعتماد قبل تحديد المراجعين المطلوبين."
+            : "No required professional discipline is assigned to this claim. Record a separate governance note; a formal approval decision is unavailable until required reviewers are defined."}
+        </p>
+      )}
 
       <div className="grid gap-2 sm:grid-cols-2">
         <div>
