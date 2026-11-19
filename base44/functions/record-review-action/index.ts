@@ -8,6 +8,7 @@ import {
   asArray,
   credentialMatchesReviewer,
   requiredRoles,
+  pendingVerifiedRoles,
   text,
   verifiedFinalStatusFor,
 } from "./policy.ts";
@@ -286,7 +287,7 @@ async function recordDecision(base44: any, user: any, body: any) {
       ...(claim.primary_source_id ? [claim.primary_source_id] : []),
     ].map(text).filter(Boolean);
     const sources = sourceIds.length
-      ? asArray(await base44.asServiceRole.entities.KnowledgeSource.filter({ source_id: { $in: [...new Set(sourceIds)] } }))
+      ? asArray(await base44.asServiceRole.entities.KnowledgeSource.list())
       : [];
     const blockers = approvalBlockers(claim, sources, required);
     if (blockers.length) {
@@ -337,7 +338,7 @@ async function recordDecision(base44: any, user: any, body: any) {
   }];
   const approvedStatus = verifiedFinalStatusFor(claim, prospectiveNotes);
   let nextStatus = "in_review";
-  if (decisionKey === "retired" || (decisionKey === "reject" && workflow === "single")) {
+  if (decisionKey === "reject" && workflow === "single") {
     nextStatus = "retired";
   } else if (decisionKey === "approve" || decisionKey === "conditional") {
     nextStatus = approvedStatus || "in_review";
@@ -391,10 +392,10 @@ async function recordDecision(base44: any, user: any, body: any) {
       decisionNoteId: note.id,
       decision: decisionKey,
       nextStatus,
-      pendingRoles: required.filter((role) => {
-        const allNotes = [...previousNotes, { ...note, created_date: text(note.created_date) || at, decision_committed: true }];
-        return !asArray(allNotes).some((item) => item.reviewer_discipline === role && item.reviewer_qualification_verified === true && item.decision_committed === true);
-      }),
+      pendingRoles: pendingVerifiedRoles(claim, [
+        ...previousNotes,
+        { ...note, created_date: text(note.created_date) || at, decision_committed: true },
+      ]),
     });
   } catch (error: any) {
     return responseError(
