@@ -89,6 +89,15 @@ describe("multidisciplinary approval gate", () => {
     expect(pendingRoles(single, notes)).toEqual(["cosmetic_scientist"]);
   });
 
+  it("does not count a verified decision before its audit log is committed", () => {
+    const unaudited = {
+      ...note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
+      audit_log_committed: false,
+    };
+    expect(finalStatusFor(single, [unaudited])).toBeNull();
+    expect(pendingRoles(single, [unaudited])).toEqual(["cosmetic_scientist"]);
+  });
+
   it("does not count a free-text or unverified qualification as a decision", () => {
     const unverified = {
       ...note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
