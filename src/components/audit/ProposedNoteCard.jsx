@@ -137,11 +137,11 @@ export default function ProposedNoteCard({ row, draft, isAr, onDiscard, onSaved 
           </select>
         </div>
         <div>
-          <label className={labelClass}>{isAr ? "مرجع المؤهل (إن كان موثقًا)" : "Qualification reference (if documented)"}</label>
+          <label className={labelClass}>{isAr ? "مرجع المؤهل (للتوثيق السياقي فقط)" : "Qualification reference (context only)"}</label>
           <input
             value={qualification}
             onChange={(e) => setQualification(e.target.value)}
-            placeholder={isAr ? "اتركه فارغًا إن لم يكن موثقًا" : "Leave empty if not on file"}
+            placeholder={isAr ? "لا يُعد هذا الحقل تحققًا من المؤهل" : "This field does not verify a credential"}
             className={inputClass}
           />
         </div>
