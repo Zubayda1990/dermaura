@@ -99,7 +99,8 @@ export function parseVerifiedDecision(note: any): {
   if (
     note?.decision_committed !== true ||
     note?.reviewer_qualification_verified !== true ||
-    !text(note?.reviewer_user_id)
+    !text(note?.reviewer_user_id) ||
+    !text(note?.reviewer_credential_id)
   ) return null;
 
   const head = text(note?.note_text).split("\n")[0];
