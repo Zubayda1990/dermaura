@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { AlertTriangle, Ban, Loader2, Lock, Sparkles, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { saveReviewNote } from "@/lib/reviewActions";
 import { DISCIPLINES, NOTE_SCOPES, VERDICTS } from "@/lib/reviewCenter";
 import { duplicateInfo } from "@/lib/evidenceAudit";
@@ -199,13 +198,13 @@ export default function ProposedNoteCard({ row, draft, isAr, onDiscard, onSaved 
       {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button onClick={handleSave} disabled={!canSave || dup.blocked} className="min-h-[44px]">
+        <button type="button" onClick={handleSave} disabled={!canSave || dup.blocked} className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:pointer-events-none disabled:opacity-50">
           {saving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Lock className="w-4 h-4 me-2" />}
           {isAr ? "حفظ الملاحظة المؤكَّدة" : "Save confirmed note"}
-        </Button>
-        <Button variant="ghost" onClick={onDiscard} disabled={saving} className="min-h-[44px]">
+        </button>
+        <button type="button" onClick={onDiscard} disabled={saving} className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted disabled:pointer-events-none disabled:opacity-50">
           {isAr ? "تجاهل المسودة" : "Discard draft"}
-        </Button>
+        </button>
       </div>
     </div>
   );
