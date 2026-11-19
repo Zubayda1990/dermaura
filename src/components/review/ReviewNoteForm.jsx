@@ -122,11 +122,11 @@ export default function ReviewNoteForm({ claim, onSaved }) {
           </select>
         </div>
         <div>
-          <label className={labelClass}>{isAr ? "مرجع المؤهل" : "Qualification reference"}</label>
+          <label className={labelClass}>{isAr ? "مرجع المؤهل (للتوثيق السياقي فقط)" : "Qualification reference (context only)"}</label>
           <input
             value={qualification}
             onChange={(e) => setQualification(e.target.value)}
-            placeholder={isAr ? "رقم الترخيص أو مرجع التوثيق" : "Licence or credential reference"}
+            placeholder={isAr ? "لا يُعد هذا الحقل تحققًا من المؤهل" : "This field does not verify a credential"}
             className={inputClass}
           />
         </div>
