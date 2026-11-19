@@ -84,9 +84,12 @@ function newest<T>(items: T[], getTime: (item: T) => string): T | null {
 }
 
 export function latestCommittedReopen(notes: any[]): any | null {
+  // Legacy reopen notes predate the explicit commit flag. Treat them as
+  // committed unless the backend explicitly marked a new event as incomplete;
+  // this fails closed for historical partial writes and matches the client ledger.
   const reopens = (notes || []).filter((note) =>
     text(note?.note_text).startsWith(REOPEN_MARKER) &&
-    note?.workflow_event_committed === true
+    note?.workflow_event_committed !== false
   );
   return newest(reopens, eventTime);
 }
