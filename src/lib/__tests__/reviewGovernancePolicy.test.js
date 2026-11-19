@@ -87,6 +87,14 @@ describe("server-side multidisciplinary approval policy", () => {
     ])).toBe("approved");
   });
 
+  it("does not count a reviewer decision until its audit log is committed", () => {
+    const unaudited = verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z", {
+      audit_log_committed: false,
+    });
+    const other = verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z");
+    expect(verifiedFinalStatusFor(multiRoleClaim, [unaudited, other])).toBeNull();
+  });
+
   it("does not count unverified, uncommitted, or user-unbound notes", () => {
     const unverified = verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z", {
       reviewer_qualification_verified: false,
