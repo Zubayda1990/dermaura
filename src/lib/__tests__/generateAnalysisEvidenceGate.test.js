@@ -34,7 +34,7 @@ describe("generateAnalysis evidence gate", () => {
     expect(invokeFunction).toHaveBeenCalledTimes(1);
     expect(invokeFunction).toHaveBeenCalledWith("getClinicalEvidence", {
       concerns: ["Dryness"],
-      climate: undefined,
+      climate: {},
     });
     expect(invokeLLM).not.toHaveBeenCalled();
   });
