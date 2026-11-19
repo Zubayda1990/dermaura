@@ -115,6 +115,7 @@ export default function CompetitionCommandCenter(){
           <p className="mt-4 max-w-3xl text-sm sm:text-base text-muted-foreground leading-7">{isAr?"هذه الصفحة تعيد ترتيب المشروع بعين لجنة التحكيم: مشكلة → Agent → دليل → قيمة → Business → Demo. كل نقطة يجب أن تكون إما مثبتة أو معلّمة بوضوح كفرضية.":"This page reframes the project through a judge's lens: Problem → Agent → Evidence → Value → Business → Demo. Every point must be either proven or explicitly labeled as a hypothesis."}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/competition-pitch" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><Presentation className="w-4 h-4"/>{isAr?"قصة المحكّم":"Judge Story"}</Link>
+            <Link to="/competition-deck" className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 text-primary px-4 py-3 text-sm font-semibold min-h-[44px]"><Presentation className="w-4 h-4"/>{isAr?"Pitch Deck":"Pitch Deck"}</Link>
             <a href="#judge-demo" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><Bot className="w-4 h-4"/>{isAr?"العرض التفاعلي":"Interactive Demo"}</a>
             <Link to="/competition-evidence-pack" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold min-h-[44px]"><ShieldCheck className="w-4 h-4"/>{isAr?"حزمة الأدلة":"Evidence Pack"}</Link>
           </div>
