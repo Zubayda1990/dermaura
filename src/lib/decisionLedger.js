@@ -14,10 +14,21 @@ export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
 
 export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
 
-const isDecisionNote = (note) => {
+const isDecisionMarker = (note) => {
   const text = note?.note_text || "";
   return text.startsWith(DECISION_MARKER) || text.startsWith(SINGLE_DECISION_MARKER);
 };
+
+const isQualifiedDecisionNote = (note) =>
+  isDecisionMarker(note) &&
+  note?.decision_committed === true &&
+  note?.reviewer_qualification_verified === true &&
+  Boolean(String(note?.reviewer_user_id || "").trim());
+
+const newestFirst = (items) =>
+  (items || []).slice().sort((a, b) =>
+    String(b?.created_date || "").localeCompare(String(a?.created_date || ""))
+  );
 
 function parseDecision(note) {
   const lines = (note.note_text || "").split("\n");
@@ -37,7 +48,9 @@ function parseDecision(note) {
 
 /** The single most recent decision note, whatever its discipline. */
 export function recordedDecision(notes) {
-  const note = (notes || []).find(isDecisionNote);
+  // Keep legacy decisions visible in the audit UI, but never use them as
+  // approval evidence unless they pass isQualifiedDecisionNote below.
+  const note = newestFirst(notes).find(isDecisionMarker);
   return note ? parseDecision(note) : null;
 }
 
@@ -48,7 +61,7 @@ export function recordedDecision(notes) {
  */
 export function latestDecisionByDiscipline(notes) {
   const map = new Map();
-  (notes || []).filter(isDecisionNote).forEach((note) => {
+  (notes || []).filter(isQualifiedDecisionNote).forEach((note) => {
     const decision = parseDecision(note);
     const current = map.get(decision.discipline);
     if (!current || String(decision.at || "") > String(current.at || "")) {
@@ -64,7 +77,12 @@ const countsForCurrentRound = (decision, reopen) =>
 
 /** The most recent reopen event for a claim, if any. */
 export function reopenEvent(notes) {
-  return (notes || []).find((item) => (item.note_text || "").startsWith(REOPEN_MARKER)) || null;
+  // A pending new event must not reset a review round before its audit log
+  // succeeds. Legacy reopen markers remain readable for backward compatibility.
+  return newestFirst(notes).find((item) =>
+    (item.note_text || "").startsWith(REOPEN_MARKER) &&
+    item.workflow_event_committed !== false
+  ) || null;
 }
 
 export function reopenReasonFromNotes(notes) {
