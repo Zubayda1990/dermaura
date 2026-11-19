@@ -14,9 +14,11 @@ export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {
 }
 
 export function isVerifiedSource(source: any): boolean {
-  if (!source || source.verification_status !== "verified") return false;
-  const identityStatus = String(source.identity_verification_status || "").trim();
-  return !identityStatus || identityStatus === "internally_verified";
+  return Boolean(
+    source &&
+    source.verification_status === "verified" &&
+    String(source.identity_verification_status || "").trim() === "internally_verified"
+  );
 }
 
 export function hasTraceableEntry(entry: any): boolean {
