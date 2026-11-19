@@ -219,9 +219,12 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[]): s
     const regulatoryTypes = new Set(["guideline", "regulation", "official_label", "pharmacopoeia"]);
     const backed = ids.some((id) => {
       const source = (sources || []).find((item) => text(item?.source_id) === id);
-      if (!source || source.verification_status !== "verified") return false;
-      const jurisdiction = Array.isArray(source.jurisdiction) ? source.jurisdiction : [];
-      return regulatoryTypes.has(text(source.source_type)) || jurisdiction.includes("JO");
+      if (
+        !source ||
+        source.verification_status !== "verified" ||
+        source.identity_verification_status !== "internally_verified"
+      ) return false;
+      return regulatoryTypes.has(text(source.source_type));
     });
     if (!backed) blockers.push("missing_verified_regulatory_source");
   }
