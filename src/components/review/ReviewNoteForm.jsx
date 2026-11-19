@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Loader2, Lock, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { saveReviewNote } from "@/lib/reviewActions";
 import { useLanguage } from "@/lib/LanguageContext";
 import { DISCIPLINES, NOTE_SCOPES, VERDICTS } from "@/lib/reviewCenter";
@@ -209,7 +208,7 @@ export default function ReviewNoteForm({ claim, onSaved }) {
         </p>
       )}
 
-      <Button onClick={handleSave} disabled={!canSave || saving} className="mt-4 w-full py-5 rounded-xl font-medium">
+      <button type="button" onClick={handleSave} disabled={!canSave || saving} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-5 text-sm font-medium text-primary-foreground disabled:pointer-events-none disabled:opacity-50">
         {saving ? (
           <>
             <Loader2 className="w-4 h-4 me-2 animate-spin" />
@@ -221,7 +220,7 @@ export default function ReviewNoteForm({ claim, onSaved }) {
             {isAr ? "حفظ الملاحظة" : "Save note"}
           </>
         )}
-      </Button>
+      </button>
     </div>
   );
 }
