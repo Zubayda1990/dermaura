@@ -1,4 +1,4 @@
-import { createClientFromRequest } from "npm:@base44/sdk@0.8.63";
+import { createClientFromRequest } from "npm:@base44/sdk";
 import {
   DECISION_MARKER,
   DECISION_KEYS,
