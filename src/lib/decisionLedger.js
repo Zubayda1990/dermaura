@@ -121,7 +121,8 @@ export function finalStatusFor(claim, notes) {
   const latest = latestDecisionByDiscipline(notes);
   const decisions = roles.map((role) => latest.get(role)).filter((item) => item && countsForCurrentRound(item, roundStartedAt));
   if (decisions.length !== roles.length) return null;
-  if (decisions.some((item) => item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence")) return null;
+  if (decisions.some((item) => item.decisionKey === "needs_more_evidence")) return null;
+  if (decisions.some((item) => item.decisionKey === "reject")) return "retired";
   return decisions.some((item) => item.decisionKey === "conditional") ? "conditional" : "approved";
 }
 
