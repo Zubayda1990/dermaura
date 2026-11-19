@@ -85,6 +85,16 @@ describe("multidisciplinary approval gate", () => {
     expect(pendingRoles(single, [unverified])).toEqual(["cosmetic_scientist"]);
   });
 
+  it("uses the claim round timestamp when the reopen note commit flag is incomplete", () => {
+    const claim = { ...single, review_round_started_at: "2026-11-17T12:00:00Z" };
+    const oldDecision = note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z");
+    expect(finalStatusFor(claim, [oldDecision])).toBeNull();
+    expect(pendingRoles(claim, [oldDecision])).toEqual(["cosmetic_scientist"]);
+
+    const newDecision = note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T13:00:00Z");
+    expect(finalStatusFor(claim, [oldDecision, newDecision])).toBe("approved");
+  });
+
   it("uses the newest reopen event even when notes arrive out of order", () => {
     const older = {
       claim_id: single.claim_id,
