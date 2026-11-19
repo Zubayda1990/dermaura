@@ -164,7 +164,8 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
 
   for (const role of roles) {
     const decision = decisions.get(role);
-    if (!decision || (reopen && decision.at <= eventTime(reopen))) return null;
+    if (!decision) return null;
+    if (reopen && decision.at <= eventTime(reopen)) return null;
     currentRound.push(decision);
   }
 
