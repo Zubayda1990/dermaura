@@ -15,6 +15,7 @@ import ComparisonSection from "@/components/competition-demo/ComparisonSection";
 import BusinessValueSection from "@/components/competition-demo/BusinessValueSection";
 import GovernanceSection from "@/components/competition-demo/GovernanceSection";
 import JudgeClose from "@/components/competition-demo/JudgeClose";
+import SubmissionPackSection from "@/components/competition-demo/SubmissionPackSection";
 
 const pillars = [
   {id:"problem",icon:Target,ar:"مشكلة حقيقية",en:"Real problem",arBody:"لا نبيع فكرة عامة عن البشرة. نحدد نقطة ألم قابلة للملاحظة ثم نثبتها بمقابلات واختبار مهمة.",enBody:"Do not sell a generic skincare idea. Define an observable pain point, then validate it with interviews and a task test."},
@@ -135,6 +136,8 @@ export default function CompetitionCommandCenter(){
       <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
         <div className="flex items-start gap-3"><Lock className="w-5 h-5 text-primary mt-1 shrink-0"/><div><h2 className="text-xl font-heading font-semibold">{isAr?"قاعدة ذهبية للمسابقة":"The competition rule we should follow"}</h2><p className="mt-2 text-sm text-muted-foreground leading-7">{isAr?"المسابقة تركز على تحديد تحدٍ حقيقي، بناء Agent يفهم الهدف ويستخدم الأدوات ويتخذ إجراءات، ثم إثبات حاجة العميل والقيمة التجارية والأثر القابل للقياس. لذلك لن نجمّل الأرقام الناقصة داخل المشروع؛ سنبنيها باختبارات حقيقية.":"The Championship emphasizes identifying a real challenge, building an agent that understands goals, uses tools and takes action, then validating customer need, business potential, and measurable impact. We will not decorate missing numbers; we will earn them through real tests."}</p></div></div>
       </section>
+
+      <SubmissionPackSection isAr={isAr} />
 
       <section className="grid lg:grid-cols-2 gap-4">
         <div className="rounded-3xl border border-border bg-card p-6"><p className="text-xs font-semibold text-primary">{isAr?"الاختيار الاستراتيجي":"Strategic positioning"}</p><h2 className="mt-2 text-xl font-heading font-semibold">Evidence-Governed AI Skincare</h2><p className="mt-3 text-sm text-muted-foreground leading-7">{isAr?"لا نقدّم Zabella كـAI يشخّص البشرة. نقدمه كوكيل تعليمي محكوم بالدليل، مع حدود واضحة عندما يتحول السؤال إلى قرار طبي.":"Do not position Zabella as AI that diagnoses skin. Position it as an evidence-governed educational agent with explicit boundaries when a question becomes a medical decision."}</p></div>
