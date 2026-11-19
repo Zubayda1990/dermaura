@@ -19,6 +19,7 @@ const note = (claim, discipline, decisionKey, verdict, at) => ({
   reviewer_qualification_verified: true,
   reviewer_credential_id: `credential-${discipline}`,
   decision_committed: true,
+  audit_log_committed: true,
   created_date: at,
   note_text: `${SINGLE_DECISION_MARKER}${decisionKey} · ${verdict}\nreview note`,
 });
@@ -133,6 +134,7 @@ describe("multidisciplinary approval gate", () => {
         reviewer_qualification_verified: true,
         reviewer_credential_id: "credential-cosmetic-scientist",
         decision_committed: true,
+        audit_log_committed: true,
         created_date: "2026-11-17T10:00:00Z",
         note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\nthe wording is supported",
       },
