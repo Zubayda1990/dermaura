@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SINGLE_DECISION_MARKER, finalStatusFor, pendingRoles } from "@/lib/decisionLedger";
+import { SINGLE_DECISION_MARKER, finalStatusFor, pendingRoles, reopenEvent } from "@/lib/decisionLedger";
 
 // Two claims: one discipline, and one that needs a dermatologist and a
 // cosmetic scientist. Both review paths write into the same decision ledger.
@@ -15,6 +15,10 @@ const note = (claim, discipline, decisionKey, verdict, at) => ({
   reviewer_discipline: discipline,
   verdict,
   reviewer_qualification_ref: `ref-${discipline}`,
+  reviewer_user_id: `user-${discipline}`,
+  reviewer_qualification_verified: true,
+  reviewer_credential_id: `credential-${discipline}`,
+  decision_committed: true,
   created_date: at,
   note_text: `${SINGLE_DECISION_MARKER}${decisionKey} · ${verdict}\nreview note`,
 });
@@ -71,13 +75,41 @@ describe("multidisciplinary approval gate", () => {
     expect(pendingRoles(single, notes)).toEqual(["cosmetic_scientist"]);
   });
 
+  it("does not count a free-text or unverified qualification as a decision", () => {
+    const unverified = {
+      ...note(single, "cosmetic_scientist", "approve", "supported", "2026-11-17T10:00:00Z"),
+      reviewer_qualification_verified: false,
+      decision_committed: true,
+    };
+    expect(finalStatusFor(single, [unverified])).toBeNull();
+    expect(pendingRoles(single, [unverified])).toEqual(["cosmetic_scientist"]);
+  });
+
+  it("uses the newest reopen event even when notes arrive out of order", () => {
+    const older = {
+      claim_id: single.claim_id,
+      created_date: "2026-11-17T12:00:00Z",
+      note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-17T12:00:00Z\\nolder",
+    };
+    const newer = {
+      claim_id: single.claim_id,
+      created_date: "2026-11-17T14:00:00Z",
+      note_text: "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-17T14:00:00Z\\nnewer",
+    };
+    expect(reopenEvent([newer, older])?.created_date).toBe("2026-11-17T14:00:00Z");
+  });
+
   it("still reads a batch decision note as a decision", () => {
     const notes = [
       {
         claim_id: single.claim_id,
         reviewer_discipline: "cosmetic_scientist",
         verdict: "supported",
-        reviewer_qualification_ref: "Zubayda",
+        reviewer_qualification_ref: "credential-reference",
+        reviewer_user_id: "user-cosmetic-scientist",
+        reviewer_qualification_verified: true,
+        reviewer_credential_id: "credential-cosmetic-scientist",
+        decision_committed: true,
         created_date: "2026-11-17T10:00:00Z",
         note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\nthe wording is supported",
       },
