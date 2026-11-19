@@ -109,10 +109,13 @@ export async function reopenForReview(claim, { reason }) {
   });
   const body = functionBody(raw);
   if (body?.success !== true) {
-    const error = new Error(body?.error || "The claim could not be reopened.");
-    error.code = body?.code || "REOPEN_FAILED";
-    error.partialWrite = Boolean(body?.partialWrite);
-    throw error;
+    throw Object.assign(
+      new Error(body?.error || "The claim could not be reopened."),
+      {
+        code: body?.code || "REOPEN_FAILED",
+        partialWrite: Boolean(body?.partialWrite),
+      }
+    );
   }
   return body.claim || body;
 }
@@ -135,10 +138,13 @@ export async function recordBatchDecision(claim, { decisionKey, actorRole, crede
   });
   const body = functionBody(raw);
   if (body?.success !== true) {
-    const error = new Error(body?.error || "The batch decision was not accepted.");
-    error.code = body?.code || "BATCH_DECISION_FAILED";
-    error.partialWrite = Boolean(body?.partialWrite);
-    throw error;
+    throw Object.assign(
+      new Error(body?.error || "The batch decision was not accepted."),
+      {
+        code: body?.code || "BATCH_DECISION_FAILED",
+        partialWrite: Boolean(body?.partialWrite),
+      }
+    );
   }
   return body.claim || body;
 }
