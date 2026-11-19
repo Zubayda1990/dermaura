@@ -172,9 +172,8 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
     currentRound.push(decision);
   }
 
-  if (currentRound.some((item) =>
-    item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence"
-  )) return null;
+  if (currentRound.some((item) => item.decisionKey === "needs_more_evidence")) return null;
+  if (currentRound.some((item) => item.decisionKey === "reject")) return "retired";
 
   return currentRound.some((item) => item.decisionKey === "conditional")
     ? "conditional"
