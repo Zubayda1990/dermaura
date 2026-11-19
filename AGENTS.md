@@ -30,7 +30,7 @@ Zabella is designed to provide skincare education grounded in reviewed evidence.
 
 - Never fabricate a source, author, title, edition, quote, page number, regulatory requirement, clinical finding, or citation.
 - Use only evidence that can be traced to the actual source available to the application or reviewer.
-- When a claim requires a source locator, verify the source identity and the printed page/locator. Do not silently substitute a PDF viewer page for a printed page.
+- When a claim requires a source locator, verify the source identity and the printed page/locator. Require an explicit direct-evidence status before retrieval or approval. Do not silently substitute a PDF viewer page for a printed page.
 - Preserve verbatim evidence separately from paraphrase. Never put invented wording inside quotation marks.
 - Make the scope and limitations of evidence visible. Do not generalize a finding beyond the population, body site, ingredient, formulation, use conditions, or context actually supported by its source.
 - If a source identity, edition, page locator, or quote cannot be verified, treat the evidence as unverified and do not use it to justify an answer or approval.
@@ -48,7 +48,7 @@ Zabella is designed to provide skincare education grounded in reviewed evidence.
 - A claim cannot become approved or conditional until every required discipline has recorded its own independently verified decision in the current review round.
 - The current review-round boundary is also stored in the protected `KnowledgeClaim.review_round_started_at` field. It must be updated with the claim's transition to `in_review` on reopen, so older decisions cannot be reused even if the separate reopen-note audit flag update partially fails.
 - A new decision cannot be recorded directly against an `approved`, `conditional`, or `retired` claim. Reopen the claim first to start a new review round.
-- A reviewer decision must retain the required audit context: reviewer identity, decision note, qualification reference, verified printed source locator, stored verbatim evidence quote, Arabic wording where required, and safety limitations. Add a verified official regulatory source when regulatory review is required.
+- A reviewer decision must retain the required audit context: reviewer identity, decision note, qualification reference, verified printed source locator, stored verbatim evidence quote, Arabic wording where required, and safety limitations. Add a source with an explicitly verified identity and an official regulatory source type when regulatory review is required.
 - Referral-only claims must never be approved for patient-facing recommendations. Keep referral-only material out of recommendation flows.
 - Preserve decision history and audit logs. Do not overwrite one discipline's decision with another's or erase prior decisions when reopening a claim.
 - If a source or required reviewer is missing, leave the claim in its existing governed state and report the blocker. Do not manufacture a reviewer, qualification, approval, or missing evidence.
