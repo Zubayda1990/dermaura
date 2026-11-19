@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, KeyRound, Loader2, Plus, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
 import { functionBody } from "@/lib/functionResponse";
 import { useAuth } from "@/lib/AuthContext";
@@ -19,9 +18,10 @@ async function invokeAction(action, payload) {
   const raw = await base44.functions.invoke("record-review-action", { action, ...payload });
   const body = functionBody(raw);
   if (body?.success !== true) {
-    const error = new Error(body?.error || "The credential action could not be completed.");
-    error.code = body?.code || "CREDENTIAL_ACTION_FAILED";
-    throw error;
+    throw Object.assign(
+      new Error(body?.error || "The credential action could not be completed."),
+      { code: body?.code || "CREDENTIAL_ACTION_FAILED" }
+    );
   }
   return body;
 }
@@ -173,9 +173,9 @@ export default function ReviewerCredentialPanel() {
             </p>
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setExpanded((value) => !value)}>
+        <button type="button" className="inline-flex items-center justify-center rounded-xl border border-border px-3 py-2 text-xs font-medium hover:bg-muted" onClick={() => setExpanded((value) => !value)}>
           {expanded ? (isAr ? "إخفاء" : "Hide") : (isAr ? "إدارة" : "Manage")}
-        </Button>
+        </button>
       </div>
 
       {expanded && (
@@ -214,10 +214,10 @@ export default function ReviewerCredentialPanel() {
                 <textarea value={registrationNotes} onChange={(e) => setRegistrationNotes(e.target.value)} className={inputClass} rows={2} />
               </div>
             </div>
-            <Button size="sm" onClick={register} disabled={saving === "register" || !(reviewerUserId || manualUserId.trim()) || credentialReference.trim().length < 2 || !credentialType.trim()} className="mt-3">
+            <button type="button" onClick={register} disabled={saving === "register" || !(reviewerUserId || manualUserId.trim()) || credentialReference.trim().length < 2 || !credentialType.trim()} className="mt-3 inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
               {saving === "register" ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Plus className="w-4 h-4 me-2" />}
               {isAr ? "تسجيل بانتظار التحقق" : "Register as pending"}
-            </Button>
+            </button>
             <p className="mt-2 text-[10px] text-muted-foreground">
               {isAr
                 ? "سيتم جلب الاسم والبريد من حساب Base44. لا يوضع أي مؤهل بحالة موثّق عند التسجيل."
@@ -227,9 +227,9 @@ export default function ReviewerCredentialPanel() {
 
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-xs font-semibold">{isAr ? "المؤهلات المسجّلة" : "Registered credentials"} ({credentials.length})</h3>
-            <Button variant="ghost" size="sm" onClick={load} disabled={loading}>
+            <button type="button" aria-label={isAr ? "تحديث" : "Refresh"} className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground hover:bg-muted disabled:opacity-50" onClick={load} disabled={loading}>
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-            </Button>
+            </button>
           </div>
 
           {credentials.length === 0 ? (
@@ -277,19 +277,19 @@ export default function ReviewerCredentialPanel() {
                           placeholder={isAr ? "ما الذي تمت مطابقته؟" : "What details did you match?"}
                           disabled={ownCredential}
                         />
-                        <Button size="sm" onClick={() => verify(credential)} disabled={ownCredential || saving === credential.id || !draft.source?.trim() || !draft.notes?.trim()}>
+                        <button type="button" onClick={() => verify(credential)} disabled={ownCredential || saving === credential.id || !draft.source?.trim() || !draft.notes?.trim()} className="inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
                           {saving === credential.id ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <ShieldCheck className="w-4 h-4 me-2" />}
                           {isAr ? "تحقق مستقل" : "Verify independently"}
-                        </Button>
+                        </button>
                       </div>
                     )}
 
                     {credential.verification_status === "verified" && (
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
                         <span>{isAr ? "تم التحقق بواسطة مسؤول آخر" : "Verified by another administrator"} · {credential.verified_by_user_id}</span>
-                        <Button variant="outline" size="sm" onClick={() => revoke(credential)} disabled={saving === credential.id}>
+                        <button type="button" className="inline-flex items-center justify-center rounded-xl border border-border px-3 py-2 text-xs font-medium hover:bg-muted disabled:opacity-50" onClick={() => revoke(credential)} disabled={saving === credential.id}>
                           {isAr ? "إلغاء التوثيق" : "Revoke verification"}
-                        </Button>
+                        </button>
                       </div>
                     )}
                     {credential.verification_status === "revoked" && (
