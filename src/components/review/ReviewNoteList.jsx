@@ -64,7 +64,7 @@ export default function ReviewNoteList({ notes }) {
           <div className="mt-3 pt-2 border-t border-border flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             <span>{pick(DISCIPLINES, note.reviewer_discipline, lang)}</span>
             {note.reviewer_qualification_ref && <span>· {note.reviewer_qualification_ref}</span>}
-            {note.reviewer_qualification_verified === true && note.reviewer_user_id && note.reviewer_credential_id ? (
+            {note.reviewer_qualification_verified === true && note.audit_log_committed === true && note.reviewer_user_id && note.reviewer_credential_id ? (
               <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
                 · {isAr ? "مؤهل موثّق" : "Credential verified"}
               </span>
