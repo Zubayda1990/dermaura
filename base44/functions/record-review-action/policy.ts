@@ -140,16 +140,22 @@ export function latestVerifiedDecisionsByDiscipline(notes: any[]): Map<string, {
  * cannot count as qualified decisions. Reopen events are ordered by timestamp,
  * not API result order.
  */
-export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
+export function pendingVerifiedRoles(claim: any, notes: any[]): string[] {
   const roles = requiredRoles(claim);
-  if (!roles.length) return null;
-
   const reopen = latestCommittedReopen(notes);
   const decisions = latestVerifiedDecisionsByDiscipline(notes);
-  const currentRound = roles.map((role) => decisions.get(role))
-    .filter((decision) => decision && (!reopen || decision.at > eventTime(reopen)));
+  return roles.filter((role) => {
+    const decision = decisions.get(role);
+    return !decision || Boolean(reopen && decision.at <= eventTime(reopen));
+  });
+}
 
-  if (currentRound.length !== roles.length) return null;
+export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
+  const roles = requiredRoles(claim);
+  if (!roles.length || pendingVerifiedRoles(claim, notes).length) return null;
+
+  const decisions = latestVerifiedDecisionsByDiscipline(notes);
+  const currentRound = roles.map((role) => decisions.get(role)).filter(Boolean);
   if (currentRound.some((item) =>
     item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence"
   )) return null;
