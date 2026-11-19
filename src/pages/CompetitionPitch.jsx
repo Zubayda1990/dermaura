@@ -71,6 +71,7 @@ export default function CompetitionPitch() {
             <button onClick={copyPitch} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3 text-sm font-semibold min-h-[44px]"><Copy className="w-4 h-4"/>{copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ Pitch" : "Copy pitch")}</button>
             <Link to="/competition-demo" className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px]"><Play className="w-4 h-4"/>{isAr ? "ابدأ العرض التفاعلي" : "Start interactive demo"}</Link>
             <Link to="/competition-readiness" className="rounded-xl border border-border px-4 py-3 text-sm font-medium min-h-[44px]">{isAr ? "الجاهزية" : "Readiness"}</Link>
+            <Link to="/competition-deck" className="inline-flex items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 text-primary px-4 py-3 text-sm font-semibold min-h-[44px]"><Trophy className="w-4 h-4"/>{isAr ? "فتح الـPitch Deck" : "Open pitch deck"}</Link>
           </div>
         </section>
 
