@@ -42,8 +42,9 @@ async function registerCredential(base44: any, user: any, body: any) {
   const reviewerUserId = text(body.reviewerUserId);
   const discipline = text(body.discipline).toLowerCase();
   const credentialReference = text(body.credentialReference);
-  if (!reviewerUserId || !credentialReference || !REVIEWER_DISCIPLINES.includes(discipline as any)) {
-    return responseError("A reviewer account, supported discipline, and credential reference are required.", 422, "CREDENTIAL_FIELDS_REQUIRED");
+  const credentialType = text(body.credentialType);
+  if (!reviewerUserId || !credentialReference || !credentialType || !REVIEWER_DISCIPLINES.includes(discipline as any)) {
+    return responseError("A reviewer account, supported discipline, credential type, and credential reference are required.", 422, "CREDENTIAL_FIELDS_REQUIRED");
   }
 
   const reviewer = await base44.asServiceRole.entities.User.get(reviewerUserId);
@@ -66,7 +67,7 @@ async function registerCredential(base44: any, user: any, body: any) {
     reviewer_display_name: text(reviewer.full_name) || text(reviewer.email),
     discipline,
     credential_reference: credentialReference,
-    credential_type: text(body.credentialType),
+    credential_type: credentialType,
     verification_status: "pending",
     registered_by_user_id: user.id,
     registration_notes: text(body.registrationNotes),
