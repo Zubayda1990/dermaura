@@ -13,9 +13,10 @@ export async function saveReviewNote(note) {
   });
   const body = functionBody(raw);
   if (body?.success !== true) {
-    const error = new Error(body?.error || "The review note could not be saved.");
-    error.code = body?.code || "REVIEW_NOTE_SAVE_FAILED";
-    throw error;
+    throw Object.assign(
+      new Error(body?.error || "The review note could not be saved."),
+      { code: body?.code || "REVIEW_NOTE_SAVE_FAILED" }
+    );
   }
   return body.note || body;
 }
