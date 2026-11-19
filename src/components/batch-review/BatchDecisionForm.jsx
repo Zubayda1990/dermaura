@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/AuthContext";
 import { canApprove, decisionChecklist } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
@@ -193,7 +192,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
       )}
       {error && <p className="text-[11px] text-destructive">{error}</p>}
 
-      <Button onClick={handleSubmit} disabled={!complete || blocked || saving} size="sm" className="w-full rounded-xl">
+      <button type="button" onClick={handleSubmit} disabled={!complete || blocked || saving} className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:pointer-events-none disabled:opacity-50">
         {saving ? (
           <>
             <Loader2 className="w-4 h-4 me-2 animate-spin" />
@@ -204,7 +203,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
         ) : (
           "Record decision"
         )}
-      </Button>
+      </button>
     </div>
   );
 }
