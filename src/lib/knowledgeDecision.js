@@ -34,6 +34,7 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
       note.claim_id === claim.claim_id &&
       !note.stop_gate &&
       note.reviewer_qualification_verified === true &&
+      note.audit_log_committed === true &&
       Boolean(String(note.reviewer_user_id || "").trim()) &&
       Boolean(String(note.reviewer_credential_id || "").trim()) &&
       SUPPORTING_VERDICTS.includes(note.verdict) &&
