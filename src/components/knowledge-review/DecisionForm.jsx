@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Loader2, Lock, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/AuthContext";
 import { decisionChecklist, submitDecision } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
 
@@ -32,7 +33,8 @@ const labelClass = "block text-[11px] uppercase tracking-wider text-muted-foregr
 
 export default function DecisionForm({ claim, notes, sources, roles = [], lockedDiscipline, isAr, onDecided }) {
   const discipline = lockedDiscipline || roles[0] || "";
-  const [reviewerName, setReviewerName] = useState("");
+  const { user } = useAuth();
+  const reviewerLabel = user?.full_name || user?.email || "";
   const [qualificationRef, setQualificationRef] = useState("");
   const [note, setNote] = useState("");
   const [decisionKey, setDecisionKey] = useState("");
@@ -41,25 +43,17 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
   const decision = DECISIONS.find((item) => item.key === decisionKey) || null;
 
   const gateItems = useMemo(
-    () => decisionChecklist(claim, notes, sources, { focusDiscipline: discipline, reviewerName, note }),
-    [claim, notes, sources, discipline, reviewerName, note]
+    () => decisionChecklist(claim, notes, sources, { focusDiscipline: discipline, credentialReference: qualificationRef, note }),
+    [claim, notes, sources, discipline, qualificationRef, note]
   );
 
-  // A documented qualification reference for this discipline is what a decision
-  // rests on. It is never invented: either a signed note on file carries one, or
-  // the reviewer types their own reference here.
-  const qualificationOnFile = (notes || []).some(
-    (item) =>
-      item.claim_id === claim.claim_id &&
-      !item.stop_gate &&
-      item.reviewer_discipline === discipline &&
-      String(item.reviewer_qualification_ref || "").trim()
-  );
-  const qualificationMet = Boolean(qualificationOnFile) || qualificationRef.trim().length >= 2;
+  // The reference is only a lookup key. The backend checks it against an
+  // independently verified credential bound to this signed-in account.
+  const qualificationMet = qualificationRef.trim().length >= 2;
 
   const unmet = gateItems.filter((item) => !item.met);
   const blocked = Boolean(decision?.gated) && (unmet.length > 0 || !qualificationMet);
-  const complete = Boolean(decision) && reviewerName.trim().length >= 2 && note.trim().length >= 10;
+  const complete = Boolean(decision) && Boolean(user?.id) && qualificationMet && note.trim().length >= 10;
 
   const handleSubmit = async () => {
     if (!complete || blocked) return;
@@ -69,29 +63,21 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
       const updated = await submitDecision(claim, {
         toStatus: decision.toStatus,
         actorRole: discipline,
-        reviewerName: reviewerName.trim(),
-        qualificationRef:
-          qualificationRef.trim() ||
-          (notes || []).find(
-            (item) =>
-              item.claim_id === claim.claim_id &&
-              item.reviewer_discipline === discipline &&
-              !item.stop_gate &&
-              String(item.reviewer_qualification_ref || "").trim()
-          )?.reviewer_qualification_ref ||
-          "",
-        rationale: `${discipline} · ${decisionKey} · ${note.trim()}${
-          qualificationRef.trim() ? ` · qualification ref: ${qualificationRef.trim()}` : ""
-        }`,
+        credentialReference: qualificationRef.trim(),
+        rationale: `${discipline} · ${decisionKey} · ${note.trim()}`,
       });
       setDecisionKey("");
       setNote("");
       onDecided?.(updated);
     } catch (e) {
       setError(
-        isAr
-          ? "تعذّر تسجيل القرار. لم تتغيّر حالة الادعاء."
-          : "The decision could not be recorded. The claim status is unchanged."
+        e?.partialWrite
+          ? (isAr
+              ? "تم حفظ قرار المراجعة وسجل التدقيق، لكن تعذّر تحديث حالة الادعاء. أعيدي تحميل السجل قبل إعادة المحاولة."
+              : "The decision and audit log were saved, but the claim status update failed. Reload the record before retrying.")
+          : (isAr
+              ? (e?.message || "تعذّر تسجيل القرار. لم تتغيّر حالة الادعاء.")
+              : (e?.message || "The decision could not be recorded. The claim status is unchanged."))
       );
     } finally {
       setSaving(false);
@@ -141,20 +127,20 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
         <div>
           <label className={labelClass}>{isAr ? "هوية المراجع" : "Reviewer identity"}</label>
           <input
-            value={reviewerName}
-            onChange={(event) => setReviewerName(event.target.value)}
-            className={inputClass}
+            value={reviewerLabel}
+            readOnly
+            disabled
+            className={`${inputClass} bg-muted/60 text-muted-foreground`}
             autoComplete="off"
           />
         </div>
         <div>
           <label className={labelClass}>{isAr ? "مرجع المؤهل" : "Qualification reference"}</label>
           <input
-            value={qualificationOnFile ? (isAr ? "مسجّل في ملاحظة موقّعة" : "On file in a signed note") : qualificationRef}
+            value={qualificationRef}
             onChange={(event) => setQualificationRef(event.target.value)}
-            disabled={qualificationOnFile}
-            className={`${inputClass} ${qualificationOnFile ? "bg-muted/60 text-muted-foreground" : ""}`}
-            placeholder={isAr ? "رقم الترخيص أو مرجع المؤهل" : "Licence or credential reference"}
+            className={inputClass}
+            placeholder={isAr ? "مرجع مسجل في سجل المؤهلات المعتمدة" : "Reference from the verified credential registry"}
             autoComplete="off"
           />
         </div>
