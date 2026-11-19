@@ -67,6 +67,12 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
   });
 
   items.push({
+    key: "printed_locator",
+    met: Boolean(String(claim.source_locator || "").trim()),
+    en: "Printed page or exact source locator is recorded",
+    ar: "رقم الصفحة المطبوعة أو محدد المصدر الدقيق مسجّل",
+  });
+  items.push({
     key: "locator",
     met: claim.locator_verification_status === "verified",
     en: "Printed locator verified against the source file",
@@ -77,6 +83,25 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     met: Boolean(String(claim.quoted_evidence || "").trim()),
     en: "Verbatim evidence quote stored",
     ar: "اقتباس دليل حرفي مخزّن",
+  });
+  items.push({
+    key: "direct_evidence",
+    met: claim.evidence_status === "direct",
+    en: "Evidence status is explicitly direct",
+    ar: "حالة الدليل محددة صراحةً بأنها مباشرة",
+  });
+  const primarySourceId = String(claim.primary_source_id || claimSourceIds(claim)[0] || "").trim();
+  const primarySource = (sources || []).find((item) => String(item.source_id || "").trim() === primarySourceId);
+  items.push({
+    key: "source_identity",
+    met: Boolean(
+      primarySource &&
+      primarySource.verification_status === "verified" &&
+      primarySource.identity_verification_status === "internally_verified" &&
+      String(primarySource.title || "").trim()
+    ),
+    en: "Primary source identity is internally verified",
+    ar: "هوية المصدر الأساسي متحقق منها داخليًا",
   });
   items.push({
     key: "arabic",
@@ -98,8 +123,12 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
   if (lanes.includes("regulatory")) {
     const backed = claimSourceIds(claim).some((sourceId) => {
       const source = (sources || []).find((item) => item.source_id === sourceId);
-      if (!source || source.verification_status !== "verified") return false;
-      return REGULATORY_TYPES.includes(source.source_type) || (source.jurisdiction || []).includes("JO");
+      if (
+        !source ||
+        source.verification_status !== "verified" ||
+        source.identity_verification_status !== "internally_verified"
+      ) return false;
+      return REGULATORY_TYPES.includes(source.source_type);
     });
     items.push({
       key: "regulatory_source",
