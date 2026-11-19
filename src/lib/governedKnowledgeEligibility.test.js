@@ -75,6 +75,9 @@ describe("governed knowledge eligibility", () => {
     expect(hasTraceableClaim({ ...validClaim, quoted_evidence: "" }, verifiedSource)).toBe(false);
     expect(hasTraceableClaim({ ...validClaim, source_locator: "" }, verifiedSource)).toBe(false);
     expect(hasTraceableClaim({ ...validClaim, evidence_status: "partial" }, verifiedSource)).toBe(false);
+    expect(hasTraceableClaim({ ...validClaim, evidence_status: "not_assessed" }, verifiedSource)).toBe(false);
+    expect(hasTraceableClaim({ ...validClaim, evidence_status: undefined }, verifiedSource)).toBe(false);
+    expect(hasTraceableClaim({ ...validClaim, source_locator: "" }, verifiedSource)).toBe(false);
     expect(hasTraceableClaim({ ...validClaim, locator_verification_status: "partially_verified" }, verifiedSource)).toBe(false);
   });
 
