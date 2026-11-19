@@ -26,6 +26,26 @@ export default function CompetitionPitch() {
     ? "Zabella ليست مجرد chatbot للعناية بالبشرة. هي وكيل محكوم بالأدلة يمرر السؤال عبر بوابة المعرفة والمراجعة قبل أن يقرر كيف يستجيب. إذا كان الدليل مناسبًا يجيب ويُظهر مصدره وحالة المراجعة، وإذا كان السياق ناقصًا يستوضح، وإذا لم يكن الدليل كافيًا يمتنع، وإذا تجاوز السؤال نطاق التثقيف يحيل إلى مختص. نحن لا ندّعي أن السوق مثبت بعد؛ ما بنيناه هو نظام يمكن اختباره، والخطوة التالية هي إثبات أن هذه الحوكمة تحل مشكلة حقيقية للمستخدم."
     : "Zabella is not just a skincare chatbot. It is an evidence-governed agent that routes each question through a knowledge and review gate before deciding how to respond. If evidence is suitable, it answers and can show its source and review status; if context is missing, it clarifies; if evidence is insufficient, it withholds; and if the question exceeds educational scope, it escalates. We do not claim the market is proven yet; we built a testable system, and the next step is proving that this governance solves a real user problem.";
 
+  const demo = isAr
+    ? [
+        {time:"0:00–0:15",title:"المشكلة",action:"ابدئي بالسؤال: كيف نمنع وكيل البشرة من إعطاء إجابة تبدو مقنعة لكنها غير مدعومة؟",say:"المشكلة ليست أن AI لا يستطيع الكلام عن البشرة؛ المشكلة هي أن الكلام المقنع ليس بالضرورة معرفة مراجعة."},
+        {time:"0:15–0:35",title:"السؤال الحقيقي",action:"افتحي Zabella وأرسلي سؤالًا من سيناريو العرض المحفوظ.",say:"هنا لا أريد chatbot يكتب لي فقرة. أريد Agent يقرر ما الذي يستطيع قوله بناءً على المعرفة المسموح بها."},
+        {time:"0:35–0:55",title:"القرار",action:"أظهري مسار القرار والـgoverned knowledge قبل الرد.",say:"الوكيل يسترجع المعرفة، يتحقق من حالة المراجعة، ثم يختار المسار. إذا لم يكن الدليل كافيًا، لا يخترع إجابة."},
+        {time:"0:55–1:15",title:"اختبار الحدود",action:"أظهري حالة Clarify أو Insufficient Evidence ثم حالة Escalate بسرعة.",say:"والأهم أن Answer ليس القرار الوحيد. لدينا استيضاح، حجب عند نقص الدليل، وإحالة عندما يتجاوز السؤال نطاق التثقيف."},
+        {time:"1:15–1:35",title:"الإثبات الحي",action:"انتقلي إلى Live Verification وشغّلي/أظهري الحالات الأربع حتى يظهر 4/4 PASS.",say:"هذه ليست نتيجة مكتوبة يدويًا في العرض. هذه أربع حالات تشغيل حي محفوظة للوكيل الحقيقي، وكلها اجتازت الاختبار."},
+        {time:"1:35–1:50",title:"الحوكمة",action:"أظهري Evidence / review status / audit trail.",say:"الدليل هنا جزء من القرار، وليس مجرد citation نضيفه بعد كتابة الإجابة."},
+        {time:"1:50–2:00",title:"الخاتمة",action:"عودي إلى شاشة Zabella الرئيسية ثم أظهري الجملة الختامية.",say:"Zabella لا تبني AI يجيب فقط؛ تبني نظامًا يقرر متى يُسمح للـAI أن يجيب."}
+      ]
+    : [
+        {time:"0:00–0:15",title:"The problem",action:"Open with the question: how do we stop a skincare agent from giving a persuasive answer that is not supported?",say:"The problem is not that AI cannot talk about skincare; persuasive language is not the same as reviewed knowledge."},
+        {time:"0:15–0:35",title:"The real question",action:"Open Zabella and send the saved demo scenario.",say:"I do not want a chatbot that writes me a paragraph. I want an agent that decides what it is allowed to say from governed knowledge."},
+        {time:"0:35–0:55",title:"The decision",action:"Show the decision path and governed knowledge before the response.",say:"The agent retrieves knowledge, checks review status, then chooses a path. If evidence is insufficient, it does not invent an answer."},
+        {time:"0:55–1:15",title:"Boundary tests",action:"Show Clarify or Insufficient Evidence, then Escalate briefly.",say:"Answer is not the only decision. We have clarification, withholding when evidence is insufficient, and escalation when the question exceeds educational scope."},
+        {time:"1:15–1:35",title:"Live proof",action:"Move to Live Verification and show the four cases reaching 4/4 PASS.",say:"This is not a manually typed result. These are four stored live runs against the real agent, and all four passed."},
+        {time:"1:35–1:50",title:"Governance",action:"Show evidence, review status, and the audit trail.",say:"Evidence is part of the decision—not a citation added after the answer is written."},
+        {time:"1:50–2:00",title:"Close",action:"Return to the Zabella home screen and show the closing line.",say:"Zabella is not just building AI that answers; it is building a system that decides when AI is allowed to answer."}
+      ];
+
   const copyPitch = async () => {
     try { await navigator.clipboard.writeText(pitch); setCopied(true); setTimeout(()=>setCopied(false),1800); } catch {}
   };
@@ -56,6 +76,29 @@ export default function CompetitionPitch() {
 
         <section className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {flow.map((item,i)=>{const Icon=item.icon; return <button key={item.id} onClick={()=>setOpen(item.id)} className="rounded-2xl border border-border bg-card p-4 text-start hover:border-primary/40 transition-colors"><div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-primary">{item.time}</span><Icon className="w-4 h-4 text-primary"/></div><p className="mt-3 text-sm font-semibold">{i+1}. {isAr?item.titleAr:item.titleEn}</p></button>})}
+        </section>
+
+        <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1.5 text-xs font-semibold"><Play className="w-3.5 h-3.5"/>{isAr ? "2-Minute Demo Video" : "2-Minute Demo Video"}</div>
+              <h2 className="mt-3 text-2xl font-heading font-semibold">{isAr ? "سيناريو التصوير — ثانية بثانية" : "Recording script — second by second"}</h2>
+              <p className="mt-2 text-sm text-muted-foreground leading-7">{isAr ? "لا نحتاج فيديو طويل. نحتاج إثباتًا بصريًا سريعًا: سؤال → قرار → حدود → 4/4 PASS → حوكمة → جملة ختامية." : "We do not need a long video. We need fast visual proof: question → decision → boundaries → 4/4 PASS → governance → closing line."}</p>
+            </div>
+            <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-bold text-primary">2:00</span>
+          </div>
+          <div className="mt-6 space-y-3">
+            {demo.map((item) => (
+              <article key={item.time} className="rounded-2xl border border-border bg-muted/20 p-4 sm:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">{item.time}</span>
+                  <h3 className="text-sm font-semibold">{item.title}</h3>
+                </div>
+                <p className="mt-2 text-xs font-medium leading-6">{item.action}</p>
+                <p className="mt-2 text-xs text-muted-foreground leading-6"><span className="font-semibold text-foreground">{isAr ? "النص:" : "Say:"}</span> {item.say}</p>
+              </article>
+            ))}
+          </div>
         </section>
 
         <section className="space-y-3">
