@@ -297,6 +297,12 @@
       "description": "Append-only decision trail, one line per status change",
       "rls": { "write": false }
     },
+    "review_round_started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Protected start timestamp for the current human-review round. Decisions from earlier rounds cannot count after a reopen, even if the separate reopen-note commit flag write partially fails.",
+      "rls": { "write": false }
+    },
     "legacy_record_id": {
       "type": "string",
       "description": "ClinicalEntry id this claim is intended to replace, if any"
