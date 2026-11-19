@@ -244,7 +244,8 @@
         "retired"
       ],
       "default": "draft",
-      "description": "Only approved or conditional claims may ever reach patients"
+      "description": "Only approved or conditional claims may ever reach patients",
+      "rls": { "write": false }
     },
     "reviewer_role_required": {
       "type": "string",
@@ -271,11 +272,13 @@
     },
     "reviewer_id": {
       "type": "string",
-      "description": "Filled only by a qualified human reviewer"
+      "description": "Filled only by the protected review workflow",
+      "rls": { "write": false }
     },
     "review_date": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "rls": { "write": false }
     },
     "next_review_date": {
       "type": "string",
@@ -283,14 +286,16 @@
     },
     "version": {
       "type": "integer",
-      "default": 1
+      "default": 1,
+      "rls": { "write": false }
     },
     "review_history": {
       "type": "array",
       "items": {
         "type": "string"
       },
-      "description": "Append-only decision trail, one line per status change"
+      "description": "Append-only decision trail, one line per status change",
+      "rls": { "write": false }
     },
     "legacy_record_id": {
       "type": "string",
