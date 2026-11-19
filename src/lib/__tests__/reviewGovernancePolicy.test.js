@@ -159,6 +159,22 @@ describe("server-side multidisciplinary approval policy", () => {
     ])).toBe("approved");
   });
 
+  it("uses the claim-level round timestamp when a reopen note flag is not committed", () => {
+    const claim = { ...multiRoleClaim, review_round_started_at: "2026-11-19T11:00:00.000Z" };
+    const earlierDecisions = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T10:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T10:30:00.000Z"),
+    ];
+    expect(verifiedFinalStatusFor(claim, earlierDecisions)).toBeNull();
+
+    const freshDecisions = [
+      ...earlierDecisions,
+      verifiedNote("dermatologist", "approve", "2026-11-19T12:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:30:00.000Z"),
+    ];
+    expect(verifiedFinalStatusFor(claim, freshDecisions)).toBe("approved");
+  });
+
   it("blocks referral-only claims from approval", () => {
     expect(approvalBlockers({
       ...multiRoleClaim,
