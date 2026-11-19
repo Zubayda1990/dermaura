@@ -89,13 +89,16 @@ export default function CompetitionCommandCenter(){
     } catch {}
   };
 
+  const validationTargetReached = counts.validation >= 5;
   const status=useMemo(()=>[
-    {label:isAr?"المشكلة":"Problem",state:"partial",detail:isAr?"فرضية موثقة؛ إثبات المستخدمين ما زال مطلوبًا.":"Documented hypothesis; user proof is still required."},
+    {label:isAr?"المشكلة":"Problem",state:validationTargetReached?"done":"partial",detail:validationTargetReached
+      ? (isAr?"تم تسجيل الحد الأدنى من مقابلات التحقق؛ يمكن الآن مراجعة الإشارة الفعلية.":"Minimum interview target is recorded; the actual signal can now be reviewed.")
+      : (isAr?"فرضية موثقة؛ إثبات المستخدمين ما زال مطلوبًا.":"Documented hypothesis; user proof is still required.")},
     {label:isAr?"الوكيل":"Agent",state:"done",detail:isAr?"مسارات القرار وبوابة الأدلة مبنية.":"Decision paths and evidence gate are built."},
     {label:isAr?"الأدلة":"Evidence",state:"done",detail:isAr?counts.evidence+" عنصر دليل و"+counts.claims+" ادعاء في طبقة الحوكمة.":counts.evidence+" evidence items and "+counts.claims+" claims in the governance layer."},
     {label:isAr?"التحقق التجاري":"Business validation",state:"partial",detail:isAr?"القيمة والاستعداد للدفع ما زالا فرضيتين.":"Value and willingness to pay remain hypotheses."},
     {label:isAr?"الإرسال":"Submission",state:"partial",detail:isAr?"نحتاج حزمة إنجليزية قوية: summary + pitch deck + demo video.":"We need a strong English package: summary + pitch deck + demo video."}
-  ],[isAr,counts]);
+  ],[isAr,counts,validationTargetReached]);
 
   if(isLoadingAuth||!authChecked) return null;
   if(!isAuthenticated||user?.role!=="admin") return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{isAr?"الوصول لفريق الإدارة فقط.":"Admin team access only."}</div>;
