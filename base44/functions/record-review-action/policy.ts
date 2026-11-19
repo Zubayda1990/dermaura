@@ -15,6 +15,15 @@ export const DECISION_KEYS = Object.freeze([
   "reject",
   "needs_more_evidence",
 ]);
+/** Keep audit metadata and reviewer rationale on distinct, real text lines. */
+export function formatDecisionNote(marker: string, decisionKey: string, verdict: string, rationale: string): string {
+  return `${marker}${decisionKey} · ${verdict}\n${text(rationale)}`;
+}
+
+/** Reopen events use the same newline convention as the client audit reader. */
+export function formatReopenNote(at: string, reason: string): string {
+  return `${REOPEN_MARKER}${at}\n${text(reason)}`;
+}
 
 export function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
