@@ -41,7 +41,7 @@ export function hasTraceableClaim(claim: any, source: any): boolean {
     String(claim?.source_locator || "").trim() &&
     String(claim?.quoted_evidence || "").trim() &&
     claim?.locator_verification_status === "verified" &&
-    (!claim?.evidence_status || claim?.evidence_status === "direct") &&
+    claim?.evidence_status === "direct" &&
     !isReferralOnly(claim?.scope_detail, claim?.scope)
   );
 }
