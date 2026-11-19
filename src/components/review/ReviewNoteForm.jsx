@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Loader2, Lock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
+import { saveReviewNote } from "@/lib/reviewActions";
 import { useLanguage } from "@/lib/LanguageContext";
 import { DISCIPLINES, NOTE_SCOPES, VERDICTS } from "@/lib/reviewCenter";
 
@@ -54,7 +54,7 @@ export default function ReviewNoteForm({ claim, onSaved }) {
       Object.keys(payload).forEach((key) => {
         if (payload[key] === "") delete payload[key];
       });
-      const created = await base44.entities.ReviewNote.create(payload);
+      const created = await saveReviewNote(payload);
       onSaved?.(created);
       setText("");
       setProposedEn("");
