@@ -97,7 +97,12 @@
     "decision_committed": {
       "type": "boolean",
       "default": false,
-      "description": "Formal decision marker is eligible for the approval ledger only after the backend successfully writes the audit log and commits this flag."
+      "description": "Formal decision note was committed by the protected workflow."
+    },
+    "audit_log_committed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Formal decision may count toward approval only after its corresponding ReviewLog entry has been successfully written and this flag is committed by the protected backend."
     },
     "workflow_event_committed": {
       "type": "boolean",
