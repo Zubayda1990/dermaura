@@ -9,6 +9,7 @@ import {
   credentialMatchesReviewer,
   requiredRoles,
   pendingVerifiedRoles,
+  currentReviewRoundStartedAt,
   text,
   verifiedFinalStatusFor,
 } from "./policy.ts";
@@ -165,6 +166,7 @@ async function saveGenericNote(base44: any, user: any, body: any) {
     reviewer_qualification_verified: false,
     reviewer_credential_id: "",
     decision_committed: false,
+    audit_log_committed: false,
     workflow_event_committed: false,
     evidence_locator_checked: text(input.evidence_locator_checked),
     source_id: text(input.source_id),
@@ -257,6 +259,138 @@ async function reopenClaim(base44: any, user: any, body: any) {
   }
 }
 
+async function reconcileClaimStatus(base44: any, user: any, body: any) {
+  const claimRecordId = text(body.claimRecordId);
+  if (!claimRecordId) return responseError("Claim record id is required.", 422, "CLAIM_ID_REQUIRED");
+
+  const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId);
+  if (!claim?.id) return responseError("Claim not found.", 404, "CLAIM_NOT_FOUND");
+
+  if (!["draft", "in_review"].includes(text(claim.status))) {
+    return Response.json({
+      success: true,
+      claim,
+      nextStatus: text(claim.status),
+      pendingRoles: [],
+      alreadyFinal: true,
+    });
+  }
+
+  let reviewClaim = claim;
+  if (text(claim.status) === "draft") {
+    const at = new Date().toISOString();
+    try {
+      reviewClaim = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
+        status: "in_review",
+        reviewer_id: text(user.full_name) || text(user.email),
+        review_date: at.slice(0, 10),
+        version: (Number(claim.version) || 1) + 1,
+        review_history: [
+          ...(Array.isArray(claim.review_history) ? claim.review_history : []),
+          historyLine(at, "draft", "in_review", text(user.full_name) || text(user.email), "Reconciled committed human review decisions."),
+        ],
+      });
+    } catch (error: any) {
+      return responseError(
+        "The review ledger exists, but the claim could not be moved into review. No patient-facing approval was applied.",
+        500,
+        "RECONCILE_REVIEW_STATUS_FAILED",
+        { partialWrite: true, detail: text(error?.message) }
+      );
+    }
+  }
+
+  let notes: any[] = [];
+  try {
+    notes = asArray(await base44.asServiceRole.entities.ReviewNote.filter({ claim_id: reviewClaim.claim_id }));
+  } catch (error: any) {
+    return responseError(
+      "The claim is in review, but its committed decision ledger could not be loaded.",
+      500,
+      "RECONCILE_LEDGER_READ_FAILED",
+      { partialWrite: true, detail: text(error?.message) }
+    );
+  }
+
+  const finalStatus = verifiedFinalStatusFor(reviewClaim, notes);
+  if (!finalStatus) {
+    return Response.json({
+      success: true,
+      claim: reviewClaim,
+      nextStatus: "in_review",
+      pendingRoles: pendingVerifiedRoles(reviewClaim, notes),
+    });
+  }
+
+  const roundStart = currentReviewRoundStartedAt(reviewClaim, notes) ||
+    `initial:${text(reviewClaim.created_date) || text(reviewClaim.id)}`;
+  const finalizationMarker = `REVIEW_ROUND_FINALIZED:${roundStart}:${finalStatus}`;
+  try {
+    const finalLogs = asArray(await base44.asServiceRole.entities.ReviewLog.filter({
+      record_type: "KnowledgeClaim",
+      record_id: reviewClaim.claim_id,
+      to_status: finalStatus,
+    }));
+    const alreadyLogged = finalLogs.some((item) => text(item.rationale).includes(finalizationMarker));
+
+    if (!alreadyLogged) {
+      const at = new Date().toISOString();
+      await base44.asServiceRole.entities.ReviewLog.create({
+        record_type: "KnowledgeClaim",
+        record_id: reviewClaim.claim_id,
+        from_status: "in_review",
+        to_status: finalStatus,
+        actor_role: "system",
+        decided_at: at,
+        rationale: `${finalizationMarker}; all required disciplines have committed independently verified decisions.`,
+      });
+    }
+  } catch (error: any) {
+    return responseError(
+      "All required verified decisions are present, but the final status audit log could not be written. The claim remains in review and is not patient-eligible.",
+      500,
+      "FINAL_STATUS_LOG_FAILED",
+      { partialWrite: true, finalStatus, detail: text(error?.message) }
+    );
+  }
+
+  if (text(reviewClaim.status) === finalStatus) {
+    return Response.json({
+      success: true,
+      claim: reviewClaim,
+      nextStatus: finalStatus,
+      pendingRoles: [],
+      alreadyFinalized: true,
+    });
+  }
+
+  const at = new Date().toISOString();
+  try {
+    const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(reviewClaim.id, {
+      status: finalStatus,
+      review_date: at.slice(0, 10),
+      version: (Number(reviewClaim.version) || 1) + 1,
+      review_history: [
+        ...(Array.isArray(reviewClaim.review_history) ? reviewClaim.review_history : []),
+        historyLine(at, "in_review", finalStatus, "system", "All required disciplines completed independently verified decisions."),
+      ],
+    });
+    return Response.json({
+      success: true,
+      claim: updated,
+      nextStatus: finalStatus,
+      pendingRoles: [],
+    });
+  } catch (error: any) {
+    return responseError(
+      "The final audit log was saved, but the claim status update failed. The claim remains in review; retry the reconciliation action.",
+      500,
+      "FINAL_STATUS_UPDATE_FAILED",
+      { partialWrite: true, finalStatus, detail: text(error?.message) }
+    );
+  }
+}
+
 async function recordDecision(base44: any, user: any, body: any) {
   const claimRecordId = text(body.claimRecordId);
   const decisionKey = text(body.decisionKey);
@@ -340,7 +474,7 @@ async function recordDecision(base44: any, user: any, body: any) {
     claim_snapshot_en: text(claim.claim_en),
     note_scope: "governance",
     verdict,
-    note_text: `${marker}${decisionKey} · ${verdict}\n${rationale}`,
+    note_text: `${marker}${decisionKey} · ${verdict}\\n${rationale}`,
     evidence_locator_checked: text(claim.source_locator),
     source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
     reviewer_discipline: discipline,
@@ -349,55 +483,25 @@ async function recordDecision(base44: any, user: any, body: any) {
     reviewer_qualification_verified: true,
     reviewer_credential_id: credential.id,
     decision_committed: false,
+    audit_log_committed: false,
     workflow_event_committed: false,
     stop_gate: false,
   });
 
-  try {
-    await base44.asServiceRole.entities.ReviewNote.update(note.id, { decision_committed: true });
-  } catch (error: any) {
-    return responseError(
-      "The review note and audit log could not be fully committed. The decision is not eligible for approval and the claim status was not changed.",
-      500,
-      "DECISION_COMMIT_FAILED",
-      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
-    );
-  }
-
-  // Re-read committed notes after the new decision is durable. This avoids
-  // calculating a final status from a stale snapshot when two disciplines
-  // submit decisions concurrently.
-  let committedNotes: any[] = [];
-  try {
-    committedNotes = asArray(await base44.asServiceRole.entities.ReviewNote.filter({ claim_id: claim.claim_id }));
-  } catch (error: any) {
-    return responseError(
-      "The decision was committed, but the review ledger could not be reloaded. Claim status was not changed; reload the record before retrying.",
-      500,
-      "DECISION_LEDGER_READ_FAILED",
-      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
-    );
-  }
-
-  // Final outcomes (approved, conditional, or retired) are available only
-  // after every required discipline has a committed verified decision.
-  const finalStatus = verifiedFinalStatusFor(claim, committedNotes);
-  const nextStatus = finalStatus || "in_review";
-  const statusLine = `${text(claim.status) || "draft"} → ${nextStatus}`;
-
+  const previousStatus = text(claim.status) || "draft";
   try {
     await base44.asServiceRole.entities.ReviewLog.create({
       record_type: "KnowledgeClaim",
       record_id: claim.claim_id,
-      from_status: text(claim.status) || "draft",
-      to_status: nextStatus,
+      from_status: previousStatus,
+      to_status: "in_review",
       actor_role: discipline,
       decided_at: at,
-      rationale: `${discipline} decision ${decisionKey}; ${statusLine}; ${text(user.full_name) || text(user.email)}: ${rationale}`,
+      rationale: `${discipline} decision ${decisionKey} recorded for the human-review ledger; ${text(user.full_name) || text(user.email)}: ${rationale}`,
     });
   } catch (error: any) {
     return responseError(
-      "The qualified decision was committed, but its audit log could not be written. Claim status was not changed; inspect the review history before retrying.",
+      "The decision audit event could not be written. The review note remains uncommitted and cannot count toward approval.",
       500,
       "REVIEW_LOG_WRITE_FAILED",
       { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
@@ -405,32 +509,28 @@ async function recordDecision(base44: any, user: any, body: any) {
   }
 
   try {
-    const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
-      status: nextStatus,
-      reviewer_id: text(user.full_name) || text(user.email),
-      review_date: at.slice(0, 10),
-      version: (Number(claim.version) || 1) + 1,
-      review_history: [
-        ...(Array.isArray(claim.review_history) ? claim.review_history : []),
-        historyLine(at, text(claim.status) || "draft", nextStatus, discipline, rationale),
-      ],
-    });
-    return Response.json({
-      success: true,
-      claim: updated,
-      decisionNoteId: note.id,
-      decision: decisionKey,
-      nextStatus,
-      pendingRoles: pendingVerifiedRoles(claim, committedNotes),
+    await base44.asServiceRole.entities.ReviewNote.update(note.id, {
+      decision_committed: true,
+      audit_log_committed: true,
     });
   } catch (error: any) {
     return responseError(
-      "The qualified decision and audit log were saved, but updating the claim status failed. The claim status remains unchanged; reload before retrying.",
+      "The audit event was written, but the decision note could not be committed to the ledger. It will not count toward approval.",
       500,
-      "CLAIM_STATUS_UPDATE_FAILED",
+      "DECISION_COMMIT_FAILED",
       { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
     );
   }
+
+  const reconciled = await reconcileClaimStatus(base44, user, { claimRecordId: claim.id });
+  if (!reconciled.ok) return reconciled;
+
+  const result = await reconciled.json();
+  return Response.json({
+    ...result,
+    decisionNoteId: note.id,
+    decision: decisionKey,
+  });
 }
 
 Deno.serve(async (req: Request) => {
@@ -448,6 +548,7 @@ Deno.serve(async (req: Request) => {
     if (action === "note") return await saveGenericNote(base44, user, body);
     if (action === "reopen") return await reopenClaim(base44, user, body);
     if (action === "decision") return await recordDecision(base44, user, body);
+    if (action === "reconcile_claim_status") return await reconcileClaimStatus(base44, user, body);
 
     return responseError("Unknown review action.", 400, "UNKNOWN_ACTION");
   } catch (error: any) {
