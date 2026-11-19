@@ -61,14 +61,14 @@ describe("protected review note formatting", () => {
       "HUMAN REVIEW — decision: approve · supported",
       "The evidence supports the scoped claim.",
     ]);
-    expect(decision.includes("\n")).toBe(false);
+    expect(decision.includes("\\n")).toBe(false);
 
     const reopen = formatReopenNote("2026-11-19T12:00:00.000Z", "The source was rechecked.");
     expect(reopen.split("\n")).toEqual([
       "HUMAN REVIEW BATCH #1 — reopened for review: 2026-11-19T12:00:00.000Z",
       "The source was rechecked.",
     ]);
-    expect(reopen.includes("\n")).toBe(false);
+    expect(reopen.includes("\\n")).toBe(false);
   });
 });
 describe("protected reviewer credential policy", () => {
