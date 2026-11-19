@@ -144,28 +144,31 @@ export function latestVerifiedDecisionsByDiscipline(notes: any[]): Map<string, {
  * cannot count as qualified decisions. Reopen events are ordered by timestamp,
  * not API result order.
  */
+export function currentReviewRoundStartedAt(claim: any, notes: any[]): string {
+  const claimRoundStart = text(claim?.review_round_started_at);
+  const reopenRoundStart = eventTime(latestCommittedReopen(notes));
+  return claimRoundStart > reopenRoundStart ? claimRoundStart : reopenRoundStart;
+}
+
 export function pendingVerifiedRoles(claim: any, notes: any[]): string[] {
   const roles = requiredRoles(claim);
-  const reopen = latestCommittedReopen(notes);
+  const roundStartedAt = currentReviewRoundStartedAt(claim, notes);
   const decisions = latestVerifiedDecisionsByDiscipline(notes);
   return roles.filter((role) => {
     const decision = decisions.get(role);
-    return !decision || Boolean(reopen && decision.at <= eventTime(reopen));
+    return !decision || Boolean(roundStartedAt && decision.at <= roundStartedAt);
   });
 }
 
 export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
   const roles = requiredRoles(claim);
-  if (!roles.length) return null;
+  if (!roles.length || pendingVerifiedRoles(claim, notes).length) return null;
 
-  const reopen = latestCommittedReopen(notes);
   const decisions = latestVerifiedDecisionsByDiscipline(notes);
   const currentRound: Array<{ decisionKey: string; discipline: string; at: string }> = [];
-
   for (const role of roles) {
     const decision = decisions.get(role);
     if (!decision) return null;
-    if (reopen && decision.at <= eventTime(reopen)) return null;
     currentRound.push(decision);
   }
 
