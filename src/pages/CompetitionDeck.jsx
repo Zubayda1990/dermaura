@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { base44 } from "@/api/base44Client";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Clock3, ExternalLink, Play, ShieldCheck, Target, GitBranch, SearchCheck, BarChart3, Trophy } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -20,7 +21,9 @@ export default function CompetitionDeck(){
   const { lang, isRTL } = useLanguage();
   const isAr = lang === "ar";
   const [index,setIndex] = useState(0);
+  const [liveProof,setLiveProof] = useState({loading:true,passCount:0,total:4});
   const s = slides[index];
+  useEffect(()=>{let active=true;(async()=>{try{const response=await base44.functions.invoke("getJudgeDemoProof",{});const cases=Array.isArray(response?.data?.cases)?response.data.cases:[];const passCount=cases.filter(x=>x?.status==="live_pass").length;if(active)setLiveProof({loading:false,passCount,total:4});}catch{if(active)setLiveProof({loading:false,passCount:0,total:4});}})();return()=>{active=false};},[]);
   const Icon = s.icon;
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const progress = ((index+1)/slides.length)*100;
@@ -62,7 +65,7 @@ export default function CompetitionDeck(){
             <div>
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-heading font-semibold tracking-tight leading-[1.05]">{content.t}</h1>
               <p className="mt-6 text-base sm:text-lg leading-8 text-muted-foreground max-w-3xl">{content.b}</p>
-              <div className="mt-7 rounded-2xl border border-primary/20 bg-primary/5 p-5"><p className="text-[10px] font-bold tracking-wider text-primary">{isAr?"PROOF / EVIDENCE":"PROOF / EVIDENCE"}</p><p className="mt-2 text-sm sm:text-base font-semibold leading-7">{content.p}</p></div>
+              <div className="mt-7 rounded-2xl border border-primary/20 bg-primary/5 p-5"><div className="flex flex-wrap items-center justify-between gap-3"><p className="text-[10px] font-bold tracking-wider text-primary">{isAr?"PROOF / EVIDENCE":"PROOF / EVIDENCE"}</p>{s.n===5&&<span className={`rounded-full px-3 py-1 text-[10px] font-bold ${liveProof.passCount===4?"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300":"bg-muted text-muted-foreground"}`}>{liveProof.loading?(isAr?"جاري التحقق…":"Checking live proof…"):`${liveProof.passCount}/4 LIVE PASS`}</span>}</div><p className="mt-2 text-sm sm:text-base font-semibold leading-7">{s.n===5&&!liveProof.loading?`${liveProof.passCount}/4 latest live cases passed. · ${content.p}`:content.p}</p></div>
             </div>
           </div>
           <div className="mt-8 pt-5 border-t border-border flex items-center justify-between gap-3">
