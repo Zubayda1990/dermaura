@@ -89,9 +89,9 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     items.push({
       key: "limitations",
       // Verified evidence with no remaining limitation needs no limitation text.
-      met: (claim.limitations || []).length > 0 || claim.locator_verification_status === "verified",
-      en: "Limitations recorded (none required once the locator is verified)",
-      ar: "القيود مسجّلة (لا يُشترط نص قيود بعد التحقق من المحدد)",
+      met: Array.isArray(claim.limitations) && claim.limitations.some((item) => String(item || "").trim()),
+      en: "Safety limitations explicitly recorded",
+      ar: "قيود السلامة مسجّلة صراحةً",
     });
   }
 
