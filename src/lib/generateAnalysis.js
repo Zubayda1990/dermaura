@@ -207,7 +207,7 @@ async function fetchClimate(profileData) {
 
 /**
  * Runs the full AI clinical analysis for a user profile.
- * @param {{profileData: object, imageUrl?: (string|null), lang?: string}} options
+ * @param {{profileData?: any, imageUrl?: (string|null), lang?: string}} [options]
  * @returns {Promise<{analysis: any, routine: object, safetyAlerts: Array<object>, matchedEntries: Array<object>, climateData: (object|null)} >}
  */
 export async function generateAnalysis({ profileData, imageUrl = null, lang = "en" } = {}) {
