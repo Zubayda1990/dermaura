@@ -1,0 +1,190 @@
+export const DECISION_MARKER = "HUMAN REVIEW BATCH #1 — decision: ";
+export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
+export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
+
+export const REVIEWER_DISCIPLINES = Object.freeze([
+  "dermatologist",
+  "pharmacist",
+  "cosmetic_scientist",
+  "regulatory_specialist",
+]);
+
+export const DECISION_KEYS = Object.freeze([
+  "approve",
+  "conditional",
+  "reject",
+  "needs_more_evidence",
+]);
+
+export function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export function asArray<T = any>(value: any): T[] {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.items)) return value.items;
+  return [];
+}
+
+export function requiredRoles(claim: any): string[] {
+  const roles = [
+    ...(Array.isArray(claim?.reviewer_roles_required) ? claim.reviewer_roles_required : []),
+    ...(claim?.reviewer_role_required ? [claim.reviewer_role_required] : []),
+  ];
+  return [...new Set(roles.map((role) => text(role).toLowerCase()).filter(Boolean))];
+}
+
+export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {
+  const detail = text(scopeDetail).toLowerCase();
+  const broadScope = text(scope).toLowerCase();
+  return (
+    detail.includes("referral_only") ||
+    detail.includes("referral-only") ||
+    broadScope === "referral_only" ||
+    broadScope === "referral-only"
+  );
+}
+
+export function credentialMatchesReviewer({
+  credential,
+  user,
+  discipline,
+  credentialReference,
+}: {
+  credential: any;
+  user: any;
+  discipline: string;
+  credentialReference: string;
+}): boolean {
+  const userId = text(user?.id);
+  const email = text(user?.email).toLowerCase();
+  return Boolean(
+    credential &&
+    userId &&
+    credential.verification_status === "verified" &&
+    text(credential.reviewer_user_id) === userId &&
+    text(credential.reviewer_email).toLowerCase() === email &&
+    text(credential.discipline).toLowerCase() === discipline &&
+    text(credential.credential_reference) === credentialReference &&
+    text(credential.verified_by_user_id) &&
+    text(credential.verified_by_user_id) !== userId &&
+    text(credential.verified_at)
+  );
+}
+
+function eventTime(note: any): string {
+  return text(note?.created_date) || text(note?.decided_at);
+}
+
+function newest<T>(items: T[], getTime: (item: T) => string): T | null {
+  return items.reduce<T | null>((latest, item) => {
+    if (!latest || getTime(item) > getTime(latest)) return item;
+    return latest;
+  }, null);
+}
+
+export function latestCommittedReopen(notes: any[]): any | null {
+  const reopens = (notes || []).filter((note) =>
+    text(note?.note_text).startsWith(REOPEN_MARKER) &&
+    note?.workflow_event_committed === true
+  );
+  return newest(reopens, eventTime);
+}
+
+export function parseVerifiedDecision(note: any): {
+  decisionKey: string;
+  discipline: string;
+  at: string;
+} | null {
+  if (
+    note?.decision_committed !== true ||
+    note?.reviewer_qualification_verified !== true ||
+    !text(note?.reviewer_user_id)
+  ) return null;
+
+  const head = text(note?.note_text).split("\n")[0];
+  const raw = head.startsWith(SINGLE_DECISION_MARKER)
+    ? head.slice(SINGLE_DECISION_MARKER.length)
+    : head.startsWith(DECISION_MARKER)
+      ? head.slice(DECISION_MARKER.length)
+      : "";
+  if (!raw) return null;
+
+  const [decisionKey] = raw.split(" · ").map((part) => text(part));
+  if (!DECISION_KEYS.includes(decisionKey)) return null;
+
+  return {
+    decisionKey,
+    discipline: text(note?.reviewer_discipline).toLowerCase(),
+    at: eventTime(note),
+  };
+}
+
+export function latestVerifiedDecisionsByDiscipline(notes: any[]): Map<string, {
+  decisionKey: string;
+  discipline: string;
+  at: string;
+}> {
+  const decisions = new Map();
+  (notes || []).forEach((note) => {
+    const decision = parseVerifiedDecision(note);
+    if (!decision || !decision.discipline) return;
+    const current = decisions.get(decision.discipline);
+    if (!current || decision.at > current.at) decisions.set(decision.discipline, decision);
+  });
+  return decisions;
+}
+
+/**
+ * Server-side final approval rule. Old free-text notes and uncommitted writes
+ * cannot count as qualified decisions. Reopen events are ordered by timestamp,
+ * not API result order.
+ */
+export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
+  const roles = requiredRoles(claim);
+  if (!roles.length) return null;
+
+  const reopen = latestCommittedReopen(notes);
+  const decisions = latestVerifiedDecisionsByDiscipline(notes);
+  const currentRound = roles.map((role) => decisions.get(role))
+    .filter((decision) => decision && (!reopen || decision.at > eventTime(reopen)));
+
+  if (currentRound.length !== roles.length) return null;
+  if (currentRound.some((item) =>
+    item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence"
+  )) return null;
+
+  return currentRound.some((item) => item.decisionKey === "conditional")
+    ? "conditional"
+    : "approved";
+}
+
+export function approvalBlockers(claim: any, sources: any[], roles: string[]): string[] {
+  const blockers: string[] = [];
+  if (isReferralOnly(claim?.scope_detail, claim?.scope)) blockers.push("referral_only");
+  if (claim?.locator_verification_status !== "verified") blockers.push("locator_unverified");
+  if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
+  if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
+
+  if (text(claim?.scope).toLowerCase() === "safety" &&
+      !Array.isArray(claim?.limitations)) {
+    blockers.push("missing_safety_limitations");
+  }
+
+  if (roles.includes("regulatory_specialist")) {
+    const ids = [
+      ...(Array.isArray(claim?.source_ids) ? claim.source_ids : []),
+      ...(claim?.primary_source_id ? [claim.primary_source_id] : []),
+    ].map(text).filter(Boolean);
+    const regulatoryTypes = new Set(["guideline", "regulation", "official_label", "pharmacopoeia"]);
+    const backed = ids.some((id) => {
+      const source = (sources || []).find((item) => text(item?.source_id) === id);
+      if (!source || source.verification_status !== "verified") return false;
+      const jurisdiction = Array.isArray(source.jurisdiction) ? source.jurisdiction : [];
+      return regulatoryTypes.has(text(source.source_type)) || jurisdiction.includes("JO");
+    });
+    if (!backed) blockers.push("missing_verified_regulatory_source");
+  }
+
+  return blockers;
+}
