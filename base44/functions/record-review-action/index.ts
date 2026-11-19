@@ -220,21 +220,36 @@ async function reopenClaim(base44: any, user: any, body: any) {
     rationale: `Human review reopened; prior decisions preserved; ${reason}`,
   });
 
-  await base44.asServiceRole.entities.ReviewNote.update(note.id, { workflow_event_committed: true });
-
   try {
     const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
       status: "in_review",
+      review_round_started_at: at,
       version: (Number(claim.version) || 1) + 1,
       review_history: [
         ...(Array.isArray(claim.review_history) ? claim.review_history : []),
         historyLine(at, text(claim.status) || "draft", "in_review", text(user.full_name) || text(user.email), `reopened for review: ${reason}`),
       ],
     });
+
+    // Commit the separate workflow note only after the claim is safely moved
+    // out of patient-eligible status. The claim-level round timestamp remains
+    // authoritative if this final note update partially fails.
+    try {
+      await base44.asServiceRole.entities.ReviewNote.update(note.id, { workflow_event_committed: true });
+    } catch (error: any) {
+      return Response.json({
+        success: true,
+        claim: updated,
+        reopenNoteId: note.id,
+        warning: "The claim is in review and its round boundary is saved, but the reopen-note commit flag could not be updated. Reload and inspect the audit history.",
+        partialWrite: true,
+      }, { status: 207 });
+    }
+
     return Response.json({ success: true, claim: updated, reopenNoteId: note.id });
   } catch (error: any) {
     return responseError(
-      "The reopen event and audit log were saved, but the claim status update failed. Reload the claim before retrying.",
+      "The reopen note and audit log were saved, but the claim status and review-round boundary were not updated. The prior claim status remains unchanged; inspect the record before retrying.",
       500,
       "CLAIM_STATUS_UPDATE_FAILED",
       { partialWrite: true, reopenNoteId: note.id, detail: text(error?.message) }
@@ -256,6 +271,13 @@ async function recordDecision(base44: any, user: any, body: any) {
 
   const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId);
   if (!claim?.id) return responseError("Claim not found.", 404, "CLAIM_NOT_FOUND");
+  if (!["draft", "in_review"].includes(text(claim.status))) {
+    return responseError(
+      "This claim is already approved, conditional, or retired. Reopen it for a new review round before recording another decision.",
+      409,
+      "REOPEN_REQUIRED"
+    );
+  }
 
   const required = requiredRoles(claim);
   if (!required.includes(discipline)) {
