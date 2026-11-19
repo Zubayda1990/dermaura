@@ -103,10 +103,20 @@ describe("server-side multidisciplinary approval policy", () => {
     ])).toBe("conditional");
   });
 
-  it.each(["reject", "needs_more_evidence"])("never approves after a required %s decision", (decisionKey) => {
+  it("does not finalize a rejection until every required discipline has decided", () => {
+    expect(verifiedFinalStatusFor(multiRoleClaim, [
+      verifiedNote("dermatologist", "reject", "2026-11-19T11:00:00.000Z"),
+    ])).toBeNull();
+    expect(verifiedFinalStatusFor(multiRoleClaim, [
+      verifiedNote("dermatologist", "reject", "2026-11-19T11:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z"),
+    ])).toBe("retired");
+  });
+
+  it("keeps a claim in review when any required reviewer needs more evidence", () => {
     expect(verifiedFinalStatusFor(multiRoleClaim, [
       verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z"),
-      verifiedNote("cosmetic_scientist", decisionKey, "2026-11-19T12:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "needs_more_evidence", "2026-11-19T12:00:00.000Z"),
     ])).toBeNull();
   });
 
