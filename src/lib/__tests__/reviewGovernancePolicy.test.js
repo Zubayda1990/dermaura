@@ -166,6 +166,48 @@ describe("server-side multidisciplinary approval policy", () => {
     }, [], ["dermatologist"])).toContain("referral_only");
   });
 
+  it("requires an explicitly identity-verified primary source for approval", () => {
+    const claim = {
+      ...multiRoleClaim,
+      primary_source_id: "SRC-VERIFIED",
+      source_ids: ["SRC-VERIFIED"],
+    };
+    expect(approvalBlockers(claim, [{
+      source_id: "SRC-VERIFIED",
+      verification_status: "verified",
+      identity_verification_status: "internally_verified",
+      source_type: "textbook",
+    }], ["dermatologist"])).not.toContain("source_identity_unverified");
+
+    expect(approvalBlockers(claim, [{
+      source_id: "SRC-VERIFIED",
+      verification_status: "verified",
+      identity_verification_status: "",
+      source_type: "textbook",
+    }], ["dermatologist"])).toContain("source_identity_unverified");
+  });
+
+  it("requires explicit safety limitations before approval", () => {
+    const safetyClaim = {
+      ...multiRoleClaim,
+      scope: "safety",
+      primary_source_id: "SRC-VERIFIED",
+      source_ids: ["SRC-VERIFIED"],
+    };
+    const verifiedSource = [{
+      source_id: "SRC-VERIFIED",
+      verification_status: "verified",
+      identity_verification_status: "internally_verified",
+      source_type: "textbook",
+    }];
+
+    expect(approvalBlockers(safetyClaim, verifiedSource, ["dermatologist"])).toContain("missing_safety_limitations");
+    expect(approvalBlockers({
+      ...safetyClaim,
+      limitations: ["The finding is limited to the studied formulation."],
+    }, verifiedSource, ["dermatologist"])).not.toContain("missing_safety_limitations");
+  });
+
   it("blocks claims without a verified printed locator, quote, or Arabic wording", () => {
     expect(approvalBlockers({
       ...multiRoleClaim,
