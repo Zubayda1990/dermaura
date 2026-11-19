@@ -51,6 +51,7 @@ const CompetitionDemo = lazy(() => import('@/pages/CompetitionDemo'));
 const CompetitionBusiness = lazy(() => import('@/pages/CompetitionBusiness'));
 const CompetitionResearch = lazy(() => import('@/pages/CompetitionResearch'));
 const CompetitionPitch = lazy(() => import('@/pages/CompetitionPitch'));
+const CompetitionDeck = lazy(() => import('@/pages/CompetitionDeck'));
 const CompetitionCommandCenter = lazy(() => import('@/pages/CompetitionCommandCenter'));
 const AgentControlRoom = lazy(() => import('@/pages/AgentControlRoom'));
 const AgentEvaluationLab = lazy(() => import('@/pages/AgentEvaluationLab'));
@@ -162,6 +163,7 @@ const AuthenticatedApp = () => {
               <Route path="/competition-business" element={<CompetitionBusiness />} />
               <Route path="/competition-research" element={<CompetitionResearch />} />
               <Route path="/competition-pitch" element={<CompetitionPitch />} />
+              <Route path="/competition-deck" element={<CompetitionDeck />} />
               <Route path="/competition-command" element={<CompetitionCommandCenter />} />
               <Route path="/agent-control-room" element={<AgentControlRoom />} />
               <Route path="/agent-evaluation-lab" element={<AgentEvaluationLab />} />
