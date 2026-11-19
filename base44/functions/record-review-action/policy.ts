@@ -184,8 +184,10 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
 export function approvalBlockers(claim: any, sources: any[], roles: string[]): string[] {
   const blockers: string[] = [];
   if (isReferralOnly(claim?.scope_detail, claim?.scope)) blockers.push("referral_only");
+  if (!text(claim?.source_locator)) blockers.push("missing_printed_locator");
   if (claim?.locator_verification_status !== "verified") blockers.push("locator_unverified");
   if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
+  if (claim?.evidence_status !== "direct") blockers.push("evidence_not_direct");
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
 
   const sourceIds = [
@@ -197,7 +199,8 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[]): s
   if (
     !primarySource ||
     primarySource.verification_status !== "verified" ||
-    primarySource.identity_verification_status !== "internally_verified"
+    primarySource.identity_verification_status !== "internally_verified" ||
+    !text(primarySource.title)
   ) {
     blockers.push("source_identity_unverified");
   }
