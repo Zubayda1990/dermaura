@@ -101,6 +101,7 @@ export function parseVerifiedDecision(note: any): {
 } | null {
   if (
     note?.decision_committed !== true ||
+    note?.audit_log_committed !== true ||
     note?.reviewer_qualification_verified !== true ||
     !text(note?.reviewer_user_id) ||
     !text(note?.reviewer_credential_id)
