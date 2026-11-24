@@ -5,7 +5,18 @@ import { Search } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 
-/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive>, React.ComponentPropsWithoutRef<typeof CommandPrimitive>>} */
+/**
+ * @typedef {React.HTMLAttributes<HTMLDivElement> & {
+ *   filter?: (value: string, search: string, keywords?: string[]) => number;
+ *   shouldFilter?: boolean;
+ *   value?: string;
+ *   defaultValue?: string;
+ *   onValueChange?: (value: string) => void;
+ *   loop?: boolean;
+ * }} CommandProps
+ */
+
+/** @type {React.ForwardRefRenderFunction<HTMLDivElement, CommandProps>} */
 const CommandRender = ({ className, ...props }, ref) => (
   <CommandPrimitive
     ref={ref}
@@ -84,9 +95,11 @@ const CommandGroup = React.forwardRef(CommandGroupRender)
 
 CommandGroup.displayName = CommandPrimitive.Group.displayName
 
-const CommandSeparator = React.forwardRef(({ className, ...props }, ref) => (
+/** @type {React.ForwardRefRenderFunction<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>} */
+const CommandSeparatorRender = ({ className, ...props }, ref) => (
   <CommandPrimitive.Separator ref={ref} className={cn("-mx-1 h-px bg-border", className)} {...props} />
-))
+);
+const CommandSeparator = React.forwardRef(CommandSeparatorRender)
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
 /** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.Item>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>>} */
