@@ -84,8 +84,9 @@ describe("scoped reviewer access", () => {
     const ordinaryUser = { ...user, role: "user" };
     expect(verifiedReviewerDisciplines([
       { ...verifiedCredential, verification_status: "pending" },
-      { ...verifiedCredential, id: "credential-2", credential_reference: "OTHER" },
-      { ...verifiedCredential, id: "credential-3", verified_by_user_id: user.id },
+      { ...verifiedCredential, id: "credential-2", verification_status: "revoked" },
+      { ...verifiedCredential, id: "credential-3", reviewer_user_id: "another-account" },
+      { ...verifiedCredential, id: "credential-4", verified_by_user_id: user.id },
     ], ordinaryUser)).toEqual([]);
   });
 
