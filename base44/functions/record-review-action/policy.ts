@@ -252,7 +252,7 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
   if (!roles.length || pendingVerifiedRoles(claim, notes).length) return null;
 
   const decisions = latestVerifiedDecisionsByDiscipline(notes);
-  const currentRound: Array<{ decisionKey: string; discipline: string; at: string }> = [];
+  const currentRound: Array<{ decisionKey: string; discipline: string; reviewerUserId: string; at: string }> = [];
   for (const role of roles) {
     const decision = decisions.get(role);
     if (!decision) return null;
