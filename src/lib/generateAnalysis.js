@@ -225,6 +225,29 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     clinicalEntries
   );
 
+  // A zero-match result cannot support a personalized assessment or routine.
+  // Stop before retrieving additional context or invoking the language model.
+  if (matchedEntries.length === 0) {
+    throw Object.assign(
+      new Error("No reviewed clinical evidence is available for this selection."),
+      { kind: "insufficient_evidence" }
+    );
+  }
+
+  // Medical-condition records are referral-only. If no cosmetic record remains,
+  // do not ask the model to create personal scores or findings from those records.
+  const controls = safetyControlsEnabled();
+  const { routineEligible, referralOnly } = controls
+    ? partitionClinicalEntries(matchedEntries)
+    : { routineEligible: matchedEntries, referralOnly: [] };
+
+  if (controls && routineEligible.length === 0 && referralOnly.length > 0) {
+    throw Object.assign(
+      new Error("The selected records require medical referral, not cosmetic assessment."),
+      { kind: "referral_only" }
+    );
+  }
+
   // Bilingual knowledge-base references (status: "Pending scientific review").
   // Retrieved only when a record's topic is actually touched by this profile's
   // actives, herbs, concerns, or skin type — the clinical database above stays
@@ -245,14 +268,6 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     ),
     "en"
   );
-
-  // Phase 0: a record naming a medical disease may not feed routine steps — it
-  // is handed to the prompt as referral-only and produces a deterministic
-  // referral alert instead of actives and herbs.
-  const controls = safetyControlsEnabled();
-  const { routineEligible, referralOnly } = controls
-    ? partitionClinicalEntries(matchedEntries)
-    : { routineEligible: matchedEntries, referralOnly: [] };
 
   // No substitutes: when nothing matches the profile, the prompt is told so
   // explicitly instead of being handed unrelated clinical rows.
