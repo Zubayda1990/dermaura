@@ -7,6 +7,8 @@ import {
   approvalBlockers,
   asArray,
   credentialMatchesReviewer,
+  canIndependentlyVerifyCredential,
+  reviewerHasOtherDisciplineDecision,
   requiredRoles,
   pendingVerifiedRoles,
   pendingReviewerRoles,
@@ -92,8 +94,12 @@ async function verifyCredential(base44: any, user: any, body: any) {
   if (credential.verification_status !== "pending") {
     return responseError("Only pending credentials can be verified. Revoke or register a new record when appropriate.", 409, "CREDENTIAL_NOT_PENDING");
   }
-  if (text(credential.reviewer_user_id) === text(user.id)) {
-    return responseError("A reviewer cannot verify their own credential. Another administrator must complete this check.", 403, "SELF_VERIFICATION_BLOCKED");
+  if (!canIndependentlyVerifyCredential(credential, user)) {
+    return responseError(
+      "The verifier must be different from both the reviewer and the administrator who registered the credential.",
+      403,
+      "INDEPENDENT_VERIFIER_REQUIRED"
+    );
   }
 
   const reviewer = await base44.asServiceRole.entities.User.get(credential.reviewer_user_id);
@@ -490,6 +496,13 @@ async function recordDecision(base44: any, user: any, body: any) {
   const existingNotes = asArray(await base44.asServiceRole.entities.ReviewNote.filter({
     claim_id: claim.claim_id,
   }));
+  if (reviewerHasOtherDisciplineDecision(claim, existingNotes, user.id, discipline)) {
+    return responseError(
+      "A different authenticated reviewer must cover each required discipline. This account has already submitted a decision under another discipline in the current round.",
+      403,
+      "MULTIDISCIPLINARY_REVIEWER_SEPARATION_REQUIRED"
+    );
+  }
   if (!pendingVerifiedRoles(claim, existingNotes).includes(discipline)) {
     return responseError(
       "This discipline already has a committed decision in the current review round. Reopen the claim before recording a replacement decision.",
