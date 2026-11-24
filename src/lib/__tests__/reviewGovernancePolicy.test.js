@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalBlockers,
+  canIndependentlyVerifyCredential,
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
   pendingReviewerRoles,
+  reviewerHasOtherDisciplineDecision,
   reviewerQueueClaims,
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
@@ -23,6 +25,7 @@ const verifiedCredential = {
   discipline: "dermatologist",
   credential_reference: "LIC-12345",
   verification_status: "verified",
+  registered_by_user_id: "user-registration-admin",
   verified_by_user_id: "user-independent-admin",
   verified_at: "2026-11-19T10:00:00.000Z",
 };
@@ -74,6 +77,15 @@ describe("protected review note formatting", () => {
     expect(reopen.includes("\\n")).toBe(false);
   });
 });
+describe("independent credential verification", () => {
+  it("requires the verifier to be different from both reviewer and registrar", () => {
+    expect(canIndependentlyVerifyCredential(verifiedCredential, { id: "user-independent-admin" })).toBe(true);
+    expect(canIndependentlyVerifyCredential(verifiedCredential, { id: user.id })).toBe(false);
+    expect(canIndependentlyVerifyCredential(verifiedCredential, { id: "user-registration-admin" })).toBe(false);
+    expect(canIndependentlyVerifyCredential(verifiedCredential, { id: "" })).toBe(false);
+  });
+});
+
 describe("scoped reviewer access", () => {
   it("recognizes verified reviewer credentials on ordinary user accounts", () => {
     const ordinaryUser = { ...user, role: "user" };
@@ -109,6 +121,38 @@ describe("scoped reviewer access", () => {
     expect(reviewerQueueClaims(claims, notes, ["dermatologist"])).toEqual([]);
     expect(reviewerQueueClaims(claims, notes, ["cosmetic_scientist"]).map((claim) => claim.claim_id))
       .toEqual(["ZG-TEST-001"]);
+  });
+
+  it("requires different reviewer accounts for separate required disciplines", () => {
+    const sameReviewerDermatologist = verifiedNote(
+      "dermatologist",
+      "approve",
+      "2026-11-19T11:00:00.000Z",
+      { reviewer_user_id: "same-reviewer-account" }
+    );
+    const sameReviewerScientist = verifiedNote(
+      "cosmetic_scientist",
+      "approve",
+      "2026-11-19T12:00:00.000Z",
+      { reviewer_user_id: "same-reviewer-account" }
+    );
+
+    expect(reviewerHasOtherDisciplineDecision(
+      multiRoleClaim,
+      [sameReviewerDermatologist],
+      "same-reviewer-account",
+      "cosmetic_scientist"
+    )).toBe(true);
+    expect(reviewerHasOtherDisciplineDecision(
+      multiRoleClaim,
+      [sameReviewerDermatologist],
+      "different-reviewer-account",
+      "cosmetic_scientist"
+    )).toBe(false);
+    expect(verifiedFinalStatusFor(
+      multiRoleClaim,
+      [sameReviewerDermatologist, sameReviewerScientist]
+    )).toBeNull();
   });
 
   it("removes a discipline from a reviewer's worklist after its current-round decision is committed", () => {
