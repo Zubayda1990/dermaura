@@ -43,7 +43,6 @@ export default function ReviewerWorkbench() {
     () => new URLSearchParams(window.location.search).get("claim") || null
   );
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [loadErrorCode, setLoadErrorCode] = useState("");
 
@@ -118,10 +117,8 @@ export default function ReviewerWorkbench() {
   const labelFor = (role) =>
     DISCIPLINES.find((item) => item.key === role)?.[isAr ? "ar" : "en"] || role;
 
-  const handleDecision = async () => {
-    setSaving(true);
-    await loadQueue();
-    setSaving(false);
+  const handleDecision = () => {
+    loadQueue();
   };
 
   if (isLoadingAuth || !authChecked) {
