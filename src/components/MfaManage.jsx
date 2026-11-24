@@ -4,7 +4,7 @@ import { Loader2, Smartphone, MessageSquare } from "lucide-react";
 import MfaMethodSetup from "@/components/MfaMethodSetup";
 import { CodeField, MfaHeader, MfaNotice, ResendLine, useCooldown } from "@/components/MfaParts";
 
-/** @type {const} */
+/** @type {Array<{id: "totp" | "sms"; name: string; icon: typeof Smartphone; description: string}>} */
 const METHODS = [
   { id: "totp", name: "Authenticator app", icon: Smartphone,
     description: "Use an app like Google Authenticator or Duo to generate secure sign-in codes." },
