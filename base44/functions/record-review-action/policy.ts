@@ -82,6 +82,18 @@ export function credentialMatchesReviewer({
   );
 }
 
+/** The person who registered a credential cannot be its independent verifier. */
+export function canIndependentlyVerifyCredential(credential: any, user: any): boolean {
+  const userId = text(user?.id);
+  return Boolean(
+    userId &&
+    text(credential?.reviewer_user_id) &&
+    text(credential?.reviewer_user_id) !== userId &&
+    text(credential?.registered_by_user_id) &&
+    text(credential?.registered_by_user_id) !== userId
+  );
+}
+
 /** Disciplines are derived only from credentials bound to the signed-in account. */
 export function verifiedReviewerDisciplines(credentials: any[], user: any): string[] {
   return [...new Set(asArray(credentials)
@@ -123,6 +135,7 @@ export function latestCommittedReopen(notes: any[]): any | null {
 export function parseVerifiedDecision(note: any): {
   decisionKey: string;
   discipline: string;
+  reviewerUserId: string;
   at: string;
 } | null {
   if (
@@ -147,6 +160,7 @@ export function parseVerifiedDecision(note: any): {
   return {
     decisionKey,
     discipline: text(note?.reviewer_discipline).toLowerCase(),
+    reviewerUserId: text(note?.reviewer_user_id),
     at: eventTime(note),
   };
 }
@@ -214,6 +228,24 @@ export function reviewerQueueClaims(claims: any[], notes: any[], reviewerDiscipl
   });
 }
 
+export function reviewerHasOtherDisciplineDecision(
+  claim: any,
+  notes: any[],
+  reviewerUserId: string,
+  discipline: string
+): boolean {
+  const userId = text(reviewerUserId);
+  const currentDiscipline = text(discipline).toLowerCase();
+  if (!userId || !currentDiscipline) return false;
+  const roundStartedAt = currentReviewRoundStartedAt(claim, notes);
+  const decisions = latestVerifiedDecisionsByDiscipline(notes);
+  return [...decisions.values()].some((decision) =>
+    decision.reviewerUserId === userId &&
+    decision.discipline !== currentDiscipline &&
+    (!roundStartedAt || decision.at > roundStartedAt)
+  );
+}
+
 export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
   const roles = requiredRoles(claim);
   if (!roles.length || pendingVerifiedRoles(claim, notes).length) return null;
@@ -225,6 +257,11 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
     if (!decision) return null;
     currentRound.push(decision);
   }
+
+  // A multidisciplinary review requires different authenticated people for
+  // each required discipline; one account cannot satisfy two review roles.
+  const reviewerIds = new Set(currentRound.map((item) => item.reviewerUserId).filter(Boolean));
+  if (reviewerIds.size !== roles.length) return null;
 
   if (currentRound.some((item) => item.decisionKey === "needs_more_evidence")) return null;
   if (currentRound.some((item) => item.decisionKey === "reject")) return "retired";
