@@ -14,7 +14,7 @@ const CommandRender = ({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-));
+);
 const Command = React.forwardRef(CommandRender)
 Command.displayName = CommandPrimitive.displayName
 
@@ -46,7 +46,7 @@ const CommandInputRender = ({ className, ...props }, ref) => (
       )}
       {...props} />
   </div>
-));
+);
 const CommandInput = React.forwardRef(CommandInputRender)
 
 CommandInput.displayName = CommandPrimitive.Input.displayName
@@ -57,7 +57,7 @@ const CommandListRender = ({ className, ...props }, ref) => (
     ref={ref}
     className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
     {...props} />
-));
+);
 const CommandList = React.forwardRef(CommandListRender)
 
 CommandList.displayName = CommandPrimitive.List.displayName
@@ -65,7 +65,7 @@ CommandList.displayName = CommandPrimitive.List.displayName
 /** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.Empty>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>>} */
 const CommandEmptyRender = (props, ref) => (
   <CommandPrimitive.Empty ref={ref} className="py-6 text-center text-sm" {...props} />
-));
+);
 const CommandEmpty = React.forwardRef(CommandEmptyRender)
 
 CommandEmpty.displayName = CommandPrimitive.Empty.displayName
@@ -79,7 +79,7 @@ const CommandGroupRender = ({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-));
+);
 const CommandGroup = React.forwardRef(CommandGroupRender)
 
 CommandGroup.displayName = CommandPrimitive.Group.displayName
@@ -98,7 +98,7 @@ const CommandItemRender = ({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-));
+);
 const CommandItem = React.forwardRef(CommandItemRender)
 
 CommandItem.displayName = CommandPrimitive.Item.displayName
