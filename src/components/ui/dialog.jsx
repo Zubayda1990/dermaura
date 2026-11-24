@@ -23,7 +23,7 @@ const DialogOverlayRender = ({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-));
+);
 const DialogOverlay = React.forwardRef(DialogOverlayRender)
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
@@ -76,7 +76,7 @@ const DialogTitleRender = ({ className, ...props }, ref) => (
     ref={ref}
     className={cn("text-lg font-semibold leading-none tracking-tight", className)}
     {...props} />
-));
+);
 const DialogTitle = React.forwardRef(DialogTitleRender)
 DialogTitle.displayName = DialogPrimitive.Title.displayName
 
@@ -86,7 +86,7 @@ const DialogDescriptionRender = ({ className, ...props }, ref) => (
     ref={ref}
     className={cn("text-sm text-muted-foreground", className)}
     {...props} />
-));
+);
 const DialogDescription = React.forwardRef(DialogDescriptionRender)
 DialogDescription.displayName = DialogPrimitive.Description.displayName
 
