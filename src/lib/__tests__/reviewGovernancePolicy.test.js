@@ -4,7 +4,10 @@ import {
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
+  pendingReviewerRoles,
+  reviewerQueueClaims,
   verifiedFinalStatusFor,
+  verifiedReviewerDisciplines,
 } from "../../../base44/functions/record-review-action/policy.ts";
 
 const user = {
@@ -71,6 +74,52 @@ describe("protected review note formatting", () => {
     expect(reopen.includes("\\n")).toBe(false);
   });
 });
+describe("scoped reviewer access", () => {
+  it("recognizes verified reviewer credentials on ordinary user accounts", () => {
+    const ordinaryUser = { ...user, role: "user" };
+    expect(verifiedReviewerDisciplines([verifiedCredential], ordinaryUser)).toEqual(["dermatologist"]);
+  });
+
+  it("does not derive reviewer access from pending, revoked, or mismatched credentials", () => {
+    const ordinaryUser = { ...user, role: "user" };
+    expect(verifiedReviewerDisciplines([
+      { ...verifiedCredential, verification_status: "pending" },
+      { ...verifiedCredential, id: "credential-2", credential_reference: "OTHER" },
+      { ...verifiedCredential, id: "credential-3", verified_by_user_id: user.id },
+    ], ordinaryUser)).toEqual([]);
+  });
+
+  it("returns only claims that still need one of the reviewer's verified disciplines", () => {
+    const claims = [
+      { ...multiRoleClaim, status: "in_review" },
+      { ...multiRoleClaim, claim_id: "ZG-TEST-002", status: "approved" },
+      {
+        ...multiRoleClaim,
+        claim_id: "ZG-TEST-003",
+        status: "in_review",
+        reviewer_roles_required: ["pharmacist"],
+        reviewer_role_required: "pharmacist",
+      },
+    ];
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z"),
+    ];
+
+    expect(reviewerQueueClaims(claims, notes, ["dermatologist"])).toEqual([]);
+    expect(reviewerQueueClaims(claims, notes, ["cosmetic_scientist"]).map((claim) => claim.claim_id))
+      .toEqual(["ZG-TEST-001"]);
+  });
+
+  it("removes a discipline from a reviewer's worklist after its current-round decision is committed", () => {
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z"),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z"),
+    ];
+    expect(pendingReviewerRoles(multiRoleClaim, notes, ["dermatologist"])).toEqual([]);
+    expect(pendingReviewerRoles(multiRoleClaim, notes, ["cosmetic_scientist"])).toEqual([]);
+  });
+});
+
 describe("protected reviewer credential policy", () => {
   it("accepts a verified credential only for its exact authenticated user, discipline, email, and reference", () => {
     expect(credentialMatchesReviewer({
