@@ -53,12 +53,12 @@ export default function ReviewerCredentialPanel() {
         base44.entities.User.list(),
         base44.entities.ReviewerCredential.list("-created_date"),
       ]);
-      const admins = (userList || []).filter((item) => item.role === "admin");
-      if (user?.role === "admin" && !admins.some((item) => item.id === user.id)) admins.unshift(user);
-      setUsers(admins);
+      const accounts = (userList || []).filter((item) => ["admin", "user"].includes(item.role));
+      if (user?.id && !accounts.some((item) => item.id === user.id)) accounts.unshift(user);
+      setUsers(accounts);
       setCredentials(credentialList || []);
-      if (!reviewerUserId && admins.length) {
-        const defaultReviewer = admins.find((item) => item.id === user?.id) || admins[0];
+      if (!reviewerUserId && accounts.length) {
+        const defaultReviewer = accounts.find((item) => item.id === user?.id) || accounts[0];
         setReviewerUserId(defaultReviewer.id);
       }
     } catch (e) {
@@ -184,7 +184,7 @@ export default function ReviewerCredentialPanel() {
             <h3 className="text-xs font-semibold mb-3">{isAr ? "تسجيل مؤهل جديد" : "Register a credential"}</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>{isAr ? "حساب المراجع (مسؤول في العيادة)" : "Reviewer account (clinic administrator)"}</label>
+                <label className={labelClass}>{isAr ? "حساب المراجع في العيادة" : "Reviewer account in this app"}</label>
                 {users.length ? (
                   <select value={reviewerUserId} onChange={(e) => setReviewerUserId(e.target.value)} className={inputClass}>
                     {users.map((item) => (
