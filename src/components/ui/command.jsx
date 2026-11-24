@@ -5,7 +5,8 @@ import { Search } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 
-const Command = React.forwardRef(({ className, ...props }, ref) => (
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive>, React.ComponentPropsWithoutRef<typeof CommandPrimitive>>} */
+const CommandRender = ({ className, ...props }, ref) => (
   <CommandPrimitive
     ref={ref}
     className={cn(
@@ -13,7 +14,8 @@ const Command = React.forwardRef(({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-))
+));
+const Command = React.forwardRef(CommandRender)
 Command.displayName = CommandPrimitive.displayName
 
 const CommandDialog = ({
@@ -32,7 +34,8 @@ const CommandDialog = ({
   );
 }
 
-const CommandInput = React.forwardRef(({ className, ...props }, ref) => (
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.Input>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>>} */
+const CommandInputRender = ({ className, ...props }, ref) => (
   <div className="flex items-center border-b px-3" cmdk-input-wrapper="">
     <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
     <CommandPrimitive.Input
@@ -43,26 +46,32 @@ const CommandInput = React.forwardRef(({ className, ...props }, ref) => (
       )}
       {...props} />
   </div>
-))
+));
+const CommandInput = React.forwardRef(CommandInputRender)
 
 CommandInput.displayName = CommandPrimitive.Input.displayName
 
-const CommandList = React.forwardRef(({ className, ...props }, ref) => (
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.List>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.List>>} */
+const CommandListRender = ({ className, ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
     className={cn("max-h-[300px] overflow-y-auto overflow-x-hidden", className)}
     {...props} />
-))
+));
+const CommandList = React.forwardRef(CommandListRender)
 
 CommandList.displayName = CommandPrimitive.List.displayName
 
-const CommandEmpty = React.forwardRef((props, ref) => (
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.Empty>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.Empty>>} */
+const CommandEmptyRender = (props, ref) => (
   <CommandPrimitive.Empty ref={ref} className="py-6 text-center text-sm" {...props} />
-))
+));
+const CommandEmpty = React.forwardRef(CommandEmptyRender)
 
 CommandEmpty.displayName = CommandPrimitive.Empty.displayName
 
-const CommandGroup = React.forwardRef(({ className, ...props }, ref) => (
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.Group>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.Group>>} */
+const CommandGroupRender = ({ className, ...props }, ref) => (
   <CommandPrimitive.Group
     ref={ref}
     className={cn(
@@ -70,7 +79,8 @@ const CommandGroup = React.forwardRef(({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-))
+));
+const CommandGroup = React.forwardRef(CommandGroupRender)
 
 CommandGroup.displayName = CommandPrimitive.Group.displayName
 
@@ -79,7 +89,8 @@ const CommandSeparator = React.forwardRef(({ className, ...props }, ref) => (
 ))
 CommandSeparator.displayName = CommandPrimitive.Separator.displayName
 
-const CommandItem = React.forwardRef(({ className, ...props }, ref) => (
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof CommandPrimitive.Item>, React.ComponentPropsWithoutRef<typeof CommandPrimitive.Item>>} */
+const CommandItemRender = ({ className, ...props }, ref) => (
   <CommandPrimitive.Item
     ref={ref}
     className={cn(
@@ -87,7 +98,8 @@ const CommandItem = React.forwardRef(({ className, ...props }, ref) => (
       className
     )}
     {...props} />
-))
+));
+const CommandItem = React.forwardRef(CommandItemRender)
 
 CommandItem.displayName = CommandPrimitive.Item.displayName
 
