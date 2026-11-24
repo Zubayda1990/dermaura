@@ -9,6 +9,9 @@ import {
   credentialMatchesReviewer,
   requiredRoles,
   pendingVerifiedRoles,
+  pendingReviewerRoles,
+  reviewerQueueClaims,
+  verifiedReviewerDisciplines,
   currentReviewRoundStartedAt,
   formatDecisionNote,
   formatReopenNote,
@@ -34,13 +37,6 @@ function historyLine(at: string, from: string, to: string, actor: string, ration
   return `${at} · ${from} → ${to} · ${actor} · ${rationale}`;
 }
 
-async function requireAdmin(base44: any) {
-  const user = await base44.auth.me();
-  if (!user?.id) throw Object.assign(new Error("Authentication required"), { status: 401, code: "UNAUTHENTICATED" });
-  if (user.role !== "admin") throw Object.assign(new Error("Administrator access is required"), { status: 403, code: "ADMIN_REQUIRED" });
-  return user;
-}
-
 async function registerCredential(base44: any, user: any, body: any) {
   const reviewerUserId = text(body.reviewerUserId);
   const discipline = text(body.discipline).toLowerCase();
@@ -51,8 +47,8 @@ async function registerCredential(base44: any, user: any, body: any) {
   }
 
   const reviewer = await base44.asServiceRole.entities.User.get(reviewerUserId);
-  if (!reviewer?.id || reviewer.role !== "admin") {
-    return responseError("The reviewer must be an existing administrator account.", 422, "REVIEWER_ACCOUNT_INVALID");
+  if (!reviewer?.id || !["admin", "user"].includes(text(reviewer.role))) {
+    return responseError("The reviewer must be an existing account in this app.", 422, "REVIEWER_ACCOUNT_INVALID");
   }
 
   const existing = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
@@ -101,7 +97,7 @@ async function verifyCredential(base44: any, user: any, body: any) {
   }
 
   const reviewer = await base44.asServiceRole.entities.User.get(credential.reviewer_user_id);
-  if (!reviewer?.id || reviewer.role !== "admin" || text(reviewer.email).toLowerCase() !== text(credential.reviewer_email).toLowerCase()) {
+  if (!reviewer?.id || !["admin", "user"].includes(text(reviewer.role)) || text(reviewer.email).toLowerCase() !== text(credential.reviewer_email).toLowerCase()) {
     return responseError("The registered reviewer account no longer matches the credential record.", 409, "REVIEWER_ACCOUNT_MISMATCH");
   }
 
@@ -132,6 +128,57 @@ async function revokeCredential(base44: any, user: any, body: any) {
     revocation_reason: reason,
   });
   return Response.json({ success: true, credential: updated });
+}
+
+async function getReviewerQueue(base44: any, user: any) {
+  const credentials = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
+    reviewer_user_id: user.id,
+    verification_status: "verified",
+  }));
+  const disciplines = verifiedReviewerDisciplines(credentials, user);
+  if (!disciplines.length) {
+    return responseError(
+      "No independently verified reviewer discipline is linked to this account.",
+      403,
+      "VERIFIED_CREDENTIAL_REQUIRED"
+    );
+  }
+
+  const [allClaims, allNotes, allSources] = await Promise.all([
+    base44.asServiceRole.entities.KnowledgeClaim.list(),
+    base44.asServiceRole.entities.ReviewNote.list("-created_date"),
+    base44.asServiceRole.entities.KnowledgeSource.list(),
+  ]);
+
+  const claims = reviewerQueueClaims(
+    asArray(allClaims),
+    asArray(allNotes),
+    disciplines
+  );
+  const claimIds = new Set(claims.map((claim) => text(claim.claim_id)));
+  const notes = asArray(allNotes).filter((note) => claimIds.has(text(note.claim_id)));
+  const sourceIds = new Set(
+    claims.flatMap((claim) => [
+      ...(Array.isArray(claim.source_ids) ? claim.source_ids : []),
+      claim.primary_source_id,
+    ]).map(text).filter(Boolean)
+  );
+  const sources = asArray(allSources).filter((source) => sourceIds.has(text(source.source_id)));
+  const queue = claims.map((claim) => {
+    const claimNotes = notes.filter((note) => text(note.claim_id) === text(claim.claim_id));
+    return {
+      claim,
+      pendingDisciplines: pendingReviewerRoles(claim, claimNotes, disciplines),
+    };
+  });
+
+  return Response.json({
+    success: true,
+    reviewerDisciplines: disciplines,
+    queue,
+    notes,
+    sources,
+  });
 }
 
 async function saveGenericNote(base44: any, user: any, body: any) {
@@ -440,6 +487,17 @@ async function recordDecision(base44: any, user: any, body: any) {
     );
   }
 
+  const existingNotes = asArray(await base44.asServiceRole.entities.ReviewNote.filter({
+    claim_id: claim.claim_id,
+  }));
+  if (!pendingVerifiedRoles(claim, existingNotes).includes(discipline)) {
+    return responseError(
+      "This discipline already has a committed decision in the current review round. Reopen the claim before recording a replacement decision.",
+      409,
+      "DISCIPLINE_ALREADY_REVIEWED"
+    );
+  }
+
   if ((decisionKey === "approve" || decisionKey === "conditional")) {
     const sourceIds = [
       ...(Array.isArray(claim.source_ids) ? claim.source_ids : []),
@@ -540,10 +598,24 @@ Deno.serve(async (req: Request) => {
 
   try {
     const base44 = createClientFromRequest(req);
-    const user = await requireAdmin(base44);
+    const user = await base44.auth.me();
+    if (!user?.id) throw Object.assign(new Error("Authentication required"), { status: 401, code: "UNAUTHENTICATED" });
     const body = await req.json().catch(() => ({}));
     const action = text(body?.action);
 
+    const adminOnlyActions = new Set([
+      "register_credential",
+      "verify_credential",
+      "revoke_credential",
+      "note",
+      "reopen",
+      "reconcile_claim_status",
+    ]);
+    if (adminOnlyActions.has(action) && user.role !== "admin") {
+      return responseError("Administrator access is required for this action.", 403, "ADMIN_REQUIRED");
+    }
+
+    if (action === "reviewer_queue") return await getReviewerQueue(base44, user);
     if (action === "register_credential") return await registerCredential(base44, user, body);
     if (action === "verify_credential") return await verifyCredential(base44, user, body);
     if (action === "revoke_credential") return await revokeCredential(base44, user, body);
