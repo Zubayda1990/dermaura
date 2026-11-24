@@ -15,6 +15,7 @@ export const DECISION_KEYS = Object.freeze([
   "reject",
   "needs_more_evidence",
 ]);
+
 /** Keep audit metadata and reviewer rationale on distinct, real text lines. */
 export function formatDecisionNote(marker: string, decisionKey: string, verdict: string, rationale: string): string {
   return `${marker}${decisionKey} · ${verdict}\n${text(rationale)}`;
@@ -79,6 +80,22 @@ export function credentialMatchesReviewer({
     text(credential.verified_by_user_id) !== userId &&
     text(credential.verified_at)
   );
+}
+
+/** Disciplines are derived only from credentials bound to the signed-in account. */
+export function verifiedReviewerDisciplines(credentials: any[], user: any): string[] {
+  return [...new Set(asArray(credentials)
+    .filter((credential) => {
+      const discipline = text(credential?.discipline).toLowerCase();
+      return REVIEWER_DISCIPLINES.includes(discipline as any) &&
+        credentialMatchesReviewer({
+          credential,
+          user,
+          discipline,
+          credentialReference: text(credential?.credential_reference),
+        });
+    })
+    .map((credential) => text(credential.discipline).toLowerCase()))];
 }
 
 function eventTime(note: any): string {
@@ -167,6 +184,33 @@ export function pendingVerifiedRoles(claim: any, notes: any[]): string[] {
   return roles.filter((role) => {
     const decision = decisions.get(role);
     return !decision || Boolean(roundStartedAt && decision.at <= roundStartedAt);
+  });
+}
+
+/** Required review disciplines still waiting for this account's verified credentials. */
+export function pendingReviewerRoles(claim: any, notes: any[], reviewerDisciplines: string[]): string[] {
+  const allowed = new Set(asArray(reviewerDisciplines).map((role) => text(role).toLowerCase()));
+  return pendingVerifiedRoles(claim, notes).filter((role) => allowed.has(role));
+}
+
+/**
+ * A reviewer queue includes only draft/in-review claims which still need one of
+ * this account's verified disciplines. It never returns completed or unrelated
+ * claims, and it honors the current review-round boundary.
+ */
+export function reviewerQueueClaims(claims: any[], notes: any[], reviewerDisciplines: string[]): any[] {
+  const notesByClaim = new Map<string, any[]>();
+  asArray(notes).forEach((note) => {
+    const claimId = text(note?.claim_id);
+    if (!claimId) return;
+    const list = notesByClaim.get(claimId) || [];
+    list.push(note);
+    notesByClaim.set(claimId, list);
+  });
+
+  return asArray(claims).filter((claim) => {
+    if (!["draft", "in_review"].includes(text(claim?.status))) return false;
+    return pendingReviewerRoles(claim, notesByClaim.get(text(claim?.claim_id)) || [], reviewerDisciplines).length > 0;
   });
 }
 
