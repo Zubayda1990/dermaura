@@ -239,7 +239,9 @@ export default function ReviewerCredentialPanel() {
           ) : (
             <div className="space-y-2">
               {credentials.map((credential) => {
-                const ownCredential = credential.reviewer_user_id === user?.id;
+                const isReviewer = credential.reviewer_user_id === user?.id;
+                const isRegistrar = credential.registered_by_user_id === user?.id;
+                const cannotVerify = isReviewer || isRegistrar;
                 const draft = verificationDrafts[credential.id] || {};
                 return (
                   <div key={credential.id} className="rounded-2xl border border-border p-3">
@@ -258,16 +260,20 @@ export default function ReviewerCredentialPanel() {
                     {credential.verification_status === "pending" && (
                       <div className="mt-3 space-y-2 border-t border-border pt-3">
                         <p className="text-[10px] text-muted-foreground">
-                          {ownCredential
-                            ? (isAr ? "لا يمكنك توثيق مؤهلك بنفسك. يجب أن ينفذ التحقق مسؤول آخر." : "You cannot verify your own credential. Another administrator must complete the check.")
-                            : (isAr ? "راجعي مصدرًا مهنيًا فعليًا واكتبي ما تم التحقق منه." : "Consult an actual professional registry or issuer and record what was checked.")}
+                          {cannotVerify
+                            ? (isAr
+                              ? "لا يمكنك التحقق إذا كنتِ المراجع أو من سجّل المؤهل. يجب أن ينفذ التحقق مسؤول آخر."
+                              : "The verifier must be different from both the reviewer and the administrator who registered this credential.")
+                            : (isAr
+                              ? "راجعي مصدرًا مهنيًا فعليًا واكتبي ما تمت مطابقته من بيانات الترخيص."
+                              : "Consult the actual professional registry or issuer and record which licence details were matched.")}
                         </p>
                         <input
                           value={draft.source || ""}
                           onChange={(e) => updateVerificationDraft(credential.id, "source", e.target.value)}
                           className={inputClass}
                           placeholder={isAr ? "رابط أو مرجع جهة التحقق الرسمية" : "Official registry or issuing authority reference"}
-                          disabled={ownCredential}
+                          disabled={cannotVerify}
                         />
                         <textarea
                           value={draft.notes || ""}
@@ -275,9 +281,9 @@ export default function ReviewerCredentialPanel() {
                           className={inputClass}
                           rows={2}
                           placeholder={isAr ? "ما الذي تمت مطابقته؟" : "What details did you match?"}
-                          disabled={ownCredential}
+                          disabled={cannotVerify}
                         />
-                        <button type="button" onClick={() => verify(credential)} disabled={ownCredential || saving === credential.id || !draft.source?.trim() || !draft.notes?.trim()} className="inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+                        <button type="button" onClick={() => verify(credential)} disabled={cannotVerify || saving === credential.id || !draft.source?.trim() || !draft.notes?.trim()} className="inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
                           {saving === credential.id ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <ShieldCheck className="w-4 h-4 me-2" />}
                           {isAr ? "تحقق مستقل" : "Verify independently"}
                         </button>
