@@ -168,6 +168,7 @@ export function parseVerifiedDecision(note: any): {
 export function latestVerifiedDecisionsByDiscipline(notes: any[]): Map<string, {
   decisionKey: string;
   discipline: string;
+  reviewerUserId: string;
   at: string;
 }> {
   const decisions = new Map();
