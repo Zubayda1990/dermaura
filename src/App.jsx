@@ -37,6 +37,7 @@ const CookiePolicy = lazy(() => import('@/pages/CookiePolicy'));
 const DataDeletion = lazy(() => import('@/pages/DataDeletion'));
 const PrivacyOfficer = lazy(() => import('@/pages/PrivacyOfficer'));
 const ReviewCenter = lazy(() => import('@/pages/ReviewCenter'));
+const ReviewerWorkbench = lazy(() => import('@/pages/ReviewerWorkbench'));
 const SourceFileManager = lazy(() => import('@/pages/SourceFileManager'));
 const BatchAudit = lazy(() => import('@/pages/BatchAudit'));
 const KnowledgeReview = lazy(() => import('@/pages/KnowledgeReview'));
@@ -149,6 +150,7 @@ const AuthenticatedApp = () => {
               <Route path="/data-deletion" element={<DataDeletion />} />
               <Route path="/privacy-officer" element={<PrivacyOfficer />} />
               <Route path="/review-center" element={<ReviewCenter />} />
+              <Route path="/reviewer-workbench" element={<ReviewerWorkbench />} />
               <Route path="/source-files" element={<SourceFileManager />} />
               <Route path="/batch-audit" element={<BatchAudit />} />
               <Route path="/knowledge-review" element={<KnowledgeReview />} />
