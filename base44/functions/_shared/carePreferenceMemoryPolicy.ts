@@ -54,6 +54,11 @@ export function normalizeCarePreferencePatch(input) {
   return { ok: true, patch };
 }
 
+export function carePreferenceOwnerFilter(authenticatedUser) {
+  const ownerId = typeof authenticatedUser?.id === "string" ? authenticatedUser.id.trim() : "";
+  return ownerId ? { owner_user_id: ownerId } : null;
+}
+
 export function selectSingleCareMemoryRecord(records) {
   if (!Array.isArray(records)) {
     return { ok: false, reason: "invalid_record_result" };
