@@ -40,7 +40,7 @@ export default function Assistant() {
       if (!alive) return;
       setAuthed(ok);
       if (!ok) return;
-      const list = await base44.agents.listConversations({ agent_name: AGENT });
+      const list = await base44.agents.listConversations({ q: { agent_name: AGENT } });
       if (!alive) return;
       const sorted = (list || []).sort(
         (a, b) => String(b.updated_date || b.created_date).localeCompare(String(a.updated_date || a.created_date))
