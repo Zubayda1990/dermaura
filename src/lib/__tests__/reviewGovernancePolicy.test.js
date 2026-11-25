@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   approvalBlockers,
+  evidencePreparationOutcome,
+  hasCurrentEvidenceOutcome,
+  hasVerifiedFinalApproval,
   canIndependentlyVerifyCredential,
   credentialMatchesReviewer,
   formatDecisionNote,
@@ -32,6 +35,10 @@ const verifiedCredential = {
 
 const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
   claim_id: "ZG-TEST-001",
+  claim_record_id: "claim-record-test",
+  claim_snapshot_en: "Test claim wording.",
+  claim_snapshot_ar: "صياغة الاختبار.",
+  claim_version_at_note: 1,
   reviewer_discipline: discipline,
   reviewer_user_id: `user-${discipline}`,
   reviewer_credential_id: `credential-${discipline}`,
@@ -45,7 +52,11 @@ const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
 });
 
 const multiRoleClaim = {
+  id: "claim-record-test",
   claim_id: "ZG-TEST-001",
+  claim_en: "Test claim wording.",
+  claim_ar: "صياغة الاختبار.",
+  version: 1,
   reviewer_roles_required: ["dermatologist", "cosmetic_scientist"],
   reviewer_role_required: "dermatologist",
   scope: "formulation",
@@ -413,4 +424,71 @@ describe("server-side multidisciplinary approval policy", () => {
       expect.arrayContaining(["missing_printed_locator", "locator_unverified", "missing_verbatim_quote", "evidence_not_direct", "missing_arabic_wording"])
     );
   });
+describe("credential-bound evidence preparation", () => {
+  const claim = {
+    id: "claim-record-1", claim_id: "ZG-TEST-EVIDENCE-001",
+    claim_en: "A properly formulated moisturizer contains humectant ingredients.",
+    claim_ar: "يحتوي المرطب المصاغ جيدًا على مكونات جاذبة للماء.",
+    status: "in_review", version: 3,
+    reviewer_roles_required: ["cosmetic_scientist"], reviewer_role_required: "cosmetic_scientist",
+    scope: "formulation", scope_detail: "cosmetic_formulation",
+    primary_source_id: "SRC-TEST", source_ids: ["SRC-TEST"],
+    source_locator: "Printed p. 118", locator_verification_status: "verified",
+    evidence_status: "not_assessed",
+    quoted_evidence: "A properly formulated moisturizer contains humectant ingredients that attract water.",
+  };
+  const prep = {
+    id: "prep-record-1", claim_id: claim.claim_id, claim_wording: claim.claim_en,
+    source_id: "SRC-TEST", scope: "formulation", scope_detail: "cosmetic_formulation",
+    discipline: ["cosmetic_scientist"], evidence_status: "direct_evidence_found", evidence_strength: "direct",
+    quote: "A properly formulated moisturizer contains humectant ingredients.", quote_second: "",
+    recorded_locator: "Printed p. 118", locator_check: "locator_verified",
+    sufficient_for_complete_claim: true, audited_at: "2026-11-24", decision_state_unchanged: true,
+  };
+  const note = (overrides = {}) => ({
+    ...verifiedNote("cosmetic_scientist", "approve", "2026-11-24T10:00:00.000Z"),
+    claim_id: claim.claim_id, claim_record_id: claim.id, claim_version_at_note: claim.version,
+    reviewer_discipline: "cosmetic_scientist",
+    claim_snapshot_en: claim.claim_en, claim_snapshot_ar: claim.claim_ar,
+    source_id: "SRC-TEST", evidence_preparation_id: prep.id,
+    evidence_outcome: "direct", evidence_outcome_committed: true,
+    evidence_quote_snapshot: claim.quoted_evidence,
+    evidence_preparation_snapshot: {
+      claim_wording: claim.claim_en, source_id: "SRC-TEST",
+      scope: "formulation", scope_detail: "cosmetic_formulation",
+      recorded_locator: "Printed p. 118", locator_check: "locator_verified",
+    },
+    ...overrides,
+  });
+  it("rejects stale and mismatched preparation records", () => {
+    expect(evidencePreparationOutcome(prep, claim, "cosmetic_scientist")).toEqual({ outcome: "direct", blockers: [] });
+    expect(evidencePreparationOutcome({ ...prep, claim_wording: "Old wording" }, claim, "cosmetic_scientist").blockers).toContain("preparation_claim_wording_stale");
+    expect(evidencePreparationOutcome({ ...prep, source_id: "SRC-OTHER" }, claim, "cosmetic_scientist").blockers).toContain("preparation_source_mismatch");
+    expect(evidencePreparationOutcome({ ...prep, recorded_locator: "Printed p. 99" }, claim, "cosmetic_scientist").blockers).toContain("preparation_locator_mismatch");
+    expect(evidencePreparationOutcome({ ...prep, discipline: ["dermatologist"] }, claim, "cosmetic_scientist").blockers).toContain("preparation_discipline_mismatch");
+  });
+  it("keeps partial preparation distinct from direct evidence", () => {
+    expect(evidencePreparationOutcome({
+      ...prep, evidence_status: "partial_evidence_found", evidence_strength: "partial", sufficient_for_complete_claim: false,
+    }, claim, "cosmetic_scientist").outcome).toBe("partial");
+    expect(evidencePreparationOutcome({ ...prep, sufficient_for_complete_claim: false }, claim, "cosmetic_scientist").blockers).toContain("preparation_outcome_inconsistent");
+  });
+  it("requires committed evidence and a current version snapshot", () => {
+    const approved = { ...claim, status: "approved", evidence_status: "direct" };
+    expect(hasCurrentEvidenceOutcome(approved, [note()], "direct")).toBe(true);
+    expect(hasVerifiedFinalApproval(approved, [note()])).toBe(true);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome_committed: false })], "direct")).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ audit_log_committed: false })], "direct")).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ reviewer_qualification_verified: false })], "direct")).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ claim_snapshot_en: "Old wording" })], "direct")).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ claim_version_at_note: 2 })], "direct")).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome: "partial" })], "direct")).toBe(false);
+    expect(hasVerifiedFinalApproval(approved, [])).toBe(false);
+  });
+  it("rejects evidence outcomes recorded before the current reopen round", () => {
+    const reopened = { ...claim, status: "in_review", evidence_status: "direct", review_round_started_at: "2026-11-25T10:00:00.000Z" };
+    expect(hasCurrentEvidenceOutcome(reopened, [note({ created_date: "2026-11-24T10:00:00.000Z" })], "direct")).toBe(false);
+  });
+});
+
 });
