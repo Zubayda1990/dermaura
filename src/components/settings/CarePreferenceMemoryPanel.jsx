@@ -23,6 +23,7 @@ export default function CarePreferenceMemoryPanel() {
   const [eligible, setEligible] = useState(true);
   const [consentStatus, setConsentStatus] = useState("not_consented");
   const [consentVersion, setConsentVersion] = useState("");
+  const [requiresReconsent, setRequiresReconsent] = useState(false);
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [preferences, setPreferences] = useState(DEFAULTS);
 
@@ -39,6 +40,7 @@ export default function CarePreferenceMemoryPanel() {
         setPreferences({ ...DEFAULTS, ...(data.memory.preferences || {}) });
       }
       setConsentVersion(data?.consent_version_required || "");
+      setRequiresReconsent(data?.requires_reconsent === true);
       setConsentAccepted(false);
     } catch {
       setError(ar ? "تعذّر تحميل إعدادات الذاكرة." : "Could not load memory settings.");
@@ -56,7 +58,7 @@ export default function CarePreferenceMemoryPanel() {
   };
 
   const save = async () => {
-    if (consentStatus !== "active" && !consentAccepted) return;
+    if ((consentStatus !== "active" || requiresReconsent) && !consentAccepted) return;
     setSaving(true);
     setError("");
     try {
@@ -69,6 +71,7 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       if (!data?.saved) throw new Error("Save was not confirmed.");
       setConsentStatus("active");
+      setRequiresReconsent(false);
       setConsentAccepted(false);
       setPreferences({ ...DEFAULTS, ...(data.memory?.preferences || preferences) });
     } catch {
@@ -86,6 +89,7 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       if (data?.withdrawn) {
         setConsentStatus("withdrawn");
+        setRequiresReconsent(false);
         setPreferences(DEFAULTS);
         setConsentAccepted(false);
       }
@@ -108,6 +112,7 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       if (!data?.deleted) throw new Error("Deletion was not confirmed.");
       setConsentStatus("not_consented");
+      setRequiresReconsent(false);
       setPreferences(DEFAULTS);
       setConsentAccepted(false);
     } catch {
@@ -161,7 +166,7 @@ export default function CarePreferenceMemoryPanel() {
                 : "This memory is limited to communication and display preferences. It does not store medical history, medicines, allergies, symptoms, images, or chat transcripts."}
             </p>
 
-            {consentStatus !== "active" && (
+            {(consentStatus !== "active" || requiresReconsent) && (
               <label className="flex items-start gap-3 rounded-xl border border-border p-3">
                 <input
                   type="checkbox"
@@ -214,7 +219,7 @@ export default function CarePreferenceMemoryPanel() {
             <button
               type="button"
               onClick={save}
-              disabled={saving || (consentStatus !== "active" && !consentAccepted)}
+              disabled={saving || ((consentStatus !== "active" || requiresReconsent) && !consentAccepted)}
               className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving
