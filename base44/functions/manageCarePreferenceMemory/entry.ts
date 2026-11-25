@@ -1,4 +1,11 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+
+function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
+  const headers = new Headers(init.headers);
+  headers.set("Cache-Control", "no-store, private");
+  headers.set("Pragma", "no-cache");
+  return Response.json(body, { ...init, headers });
+}
 import {
   CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
   DEFAULT_CARE_PREFERENCES,
@@ -45,7 +52,7 @@ async function getOwnedMemory(base44: any, authenticatedUser: any) {
 
 export default async function(req: Request): Promise<Response> {
   if (req.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return jsonResponse({ error: "Method not allowed" }, { status: 405 });
   }
 
   try {
@@ -57,24 +64,24 @@ export default async function(req: Request): Promise<Response> {
       user = null;
     }
     if (!user?.id) {
-      return Response.json({ error: "Authentication required." }, { status: 401 });
+      return jsonResponse({ error: "Authentication required." }, { status: 401 });
     }
 
     const body = await req.json().catch(() => ({}));
     const action = typeof body?.action === "string" ? body.action : "get";
     if (!["get", "save", "withdraw", "delete"].includes(action)) {
-      return Response.json({ error: "Unsupported action." }, { status: 400 });
+      return jsonResponse({ error: "Unsupported action." }, { status: 400 });
     }
 
     const lookup = await getOwnedMemory(base44, user);
     if (!lookup.ownerFilter) {
-      return Response.json({ error: "Authentication required." }, { status: 401 });
+      return jsonResponse({ error: "Authentication required." }, { status: 401 });
     }
 
     if (!lookup.selection.ok) {
       if (action === "delete") {
         const result = await base44.asServiceRole.entities.CarePreferenceMemory.deleteMany(lookup.ownerFilter);
-        return Response.json({
+        return jsonResponse({
           enabled: isCarePreferenceMemoryOperational(),
           deleted: true,
           duplicate_records_removed: result?.deleted ?? lookup.records.length,
@@ -94,7 +101,7 @@ export default async function(req: Request): Promise<Response> {
             },
           },
         );
-        return Response.json({
+        return jsonResponse({
           enabled: isCarePreferenceMemoryOperational(),
           withdrawn: true,
           duplicate_records_resolved: true,
@@ -102,7 +109,7 @@ export default async function(req: Request): Promise<Response> {
       }
 
       if (action === "get") {
-        return Response.json({
+        return jsonResponse({
           enabled: isCarePreferenceMemoryOperational(),
           has_existing_memory: lookup.records.length > 0,
           duplicate_records: true,
@@ -111,7 +118,7 @@ export default async function(req: Request): Promise<Response> {
         });
       }
 
-      return Response.json({
+      return jsonResponse({
         error: "Preference memory is unavailable pending duplicate-record review.",
         code: lookup.selection.reason,
       }, { status: 409 });
@@ -123,12 +130,12 @@ export default async function(req: Request): Promise<Response> {
       if (existing?.id) {
         await base44.asServiceRole.entities.CarePreferenceMemory.delete(existing.id);
       }
-      return Response.json({ enabled: isCarePreferenceMemoryOperational(), deleted: true });
+      return jsonResponse({ enabled: isCarePreferenceMemoryOperational(), deleted: true });
     }
 
     if (action === "withdraw") {
       if (!existing || existing.consent_status !== "active") {
-        return Response.json({
+        return jsonResponse({
           enabled: isCarePreferenceMemoryOperational(),
           withdrawn: false,
           memory: publicCarePreferenceMemory(existing),
@@ -143,7 +150,7 @@ export default async function(req: Request): Promise<Response> {
         routine_format: DEFAULT_CARE_PREFERENCES.routine_format,
       });
 
-      return Response.json({
+      return jsonResponse({
         enabled: isCarePreferenceMemoryOperational(),
         withdrawn: true,
         memory: publicCarePreferenceMemory(updated),
@@ -152,7 +159,7 @@ export default async function(req: Request): Promise<Response> {
 
     if (!isCarePreferenceMemoryOperational()) {
       if (action === "get") {
-        return Response.json({
+        return jsonResponse({
           enabled: false,
           status: "disabled_pending_privacy_review",
           has_existing_memory: Boolean(existing),
@@ -160,7 +167,7 @@ export default async function(req: Request): Promise<Response> {
           message: "Preference memory is disabled. Existing records can still be withdrawn or deleted.",
         });
       }
-      return Response.json({ error: "Preference memory is not enabled." }, { status: 503 });
+      return jsonResponse({ error: "Preference memory is not enabled." }, { status: 503 });
     }
 
     if (action === "get") {
@@ -172,7 +179,7 @@ export default async function(req: Request): Promise<Response> {
             consent_status: existing?.consent_status || "not_consented",
             preferences: { ...DEFAULT_CARE_PREFERENCES },
           };
-      return Response.json({
+      return jsonResponse({
         enabled: true,
         eligible,
         has_existing_memory: Boolean(existing),
@@ -188,7 +195,7 @@ export default async function(req: Request): Promise<Response> {
 
     const profile = await getEligibleProfile(base44, user.id);
     if (!isEligibleCareProfile(profile)) {
-      return Response.json({
+      return jsonResponse({
         enabled: true,
         eligible: false,
         has_existing_memory: Boolean(existing),
@@ -199,7 +206,7 @@ export default async function(req: Request): Promise<Response> {
 
     const normalized = normalizeCarePreferencePatch(body?.preferences);
     if (!normalized.ok) {
-      return Response.json({ error: normalized.error }, { status: 400 });
+      return jsonResponse({ error: normalized.error }, { status: 400 });
     }
 
     const needsConsent = !existing ||
@@ -209,7 +216,7 @@ export default async function(req: Request): Promise<Response> {
       body?.consentAccepted !== true ||
       body?.consentVersion !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
     )) {
-      return Response.json({
+      return jsonResponse({
         error: "Explicit, current consent is required before saving preference memory.",
         code: "CONSENT_REQUIRED",
       }, { status: 428 });
@@ -236,7 +243,7 @@ export default async function(req: Request): Promise<Response> {
             ...values,
           });
 
-      return Response.json({
+      return jsonResponse({
         enabled: true,
         saved: true,
         has_existing_memory: true,
@@ -249,13 +256,13 @@ export default async function(req: Request): Promise<Response> {
       normalized.patch,
     );
 
-    return Response.json({
+    return jsonResponse({
       enabled: true,
       saved: true,
       has_existing_memory: true,
       memory: publicCarePreferenceMemory(saved),
     });
   } catch {
-    return Response.json({ error: "Preference memory operation failed." }, { status: 500 });
+    return jsonResponse({ error: "Preference memory operation failed." }, { status: 500 });
   }
 }
