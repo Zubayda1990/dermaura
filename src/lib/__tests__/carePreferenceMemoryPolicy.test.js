@@ -5,6 +5,7 @@ import {
   isCarePreferenceMemoryOperational,
   isEligibleCareProfile,
   normalizeCarePreferencePatch,
+  normalizeEntityRows,
   publicCarePreferenceMemory,
   selectSingleCareMemoryRecord,
 } from "../../../base44/functions/_shared/carePreferenceMemoryPolicy.ts";
@@ -55,6 +56,13 @@ describe("care preference memory policy", () => {
     });
     expect(carePreferenceOwnerFilter(null)).toBeNull();
     expect(carePreferenceOwnerFilter({ id: "" })).toBeNull();
+  });
+
+  it("normalizes array and paginated entity result shapes", () => {
+    expect(normalizeEntityRows([{ id: "one" }])).toEqual([{ id: "one" }]);
+    expect(normalizeEntityRows({ items: [{ id: "two" }] })).toEqual([{ id: "two" }]);
+    expect(normalizeEntityRows({ items: "invalid" })).toEqual([]);
+    expect(normalizeEntityRows(null)).toEqual([]);
   });
 
   it("fails closed when duplicate owner records are returned", () => {
