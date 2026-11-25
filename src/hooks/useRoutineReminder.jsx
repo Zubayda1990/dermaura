@@ -38,7 +38,7 @@ export function useRoutineReminder(profile, persistStreak, onReminder) {
     const next8 = new Date(now);
     next8.setHours(20, 0, 0, 0);
     if (next8 <= now) next8.setDate(next8.getDate() + 1);
-    const timeout = setTimeout(check, next8 - now);
+    const timeout = setTimeout(check, next8.getTime() - now.getTime());
     const interval = setInterval(check, 10 * 60 * 1000);
 
     return () => {
