@@ -8,7 +8,7 @@ import { buildProof } from "@/lib/judgeDemoProof";
 const LABELS = ["Case A", "Case B", "Case C", "Case D"];
 
 export default function LiveProofSection({ isAr }) {
-  const [state, setState] = useState({ loading: true, runs: [], error: "" });
+  const [state, setState] = useState({ loading: true, runs: [], refreshedAt: null, error: "" });
 
   const loadRuns = useCallback(async () => {
     setState((current) => ({ ...current, loading: true, error: "" }));
