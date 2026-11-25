@@ -262,7 +262,8 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
     if (!latestNote ||
       text(latestNote.claim_record_id) !== text(claim?.id) ||
       text(latestNote.claim_snapshot_en) !== text(claim?.claim_en) ||
-      text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar)) return null;
+      text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar) ||
+      Number(latestNote.claim_version_at_note) !== Number(claim?.version)) return null;
     currentRound.push(decision);
   }
 
@@ -333,6 +334,7 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
   const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
   const roundStart = currentReviewRoundStartedAt(claim, notes);
   if (roundStart && eventTime(latest) <= roundStart) return false;
+  if (Number(latest.claim_version_at_note) !== Number(claim?.version)) return false;
   if (!required.includes(text(latest.reviewer_discipline).toLowerCase())) return false;
   if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
   if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
@@ -351,7 +353,8 @@ export function hasVerifiedFinalApproval(claim: any, notes: any[]): boolean {
     return Boolean(latestNote &&
       text(latestNote.claim_record_id) === text(claim?.id) &&
       text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
-      text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar));
+      text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
+      Number(latestNote.claim_version_at_note) === Number(claim?.version));
   });
 }
 
