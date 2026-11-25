@@ -84,6 +84,13 @@ export function publicCarePreferenceMemory(record) {
     };
   }
 
+  if (record.consent_version !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION) {
+    return {
+      consent_status: "reconsent_required",
+      preferences: { ...DEFAULT_CARE_PREFERENCES },
+    };
+  }
+
   const normalized = normalizeCarePreferencePatch({
     preferred_language: record.preferred_language,
     answer_style: record.answer_style,
