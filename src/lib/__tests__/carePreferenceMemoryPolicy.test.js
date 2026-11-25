@@ -93,6 +93,20 @@ describe("care preference memory policy", () => {
     });
   });
 
+  it("falls back to defaults when stored preference values are malformed", () => {
+    expect(publicCarePreferenceMemory({
+      consent_status: "active",
+      consent_version: "v1-draft-2026-11-25",
+      preferred_language: "not-a-supported-language",
+      answer_style: "medical-advice",
+      routine_format: { arbitrary: "object" },
+      unexpected_field: "must not be serialized",
+    })).toEqual({
+      consent_status: "active",
+      preferences: { ...DEFAULT_CARE_PREFERENCES },
+    });
+  });
+
   it("returns only the approved preference allowlist for active consent", () => {
     const result = publicCarePreferenceMemory({
       owner_user_id: "private-owner-id",
