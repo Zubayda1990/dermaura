@@ -21,6 +21,7 @@ export default function CarePreferenceMemoryPanel() {
   const [error, setError] = useState("");
   const [enabled, setEnabled] = useState(false);
   const [eligible, setEligible] = useState(true);
+  const [hasExistingMemory, setHasExistingMemory] = useState(false);
   const [consentStatus, setConsentStatus] = useState("not_consented");
   const [consentVersion, setConsentVersion] = useState("");
   const [requiresReconsent, setRequiresReconsent] = useState(false);
@@ -35,6 +36,8 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       setEnabled(data?.enabled === true);
       setEligible(data?.eligible !== false);
+      setHasExistingMemory(data?.has_existing_memory === true);
+      if (data?.consent_status) setConsentStatus(data.consent_status);
       if (data?.memory) {
         setConsentStatus(data.memory.consent_status || "not_consented");
         setPreferences({ ...DEFAULTS, ...(data.memory.preferences || {}) });
@@ -71,6 +74,7 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       if (!data?.saved) throw new Error("Save was not confirmed.");
       setConsentStatus("active");
+      setHasExistingMemory(true);
       setRequiresReconsent(false);
       setConsentAccepted(false);
       setPreferences({ ...DEFAULTS, ...(data.memory?.preferences || preferences) });
@@ -89,6 +93,7 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       if (data?.withdrawn) {
         setConsentStatus("withdrawn");
+        setHasExistingMemory(true);
         setRequiresReconsent(false);
         setPreferences(DEFAULTS);
         setConsentAccepted(false);
@@ -112,6 +117,7 @@ export default function CarePreferenceMemoryPanel() {
       const data = responseData(response);
       if (!data?.deleted) throw new Error("Deletion was not confirmed.");
       setConsentStatus("not_consented");
+      setHasExistingMemory(false);
       setRequiresReconsent(false);
       setPreferences(DEFAULTS);
       setConsentAccepted(false);
@@ -150,6 +156,25 @@ export default function CarePreferenceMemoryPanel() {
                   ? "لن نحفظ أي تفضيلات عبر هذه الميزة الآن. ستظل متوقفة إلى أن تتم مراجعة نص الموافقة ومدة الاحتفاظ ونقل البيانات واعتمادها."
                   : "No preferences are being saved through this feature. It will remain off until the consent notice, retention period, and data-transfer review are approved."}
               </p>
+              {hasExistingMemory && (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    {ar
+                      ? "يوجد سجل تفضيلات سابق. يمكنك سحب موافقتك أو حذف السجل حتى أثناء إيقاف الميزة."
+                      : "A previous preference record exists. You can withdraw consent or delete it even while the feature is disabled."}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {consentStatus === "active" && (
+                      <button type="button" onClick={withdraw} disabled={saving} className="rounded-xl border border-border px-3 py-2 text-xs font-medium disabled:opacity-50">
+                        {ar ? "سحب الموافقة" : "Withdraw consent"}
+                      </button>
+                    )}
+                    <button type="button" onClick={deleteMemory} disabled={saving} className="rounded-xl border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive disabled:opacity-50">
+                      {ar ? "حذف السجل" : "Delete record"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         ) : !eligible ? (
