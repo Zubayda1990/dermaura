@@ -145,6 +145,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 - **Issue #3 — legacy evidence reconciliation:** tracks seven legacy approved claims whose claim-level `evidence_status` and source `identity_verification_status` were missing in the recorded live audit. Do not automatically backfill, revoke, or change claims. Qualified human source/claim review is required before activating the strict gate for those records.
 - **PR #14 — final TypeScript cleanup:** open Draft and unmerged in the last inspected metadata. Its PR description reports 119 tests across 13 files, lint, build, and zero repository-wide TypeScript diagnostics on its stacked head. This is PR-reported CI evidence, not a test run on `main`; the branch chain is not already in `main` or proof of the deployed app's state.
 - PRs #13 and #12 are preceding stacked type-cleanup changes. Verify the live PR chain before rebasing, merging, or changing branch relationships.
+- **PR #15 — project memory documentation:** open Draft, from `docs/project-memory` to `main`, with three documentation files changed. The PR description records that no tests were run because this is a Markdown-only change. It remains unmerged and must be reviewed manually.
 - Other governance/security/type cleanup branches may exist. Query GitHub rather than relying on this list.
 
 ### Release controls
@@ -155,12 +156,12 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 8. Next actions
 
-1. Review this documentation-only branch and the changes to `CLAUDE.md`.
-2. Open a **Draft PR** from `docs/project-memory` to `main`; do not merge it automatically.
-3. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
-4. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
-5. After project-memory documentation is reviewed, design and implement the user preference-memory feature in a separate feature branch, beginning with a data-flow/privacy review and tests.
+1. Review Draft PR #15 and its complete three-file diff; decide whether to merge it manually. Do not merge automatically.
+2. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
+3. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
+4. After PR #15 is reviewed and, if approved, merged by an authorized human, verify the docs are on `main`.
+5. Design and implement the user preference-memory feature in a separate feature branch, beginning with a data-flow/privacy review and tests.
 
 ## 9. Change log
 
-- 2026-11-25 — Initial project memory created on `docs/project-memory`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+- 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
