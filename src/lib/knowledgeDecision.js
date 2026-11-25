@@ -85,11 +85,23 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     en: "Verbatim evidence quote stored",
     ar: "اقتباس دليل حرفي مخزّن",
   });
+  const prep = context.evidencePreparation;
+  const prepIsCurrentDirect = Boolean(prep &&
+    prep.claim_wording === claim.claim_en &&
+    prep.source_id === (claim.primary_source_id || claimSourceIds(claim)[0]) &&
+    prep.recorded_locator === claim.source_locator &&
+    prep.scope === claim.scope &&
+    prep.scope_detail === claim.scope_detail &&
+    prep.evidence_status === "direct_evidence_found" &&
+    prep.evidence_strength === "direct" &&
+    prep.sufficient_for_complete_claim === true &&
+    prep.locator_check === "locator_verified" &&
+    prep.decision_state_unchanged === true);
   items.push({
     key: "direct_evidence",
-    met: claim.evidence_status === "direct",
-    en: "Evidence status is explicitly direct",
-    ar: "حالة الدليل محددة صراحةً بأنها مباشرة",
+    met: claim.evidence_status === "direct" || prepIsCurrentDirect,
+    en: "Direct evidence is recorded or a matching preparation is selected for reviewer confirmation",
+    ar: "الدليل المباشر مسجل أو تم اختيار سجل تجهيز مطابق لتأكيد المراجع",
   });
   const primarySourceId = String(claim.primary_source_id || claimSourceIds(claim)[0] || "").trim();
   const primarySource = (sources || []).find((item) => String(item.source_id || "").trim() === primarySourceId);
@@ -155,7 +167,7 @@ const DECISION_KEY_FOR_STATUS = {
  * Sends a formal decision to the protected backend. Reviewer identity comes
  * from the authenticated Base44 session; a typed name is never a credential.
  */
-export async function submitDecision(claim, { toStatus, actorRole, credentialReference, rationale }) {
+export async function submitDecision(claim, { toStatus, actorRole, credentialReference, evidencePreparationId, rationale }) {
   const decisionKey = DECISION_KEY_FOR_STATUS[toStatus] || "needs_more_evidence";
   const raw = await base44.functions.invoke("record-review-action", {
     action: "decision",
@@ -164,6 +176,7 @@ export async function submitDecision(claim, { toStatus, actorRole, credentialRef
     decisionKey,
     discipline: actorRole,
     credentialReference: String(credentialReference || "").trim(),
+    evidencePreparationId: String(evidencePreparationId || "").trim(),
     rationale: String(rationale || "").trim(),
   });
   const body = functionBody(raw);

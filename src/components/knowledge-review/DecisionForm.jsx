@@ -30,20 +30,37 @@ const inputClass =
   "w-full bg-background border border-border rounded-xl px-3 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary";
 const labelClass = "block text-[11px] uppercase tracking-wider text-muted-foreground mb-1.5";
 
-export default function DecisionForm({ claim, notes, sources, roles = [], lockedDiscipline, isAr, onDecided }) {
+export default function DecisionForm({ claim, notes, sources, evidencePreparations = [], roles = [], lockedDiscipline, isAr, onDecided }) {
   const discipline = lockedDiscipline || roles[0] || "";
   const { user } = useAuth();
   const reviewerLabel = user?.full_name || user?.email || "";
   const [qualificationRef, setQualificationRef] = useState("");
   const [note, setNote] = useState("");
   const [decisionKey, setDecisionKey] = useState("");
+  const [evidencePreparationId, setEvidencePreparationId] = useState("");
+  const availablePreparations = useMemo(
+    () => (evidencePreparations || []).filter((item) => item.claim_id === claim.claim_id),
+    [evidencePreparations, claim.claim_id]
+  );
+  const selectedPreparation = availablePreparations.find((item) => item.id === evidencePreparationId) || null;
+  const preparationSupportsDirect = Boolean(selectedPreparation &&
+    selectedPreparation.claim_wording === claim.claim_en &&
+    selectedPreparation.source_id === (claim.primary_source_id || claim.source_ids?.[0]) &&
+    selectedPreparation.recorded_locator === claim.source_locator &&
+    selectedPreparation.scope === claim.scope &&
+    selectedPreparation.scope_detail === claim.scope_detail &&
+    selectedPreparation.evidence_status === "direct_evidence_found" &&
+    selectedPreparation.evidence_strength === "direct" &&
+    selectedPreparation.sufficient_for_complete_claim === true &&
+    selectedPreparation.locator_check === "locator_verified" &&
+    selectedPreparation.decision_state_unchanged === true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const decision = DECISIONS.find((item) => item.key === decisionKey) || null;
 
   const gateItems = useMemo(
-    () => decisionChecklist(claim, notes, sources, { focusDiscipline: discipline, credentialReference: qualificationRef, note }),
-    [claim, notes, sources, discipline, qualificationRef, note]
+    () => decisionChecklist(claim, notes, sources, { focusDiscipline: discipline, credentialReference: qualificationRef, note, evidencePreparation: selectedPreparation }),
+    [claim, notes, sources, discipline, qualificationRef, note, selectedPreparation]
   );
 
   // The reference is only a lookup key. The backend checks it against an
@@ -52,7 +69,8 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
 
   const unmet = gateItems.filter((item) => !item.met);
   const blocked = Boolean(decision?.gated) && (unmet.length > 0 || !qualificationMet);
-  const complete = Boolean(decision) && Boolean(user?.id) && qualificationMet && note.trim().length >= 10;
+  const complete = Boolean(decision) && Boolean(user?.id) && qualificationMet && note.trim().length >= 10 &&
+    (!decision?.gated || Boolean(selectedPreparation && preparationSupportsDirect));
 
   const handleSubmit = async () => {
     if (!complete || blocked) return;
@@ -64,6 +82,7 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
         actorRole: discipline,
         credentialReference: qualificationRef.trim(),
         rationale: `${discipline} · ${decisionKey} · ${note.trim()}`,
+        evidencePreparationId: decisionKey === "reject" ? "" : (selectedPreparation?.id || ""),
       });
       setDecisionKey("");
       setNote("");
@@ -120,6 +139,27 @@ export default function DecisionForm({ claim, notes, sources, roles = [], locked
             );
           })}
         </div>
+      </div>
+
+      <div className="mt-3 rounded-xl border border-border p-3">
+        <label className={labelClass}>{isAr ? "سجل تجهيز الدليل" : "Evidence preparation record"}</label>
+        <select value={evidencePreparationId} onChange={(event) => setEvidencePreparationId(event.target.value)} className={inputClass}>
+          <option value="">{isAr ? "اختاري سجل التجهيز" : "Select a preparation record"}</option>
+          {availablePreparations.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.audited_at || "—"} · {item.printed_page || item.recorded_locator || item.evidence_status}
+            </option>
+          ))}
+        </select>
+        {selectedPreparation ? (
+          <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+            <p>{isAr ? "نتيجة التجهيز:" : "Preparation finding:"} {selectedPreparation.evidence_status} · {selectedPreparation.evidence_strength}</p>
+            <p>{isAr ? "المحدد المطبوع:" : "Printed locator:"} {selectedPreparation.recorded_locator || "—"}</p>
+            <p>{isAr ? "سجل التجهيز ليس اعتمادًا علميًا؛ الخادم يعيد التحقق من النص والمصدر والصفحة والمؤهل." : "Preparation is not approval; the server rechecks the exact claim snapshot, source, locator and reviewer credential."}</p>
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-muted-foreground">{isAr ? "يجب اختيار سجل تجهيز مطابق قبل تسجيل الاعتماد." : "Select a matching preparation record before submitting approval."}</p>
+        )}
       </div>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">

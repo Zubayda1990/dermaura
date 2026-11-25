@@ -38,6 +38,7 @@ export default function ReviewerWorkbench() {
   const [queue, setQueue] = useState([]);
   const [notes, setNotes] = useState([]);
   const [sources, setSources] = useState([]);
+  const [evidencePreparations, setEvidencePreparations] = useState([]);
   const [reviewerDisciplines, setReviewerDisciplines] = useState([]);
   const [selectedId, setSelectedId] = useState(
     () => new URLSearchParams(window.location.search).get("claim") || null
@@ -64,11 +65,13 @@ export default function ReviewerWorkbench() {
       setQueue(Array.isArray(body.queue) ? body.queue : []);
       setNotes(Array.isArray(body.notes) ? body.notes : []);
       setSources(Array.isArray(body.sources) ? body.sources : []);
+      setEvidencePreparations(Array.isArray(body.evidencePreparations) ? body.evidencePreparations : []);
       setReviewerDisciplines(Array.isArray(body.reviewerDisciplines) ? body.reviewerDisciplines : []);
     } catch (error) {
       setQueue([]);
       setNotes([]);
       setSources([]);
+      setEvidencePreparations([]);
       setReviewerDisciplines([]);
       setLoadErrorCode(error?.code || "");
       setLoadError(error?.message || (isAr ? "تعذّر تحميل مهام المراجعة." : "Could not load the reviewer queue."));
@@ -284,6 +287,7 @@ export default function ReviewerWorkbench() {
                         claim={selectedClaim}
                         notes={selectedNotes}
                         sources={sources}
+                        evidencePreparations={evidencePreparations.filter((item) => item.claim_id === selectedClaim.claim_id)}
                         roles={requiredDisciplines(selectedClaim)}
                         lockedDiscipline={discipline}
                         isAr={isAr}
