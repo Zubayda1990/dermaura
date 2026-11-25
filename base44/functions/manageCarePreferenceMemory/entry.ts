@@ -233,7 +233,7 @@ export default async function(req: Request): Promise<Response> {
             consent_status: "active",
             consent_version: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
             consented_at: new Date().toISOString(),
-            withdrawn_at: null,
+            withdrawn_at: "",
           })
         : await base44.asServiceRole.entities.CarePreferenceMemory.create({
             owner_user_id: user.id,
