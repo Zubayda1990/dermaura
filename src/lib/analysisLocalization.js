@@ -104,10 +104,12 @@ async function translateItems(items, target = "ar") {
   const cacheKey = `${CACHE_PREFIX[target]}${signature(items)}`;
   const cached = readCache(cacheKey);
   if (cached) return cached;
-  const res = await base44.integrations.Core.InvokeLLM({
-    prompt: buildPrompt(items, target),
-    response_json_schema: RESPONSE_SCHEMA,
-  });
+  const res = /** @type {{items?: Array<{id: string, text: string}>} | null} */ (
+    await base44.integrations.Core.InvokeLLM({
+      prompt: buildPrompt(items, target),
+      response_json_schema: RESPONSE_SCHEMA,
+    })
+  );
   const translated = (res && res.items) || [];
   if (translated.length > 0) writeCache(cacheKey, translated);
   return translated;
