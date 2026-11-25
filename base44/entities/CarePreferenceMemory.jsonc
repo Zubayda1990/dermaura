@@ -1,0 +1,64 @@
+{
+  "name": "CarePreferenceMemory",
+  "type": "object",
+  "description": "Stores only explicitly consented, non-sensitive communication preferences. Never store clinical, medical, symptom, image, or free-text health data here.",
+  "additionalProperties": false,
+  "properties": {
+    "owner_user_id": {
+      "type": "string",
+      "description": "Authenticated Base44 user id, derived exclusively by the backend."
+    },
+    "consent_status": {
+      "type": "string",
+      "enum": ["active", "withdrawn"],
+      "description": "Preference-memory consent state. Only the protected backend writes this field."
+    },
+    "consent_version": {
+      "type": "string",
+      "description": "Version of the consent notice the user affirmatively accepted."
+    },
+    "consented_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Server-generated timestamp of affirmative consent."
+    },
+    "withdrawn_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Server-generated timestamp of consent withdrawal."
+    },
+    "preferred_language": {
+      "type": "string",
+      "enum": ["auto", "ar", "en"],
+      "default": "auto",
+      "description": "Communication language preference only; auto follows the current conversation language."
+    },
+    "answer_style": {
+      "type": "string",
+      "enum": ["concise", "balanced", "detailed"],
+      "default": "balanced",
+      "description": "Preferred answer presentation style, not clinical context."
+    },
+    "routine_format": {
+      "type": "string",
+      "enum": ["steps", "list", "table"],
+      "default": "steps",
+      "description": "Preferred display format for routine information, not a routine or treatment record."
+    }
+  },
+  "required": [
+    "owner_user_id",
+    "consent_status",
+    "consent_version",
+    "consented_at",
+    "preferred_language",
+    "answer_style",
+    "routine_format"
+  ],
+  "rls": {
+    "create": { "user_condition": { "role": "admin" } },
+    "read": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}
