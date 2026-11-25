@@ -64,6 +64,15 @@ export default function CompetitionReadiness() {
     return Math.round((done / stages.length) * 100);
   }, []);
 
+  /** @type {Array<[React.ElementType, string, number]>} */
+  const countCards = [
+    [Database, isAr ? "مصادر الأدلة" : "Evidence sources", counts.sources],
+    [ClipboardCheck, isAr ? "عناصر الأدلة" : "Evidence items", counts.evidence],
+    [ShieldCheck, isAr ? "Health Claims" : "Health claims", counts.claims],
+    [Users, isAr ? "متطلبات المراجعة" : "Review requirements", counts.requirements],
+    [Target, isAr ? "سجلات التحقق" : "Validation records", counts.validation],
+  ];
+
   if (isLoadingAuth || !authChecked) return null;
   if (!isAuthenticated) return <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">{isAr ? "جارٍ تحويلك لتسجيل الدخول..." : "Redirecting to sign in..."}</div>;
   if (!isAdmin) {
@@ -98,13 +107,7 @@ export default function CompetitionReadiness() {
         </section>
 
         <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          {[
-            [Database, isAr ? "مصادر الأدلة" : "Evidence sources", counts.sources],
-            [ClipboardCheck, isAr ? "عناصر الأدلة" : "Evidence items", counts.evidence],
-            [ShieldCheck, isAr ? "Health Claims" : "Health claims", counts.claims],
-            [Users, isAr ? "متطلبات المراجعة" : "Review requirements", counts.requirements],
-            [Target, isAr ? "سجلات التحقق" : "Validation records", counts.validation],
-          ].map(([Icon,label,value]) => (
+          {countCards.map(([Icon, label, value]) => (
             <div key={label} className="rounded-2xl border border-border bg-card p-4">
               <Icon className="w-4 h-4 text-primary" />
               <p className="mt-2 text-[11px] text-muted-foreground">{label}</p>
