@@ -503,4 +503,35 @@ describe("credential-bound evidence preparation", () => {
   });
 });
 
+describe("current reviewer credential registry controls decision validity", () => {
+  const activeCredentials = [
+    {
+      id: "credential-dermatologist", reviewer_user_id: "user-dermatologist",
+      discipline: "dermatologist", credential_reference: "ref-dermatologist",
+      verification_status: "verified", registered_by_user_id: "registrar-1",
+      verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
+    },
+    {
+      id: "credential-cosmetic_scientist", reviewer_user_id: "user-cosmetic_scientist",
+      discipline: "cosmetic_scientist", credential_reference: "ref-cosmetic_scientist",
+      verification_status: "verified", registered_by_user_id: "registrar-2",
+      verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
+    },
+  ];
+  const notes = [
+    verifiedNote("dermatologist", "approve", "2026-11-25T09:00:00.000Z"),
+    verifiedNote("cosmetic_scientist", "approve", "2026-11-25T10:00:00.000Z"),
+  ];
+  it("does not count a discipline decision after its credential is revoked", () => {
+    expect(pendingVerifiedRoles(multiRoleClaim, notes, activeCredentials)).toEqual([]);
+    const revoked = activeCredentials.map((item) =>
+      item.discipline === "cosmetic_scientist" ? { ...item, verification_status: "revoked" } : item
+    );
+    expect(pendingVerifiedRoles(multiRoleClaim, notes, revoked)).toEqual(["cosmetic_scientist"]);
+    expect(verifiedFinalStatusFor(multiRoleClaim, notes, revoked)).toBeNull();
+    expect(reviewerQueueClaims([{ ...multiRoleClaim, status: "in_review" }], notes, ["cosmetic_scientist"], revoked)
+      .map((claim) => claim.claim_id)).toEqual(["ZG-TEST-001"]);
+  });
+});
+
 });

@@ -138,11 +138,11 @@ async function revokeCredential(base44: any, user: any, body: any) {
 }
 
 async function getReviewerQueue(base44: any, user: any) {
-  const credentials = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
+  const currentUserCredentials = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
     reviewer_user_id: user.id,
     verification_status: "verified",
   }));
-  const disciplines = verifiedReviewerDisciplines(credentials, user);
+  const disciplines = verifiedReviewerDisciplines(currentUserCredentials, user);
   if (!disciplines.length) {
     return responseError(
       "No independently verified reviewer discipline is linked to this account.",
@@ -151,17 +151,20 @@ async function getReviewerQueue(base44: any, user: any) {
     );
   }
 
-  const [allClaims, allNotes, allSources, allPreparations] = await Promise.all([
+  const [allClaims, allNotes, allSources, allPreparations, allCredentials] = await Promise.all([
     base44.asServiceRole.entities.KnowledgeClaim.list(),
     base44.asServiceRole.entities.ReviewNote.list("-created_date"),
     base44.asServiceRole.entities.KnowledgeSource.list(),
     base44.asServiceRole.entities.EvidencePreparation.list("-created_date", 500),
+    base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500),
   ]);
 
+  const credentialRegistry = asArray(allCredentials);
   const claims = reviewerQueueClaims(
     asArray(allClaims),
     asArray(allNotes),
-    disciplines
+    disciplines,
+    credentialRegistry
   );
   const claimIds = new Set(claims.map((claim) => text(claim.claim_id)));
   const notes = asArray(allNotes).filter((note) => claimIds.has(text(note.claim_id)));
@@ -178,7 +181,7 @@ async function getReviewerQueue(base44: any, user: any) {
     const claimNotes = notes.filter((note) => text(note.claim_id) === text(claim.claim_id));
     return {
       claim,
-      pendingDisciplines: pendingReviewerRoles(claim, claimNotes, disciplines),
+      pendingDisciplines: pendingReviewerRoles(claim, claimNotes, disciplines, credentialRegistry),
     };
   });
 
@@ -372,27 +375,36 @@ async function reconcileClaimStatus(base44: any, user: any, body: any) {
     );
   }
 
-  const finalStatus = verifiedFinalStatusFor(reviewClaim, notes);
+  let credentialRegistry: any[] = [];
+  try {
+    credentialRegistry = asArray(await base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500));
+  } catch (error: any) {
+    return responseError(
+      "The current reviewer credential registry could not be loaded. The claim remains in review.",
+      500,
+      "REVIEWER_CREDENTIAL_REGISTRY_READ_FAILED",
+      { partialWrite: true, detail: text(error?.message) }
+    );
+  }
+
+  const finalStatus = verifiedFinalStatusFor(reviewClaim, notes, credentialRegistry);
   if (!finalStatus) {
     return Response.json({
       success: true,
       claim: reviewClaim,
       nextStatus: "in_review",
-      pendingRoles: pendingVerifiedRoles(reviewClaim, notes),
+      pendingRoles: pendingVerifiedRoles(reviewClaim, notes, credentialRegistry),
     });
   }
 
   if (finalStatus === "approved" || finalStatus === "conditional") {
-    const [sourcesResult, credentialsResult] = await Promise.all([
-      base44.asServiceRole.entities.KnowledgeSource.list(),
-      base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500),
-    ]);
+    const sourcesResult = await base44.asServiceRole.entities.KnowledgeSource.list();
     const blockers = approvalBlockers(
       reviewClaim,
       asArray(sourcesResult),
       requiredRoles(reviewClaim),
       notes,
-      asArray(credentialsResult)
+      credentialRegistry
     );
     if (blockers.length) return responseError(
       "Final approval is blocked until the current evidence review and all approval prerequisites are committed.",
@@ -529,7 +541,8 @@ async function recordDecision(base44: any, user: any, body: any) {
       "MULTIDISCIPLINARY_REVIEWER_SEPARATION_REQUIRED"
     );
   }
-  if (!pendingVerifiedRoles(claim, existingNotes).includes(discipline)) {
+  const credentialRegistry = asArray(await base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500));
+  if (!pendingVerifiedRoles(claim, existingNotes, credentialRegistry).includes(discipline)) {
     return responseError(
       "This discipline already has a committed decision in the current review round. Reopen the claim before recording a replacement decision.",
       409,

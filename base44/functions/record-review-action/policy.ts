@@ -165,7 +165,7 @@ export function parseVerifiedDecision(note: any): {
   };
 }
 
-export function latestVerifiedDecisionsByDiscipline(notes: any[]): Map<string, {
+export function latestVerifiedDecisionsByDiscipline(notes: any[], credentials?: any[]): Map<string, {
   decisionKey: string;
   discipline: string;
   reviewerUserId: string;
@@ -175,6 +175,7 @@ export function latestVerifiedDecisionsByDiscipline(notes: any[]): Map<string, {
   (notes || []).forEach((note) => {
     const decision = parseVerifiedDecision(note);
     if (!decision || !decision.discipline) return;
+    if (Array.isArray(credentials) && !reviewerCredentialActiveForNote(note, credentials)) return;
     const current = decisions.get(decision.discipline);
     if (!current || decision.at > current.at) decisions.set(decision.discipline, decision);
   });
@@ -192,10 +193,10 @@ export function currentReviewRoundStartedAt(claim: any, notes: any[]): string {
   return claimRoundStart > reopenRoundStart ? claimRoundStart : reopenRoundStart;
 }
 
-export function pendingVerifiedRoles(claim: any, notes: any[]): string[] {
+export function pendingVerifiedRoles(claim: any, notes: any[], credentials?: any[]): string[] {
   const roles = requiredRoles(claim);
   const roundStartedAt = currentReviewRoundStartedAt(claim, notes);
-  const decisions = latestVerifiedDecisionsByDiscipline(notes);
+  const decisions = latestVerifiedDecisionsByDiscipline(notes, credentials);
   return roles.filter((role) => {
     const decision = decisions.get(role);
     return !decision || Boolean(roundStartedAt && decision.at <= roundStartedAt);
@@ -203,9 +204,9 @@ export function pendingVerifiedRoles(claim: any, notes: any[]): string[] {
 }
 
 /** Required review disciplines still waiting for this account's verified credentials. */
-export function pendingReviewerRoles(claim: any, notes: any[], reviewerDisciplines: string[]): string[] {
+export function pendingReviewerRoles(claim: any, notes: any[], reviewerDisciplines: string[], credentials?: any[]): string[] {
   const allowed = new Set(asArray(reviewerDisciplines).map((role) => text(role).toLowerCase()));
-  return pendingVerifiedRoles(claim, notes).filter((role) => allowed.has(role));
+  return pendingVerifiedRoles(claim, notes, credentials).filter((role) => allowed.has(role));
 }
 
 /**
@@ -213,7 +214,7 @@ export function pendingReviewerRoles(claim: any, notes: any[], reviewerDisciplin
  * this account's verified disciplines. It never returns completed or unrelated
  * claims, and it honors the current review-round boundary.
  */
-export function reviewerQueueClaims(claims: any[], notes: any[], reviewerDisciplines: string[]): any[] {
+export function reviewerQueueClaims(claims: any[], notes: any[], reviewerDisciplines: string[], credentials?: any[]): any[] {
   const notesByClaim = new Map<string, any[]>();
   asArray(notes).forEach((note) => {
     const claimId = text(note?.claim_id);
@@ -225,7 +226,7 @@ export function reviewerQueueClaims(claims: any[], notes: any[], reviewerDiscipl
 
   return asArray(claims).filter((claim) => {
     if (!["draft", "in_review"].includes(text(claim?.status))) return false;
-    return pendingReviewerRoles(claim, notesByClaim.get(text(claim?.claim_id)) || [], reviewerDisciplines).length > 0;
+    return pendingReviewerRoles(claim, notesByClaim.get(text(claim?.claim_id)) || [], reviewerDisciplines, credentials).length > 0;
   });
 }
 
@@ -247,11 +248,11 @@ export function reviewerHasOtherDisciplineDecision(
   );
 }
 
-export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null {
+export function verifiedFinalStatusFor(claim: any, notes: any[], credentials?: any[]): string | null {
   const roles = requiredRoles(claim);
-  if (!roles.length || pendingVerifiedRoles(claim, notes).length) return null;
+  if (!roles.length || pendingVerifiedRoles(claim, notes, credentials).length) return null;
 
-  const decisions = latestVerifiedDecisionsByDiscipline(notes);
+  const decisions = latestVerifiedDecisionsByDiscipline(notes, credentials);
   const currentRound: Array<{ decisionKey: string; discipline: string; reviewerUserId: string; at: string }> = [];
   for (const role of roles) {
     const decision = decisions.get(role);
@@ -365,7 +366,7 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
 }
 
 export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: any[] = []): boolean {
-  if (!hasCurrentEvidenceOutcome(claim, notes, "direct", credentials) || verifiedFinalStatusFor(claim, notes) !== text(claim?.status)) return false;
+  if (!hasCurrentEvidenceOutcome(claim, notes, "direct", credentials) || verifiedFinalStatusFor(claim, notes, credentials) !== text(claim?.status)) return false;
   return requiredRoles(claim).every((role) => {
     const latestNote = newest((notes || []).filter((note) =>
       text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
