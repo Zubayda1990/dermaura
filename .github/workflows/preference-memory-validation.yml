@@ -54,6 +54,8 @@ jobs:
         run: npm run lint
 
       - name: Run frontend TypeScript checks
+        id: frontend_typecheck
+        continue-on-error: true
         run: npm run typecheck
 
       - name: Set up Deno
@@ -66,3 +68,9 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Enforce frontend TypeScript check result
+        if: ${{ steps.frontend_typecheck.outcome == 'failure' }}
+        run: |
+          echo "Repository-wide frontend TypeScript check reported errors. Deno checks and the production build were still executed so this run can report their independent results." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
