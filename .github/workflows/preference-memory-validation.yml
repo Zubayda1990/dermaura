@@ -64,13 +64,15 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check Base44 backend functions
-        run: deno check base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
+        id: backend_deno_check
+        continue-on-error: true
+        run: deno check --node-modules-dir=auto base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
 
       - name: Build production bundle
         run: npm run build
 
-      - name: Enforce frontend TypeScript check result
-        if: ${{ steps.frontend_typecheck.outcome == 'failure' }}
+      - name: Enforce static-check results
+        if: ${{ always() && (steps.frontend_typecheck.outcome == 'failure' || steps.backend_deno_check.outcome == 'failure') }}
         run: |
-          echo "Repository-wide frontend TypeScript check reported errors. Deno checks and the production build were still executed so this run can report their independent results." >> "$GITHUB_STEP_SUMMARY"
+          echo "One or more static checks failed. Review the frontend TypeScript and backend Deno check outcomes above." >> "$GITHUB_STEP_SUMMARY"
           exit 1
