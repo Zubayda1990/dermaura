@@ -164,16 +164,25 @@ export default async function(req: Request): Promise<Response> {
     }
 
     if (action === "get") {
+      const profile = await getEligibleProfile(base44, user.id);
+      const eligible = isEligibleCareProfile(profile);
+      const memory = eligible
+        ? publicCarePreferenceMemory(existing)
+        : {
+            consent_status: existing?.consent_status || "not_consented",
+            preferences: { ...DEFAULT_CARE_PREFERENCES },
+          };
       return Response.json({
         enabled: true,
-        eligible: true,
+        eligible,
         has_existing_memory: Boolean(existing),
         consent_version_required: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
         requires_reconsent: Boolean(
           existing?.consent_status === "active" &&
           existing?.consent_version !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
         ),
-        memory: publicCarePreferenceMemory(existing),
+        memory,
+        reason: eligible ? undefined : "eligible_profile_required",
       });
     }
 
@@ -182,6 +191,8 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({
         enabled: true,
         eligible: false,
+        has_existing_memory: Boolean(existing),
+        consent_status: existing?.consent_status || "not_consented",
         reason: "eligible_profile_required",
       });
     }
