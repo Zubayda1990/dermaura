@@ -75,7 +75,7 @@ export default async function(req: Request): Promise<Response> {
         enabled: true,
         eligible: false,
         reason: "eligible_profile_required",
-      }, { status: 403 });
+      });
     }
 
     const lookup = await getOwnedMemory(base44, user.id);
