@@ -9,6 +9,7 @@ import {
   formatDecisionNote,
   formatReopenNote,
   pendingReviewerRoles,
+  pendingVerifiedRoles,
   reviewerHasOtherDisciplineDecision,
   reviewerQueueClaims,
   verifiedFinalStatusFor,
