@@ -589,12 +589,13 @@ async function recordDecision(base44: any, user: any, body: any) {
 
   const at = new Date().toISOString();
   const marker = workflow === "single" ? "HUMAN REVIEW — decision: " : DECISION_MARKER;
-  const verdict = {
+  const verdictByDecision: Record<string, string> = {
     approve: "supported",
     conditional: "partially_supported",
     reject: "unsupported",
     needs_more_evidence: "needs_more_evidence",
-  }[decisionKey];
+  };
+  const verdict: string = verdictByDecision[decisionKey] || "needs_more_evidence";
 
   const note = await base44.asServiceRole.entities.ReviewNote.create({
     claim_id: claim.claim_id,

@@ -117,7 +117,7 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials
   }
   const reviewerIds = new Set([...latestByRole.values()].map((note) => String(note.reviewer_user_id || "").trim()));
   if (reviewerIds.size !== required.length) return false;
-  const decisions = [...latestByRole.values()].map((note) => currentDecision(note, claim));
+  const decisions = [...latestByRole.values()].map((note) => currentDecision(note, claim, credentials));
   if (decisions.some((key) => key === "needs_more_evidence" || key === "reject")) return false;
   const expectedStatus = decisions.includes("conditional") ? "conditional" : "approved";
   if (String(claim.status) !== expectedStatus) return false;

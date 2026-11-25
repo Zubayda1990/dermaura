@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
+  hasCurrentVerifiedApproval,
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
@@ -9,6 +10,12 @@ import {
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function listItems(value: unknown): any[] {
+  if (Array.isArray(value)) return value as any[];
+  const items = (value as { items?: unknown } | null)?.items;
+  return Array.isArray(items) ? items as any[] : [];
 }
 
 export default async function(req: Request): Promise<Response> {
@@ -35,16 +42,16 @@ export default async function(req: Request): Promise<Response> {
       base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500),
     ]);
 
-    const entries = Array.isArray(entryResult) ? entryResult : (entryResult?.items || []);
-    const claims = Array.isArray(claimResult) ? claimResult : (claimResult?.items || []);
-    const sources = Array.isArray(sourceResult) ? sourceResult : (sourceResult?.items || []);
-    const reviewNotes = Array.isArray(noteResult) ? noteResult : (noteResult?.items || []);
-    const reviewerCredentials = Array.isArray(credentialResult) ? credentialResult : (credentialResult?.items || []);
-    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));
-    const sourceByTitle = new Map(
+    const entries = listItems(entryResult);
+    const claims = listItems(claimResult);
+    const sources = listItems(sourceResult);
+    const reviewNotes = listItems(noteResult);
+    const reviewerCredentials = listItems(credentialResult);
+    const sourceById = new Map<string, any>(sources.map((source: any): [string, any] => [text(source?.source_id), source]));
+    const sourceByTitle = new Map<string, any>(
       sources
         .filter((source: any) => text(source?.title))
-        .map((source: any) => [text(source.title).toLowerCase(), source])
+        .map((source: any): [string, any] => [text(source.title).toLowerCase(), source])
     );
 
     const eligibleEntries = entries
