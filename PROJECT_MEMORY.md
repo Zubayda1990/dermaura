@@ -83,9 +83,12 @@ The current agent configuration requires the following:
 - Added `CarePreferenceMemory` schema with an admin-only entity boundary; frontend users cannot read/write the entity directly. Backend functions derive the owner from `auth.me()` and use an owner-specific filter.
 - Added `manageCarePreferenceMemory` for get/save/withdraw/delete and `getCarePreferenceMemory` for agent-only read access.
 - Added `CarePreferenceMemoryPanel` to Settings and configured the agent to retrieve preferences for presentation only.
-- Added policy tests for consent gating, allowed preference values, current adult age-range eligibility, owner scoping, duplicate rows, and output minimization.
+- Added policy tests for consent gating, allowed preference values, current adult age-range eligibility, owner scoping, duplicate rows, current-consent versioning, and output minimization.
+- Added `docs/privacy/care-preference-memory-readiness.md` and `docs/privacy/care-preference-memory-consent-draft.md` as unapproved review worksheets. They document Jordan PDPL matters, controller/DPO and DPIA questions, processors/transfers, retention, user rights, security, and consent disclosure fields.
 - The feature is deliberately **disabled**: `CARE_PREFERENCE_MEMORY_ENABLED`, consent-copy approval, retention-policy approval, and data-transfer review gates are all `false`. The agent retrieval function returns unavailable without reading preference values. The management function may read only the signed-in owner's record existence and consent state while disabled so the user can still withdraw consent or delete existing records; it does not return preference values. Saving remains blocked while the gates are closed.
+- Both backend endpoints set `Cache-Control: no-store, private` and `Pragma: no-cache` on responses. Re-consent clears the optional string timestamp with an empty string rather than `null`, matching the schema's string type.
 - The current age eligibility check reads the existing self-reported `SkinProfile.age_range` enum; it is not independent age verification. Do not enable this feature for production until the product's age-assurance requirements are reviewed and satisfied.
+- The current PR #16 contains 12 files. No GitHub Actions workflow run or commit status was returned for its current head, and the policy tests have not been run in a local/Base44 sandbox in this session. Do not report them as passed.
 - This branch has not been merged, deployed, or runtime-tested in Base44. Treat the implementation as review-candidate code, not a live feature.
 
 ### Approved target for the first preference-memory version
@@ -124,7 +127,7 @@ Keep those data in their existing governed, user-scoped flows, with their own ac
 
 ### Current implementation status
 
-**Not enabled or deployed.** The implementation exists only on `feat/user-preference-memory` as a review candidate. Its feature and privacy gates remain closed, no preference records have been created by this change, and it is not part of `main` or the deployed Base44 app.
+**Not enabled or deployed.** The implementation exists only on `feat/user-preference-memory` as a review candidate. Its feature and privacy gates remain closed, no preference records have been created by this change, and it is not part of `main` or the deployed Base44 app. Consent and privacy documents are unapproved worksheets, not legal sign-off.
 
 ## 6. Project memory for coding agents
 
@@ -167,12 +170,16 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 8. Next actions
 
-1. Review and validate the Draft PR for `feat/user-preference-memory`; run CI and inspect the complete diff before considering merge. The feature must stay disabled until consent copy, retention, and data-transfer reviews are approved.
-2. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
-3. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
-4. Verify any future merge/deployment separately; the current feature branch is not part of `main` or the live app.
+1. Run the Vitest policy tests, lint, typecheck, and production build in an isolated checkout of the exact PR #16 head. CI results are currently unavailable.
+2. Complete backend security review and integration tests for authentication, owner isolation, duplicate/concurrent saves, withdrawal, deletion, cache headers, and processor/backup erasure.
+3. Obtain review from the responsible controller/DPO and qualified Jordanian counsel on the privacy readiness checklist. Verify processor/subprocessor identities, locations, retention, and transfer safeguards before approving any consent notice.
+4. Resolve the product's age-assurance and legal-capacity approach. The existing self-reported `SkinProfile.age_range` is not independent age verification.
+5. Continue the independent PR #2 security review: the `record-review-action` authentication path remains unverified until the full handler and tests are inspected.
+6. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
+7. Keep all preference-memory release gates OFF; review any future merge and Base44 deployment separately.
 
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated; PR #15 merged to `main` as `87cff255`.
 - 2026-11-25 — Initial user-preference-memory implementation added on isolated branch `feat/user-preference-memory`, with Draft PR #16. It remains disabled behind privacy/retention/data-transfer approval gates and has not been merged or deployed.
+- 2026-11-25 — Added no-store response headers, corrected the consent-withdrawal timestamp type, and added unapproved Jordan privacy-readiness and consent-draft worksheets. No user data was processed.
