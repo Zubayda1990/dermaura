@@ -35,14 +35,6 @@ async function getOwnedMemory(base44: any, authenticatedUser: any) {
   return selectSingleCareMemoryRecord(normalizeEntityRows(result));
 }
 
-function disabledResponse() {
-  return Response.json({
-    enabled: false,
-    status: "disabled_pending_privacy_review",
-    message: "Preference memory is not enabled until the consent notice, retention policy, and data-transfer review are approved.",
-  });
-}
-
 export default async function(req: Request): Promise<Response> {
   if (req.method !== "POST") {
     return Response.json({ error: "Method not allowed" }, { status: 405 });
@@ -67,20 +59,6 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: "Unsupported action." }, { status: 400 });
     }
 
-    if (!isCarePreferenceMemoryOperational()) {
-      if (action === "get") return disabledResponse();
-      return Response.json({ error: "Preference memory is not enabled." }, { status: 503 });
-    }
-
-    const profile = await getEligibleProfile(base44, user.id);
-    if (!isEligibleCareProfile(profile)) {
-      return Response.json({
-        enabled: true,
-        eligible: false,
-        reason: "eligible_profile_required",
-      });
-    }
-
     const lookup = await getOwnedMemory(base44, user);
     if (!lookup.ok) {
       return Response.json({
@@ -90,19 +68,6 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const existing = lookup.record;
-
-    if (action === "get") {
-      return Response.json({
-        enabled: true,
-        eligible: true,
-        consent_version_required: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
-        requires_reconsent: Boolean(
-          existing?.consent_status === "active" &&
-          existing?.consent_version !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
-        ),
-        memory: publicCarePreferenceMemory(existing),
-      });
-    }
 
     if (action === "delete") {
       if (existing?.id) {
@@ -132,6 +97,42 @@ export default async function(req: Request): Promise<Response> {
         enabled: true,
         withdrawn: true,
         memory: publicCarePreferenceMemory(updated),
+      });
+    }
+
+    if (!isCarePreferenceMemoryOperational()) {
+      if (action === "get") {
+        return Response.json({
+          enabled: false,
+          status: "disabled_pending_privacy_review",
+          has_existing_memory: Boolean(existing),
+          consent_status: existing?.consent_status || "not_consented",
+          message: "Preference memory is disabled. Existing records can still be withdrawn or deleted.",
+        });
+      }
+      return Response.json({ error: "Preference memory is not enabled." }, { status: 503 });
+    }
+
+    if (action === "get") {
+      return Response.json({
+        enabled: true,
+        eligible: true,
+        has_existing_memory: Boolean(existing),
+        consent_version_required: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
+        requires_reconsent: Boolean(
+          existing?.consent_status === "active" &&
+          existing?.consent_version !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
+        ),
+        memory: publicCarePreferenceMemory(existing),
+      });
+    }
+
+    const profile = await getEligibleProfile(base44, user.id);
+    if (!isEligibleCareProfile(profile)) {
+      return Response.json({
+        enabled: true,
+        eligible: false,
+        reason: "eligible_profile_required",
       });
     }
 
