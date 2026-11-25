@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CARE_PREFERENCES,
+  carePreferenceOwnerFilter,
   isCarePreferenceMemoryOperational,
   isEligibleCareProfile,
   normalizeCarePreferencePatch,
@@ -43,6 +44,17 @@ describe("care preference memory policy", () => {
     expect(normalizeCarePreferencePatch({ notes: "remember my skin issue" }).ok).toBe(false);
     expect(normalizeCarePreferencePatch({ preferred_language: "fr" }).ok).toBe(false);
     expect(normalizeCarePreferencePatch(["ar"]).ok).toBe(false);
+  });
+
+  it("derives the owner filter only from the authenticated user object", () => {
+    expect(carePreferenceOwnerFilter({ id: "account-A" })).toEqual({
+      owner_user_id: "account-A",
+    });
+    expect(carePreferenceOwnerFilter({ id: "account-B" })).toEqual({
+      owner_user_id: "account-B",
+    });
+    expect(carePreferenceOwnerFilter(null)).toBeNull();
+    expect(carePreferenceOwnerFilter({ id: "" })).toBeNull();
   });
 
   it("fails closed when duplicate owner records are returned", () => {
