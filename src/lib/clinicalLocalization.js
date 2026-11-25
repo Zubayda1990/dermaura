@@ -118,16 +118,12 @@ function applyTranslations(rows, translated) {
 }
 
 /**
- * Returns the rows unchanged in English mode, and with Arabic explanatory text
- * (scientific names kept in Latin) in Arabic mode. Falls back to the original
- * rows if the translation is unavailable, so the screen always renders.
+ * Shared translation pass. Returns null when the translation is unavailable so
+ * callers can fall back to the stored English text.
  *
- * @param {array} rows - matched ClinicalEntry records
- * @param {string} lang - interface language ("en" | "ar")
- * @returns {Promise<array>} rows ready to display
+ * @param {Array<Record<string, any>>} rows - matched ClinicalEntry records
+ * @returns {Promise<Array<Record<string, any>> | null>}
  */
-// Shared translation pass. Returns null when the translation is unavailable so
-// callers can fall back to the stored English text.
 async function translateRows(rows) {
   const keyed = rows.filter((row) => rowKey(row));
   if (keyed.length === 0) return null;
@@ -144,10 +140,12 @@ async function translateRows(rows) {
     return item;
   });
   try {
-    const res = await base44.integrations.Core.InvokeLLM({
-      prompt: buildPrompt(payload),
-      response_json_schema: RESPONSE_SCHEMA,
-    });
+    const res = /** @type {{rows?: Array<Record<string, string>>} | null} */ (
+      await base44.integrations.Core.InvokeLLM({
+        prompt: buildPrompt(payload),
+        response_json_schema: RESPONSE_SCHEMA,
+      })
+    );
     const translated = (res && res.rows) || [];
     if (translated.length === 0) return null;
     writeCache(cacheKey, translated);
