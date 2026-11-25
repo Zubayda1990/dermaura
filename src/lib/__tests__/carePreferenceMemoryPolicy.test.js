@@ -111,6 +111,7 @@ describe("care preference memory policy", () => {
     const result = publicCarePreferenceMemory({
       owner_user_id: "private-owner-id",
       consent_status: "active",
+      consent_version: "v1-draft-2026-11-25",
       consented_at: "2026-11-25T00:00:00.000Z",
       medical_history: ["must never leave storage"],
       preferred_language: "en",
