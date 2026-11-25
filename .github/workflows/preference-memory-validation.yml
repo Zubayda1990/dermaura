@@ -53,8 +53,16 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Run TypeScript checks
+      - name: Run frontend TypeScript checks
         run: npm run typecheck
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Base44 backend functions
+        run: deno check base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
 
       - name: Build production bundle
         run: npm run build
