@@ -14,7 +14,7 @@ export const DEFAULT_CARE_PREFERENCES = Object.freeze({
   routine_format: "steps",
 });
 
-const ALLOWED_VALUES = Object.freeze({
+const ALLOWED_VALUES: Record<string, readonly string[]> = Object.freeze({
   preferred_language: ["auto", "ar", "en"],
   answer_style: ["concise", "balanced", "detailed"],
   routine_format: ["steps", "list", "table"],
@@ -27,11 +27,11 @@ export function isCarePreferenceMemoryOperational() {
     Object.values(CARE_PREFERENCE_MEMORY_PRIVACY_GATES).every(Boolean);
 }
 
-export function isEligibleCareProfile(profile) {
+export function isEligibleCareProfile(profile: any): boolean {
   return Boolean(profile && ELIGIBLE_AGE_RANGES.has(profile.age_range));
 }
 
-export function normalizeCarePreferencePatch(input) {
+export function normalizeCarePreferencePatch(input: unknown): { ok: true; patch: Record<string, string> } | { ok: false; error: string } {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, error: "Preferences must be an object." };
   }
@@ -45,7 +45,8 @@ export function normalizeCarePreferencePatch(input) {
   const patch = {};
   for (const key of keys) {
     const value = input[key];
-    if (typeof value !== "string" || !ALLOWED_VALUES[key].includes(value)) {
+    const allowedValues = ALLOWED_VALUES[key];
+    if (!allowedValues || typeof value !== "string" || !allowedValues.includes(value)) {
       return { ok: false, error: `Invalid value for ${key}.` };
     }
     patch[key] = value;
@@ -54,12 +55,12 @@ export function normalizeCarePreferencePatch(input) {
   return { ok: true, patch };
 }
 
-export function carePreferenceOwnerFilter(authenticatedUser) {
+export function carePreferenceOwnerFilter(authenticatedUser: any): { owner_user_id: string } | null {
   const ownerId = typeof authenticatedUser?.id === "string" ? authenticatedUser.id.trim() : "";
   return ownerId ? { owner_user_id: ownerId } : null;
 }
 
-export function selectSingleCareMemoryRecord(records) {
+export function selectSingleCareMemoryRecord(records: unknown): { ok: true; record: any | null } | { ok: false; reason: string } {
   if (!Array.isArray(records)) {
     return { ok: false, reason: "invalid_record_result" };
   }
@@ -69,7 +70,7 @@ export function selectSingleCareMemoryRecord(records) {
   return { ok: true, record: records[0] || null };
 }
 
-export function publicCarePreferenceMemory(record) {
+export function publicCarePreferenceMemory(record: Record<string, any> | null | undefined): { consent_status: string; preferences: Record<string, string> } {
   if (!record) {
     return {
       consent_status: "not_consented",
@@ -105,8 +106,9 @@ export function publicCarePreferenceMemory(record) {
   };
 }
 
-export function normalizeEntityRows(result) {
+export function normalizeEntityRows(result: unknown): any[] {
   if (Array.isArray(result)) return result;
-  if (Array.isArray(result?.items)) return result.items;
+  const candidate = result as { items?: unknown } | null;
+  if (Array.isArray(candidate?.items)) return candidate.items;
   return [];
 }
