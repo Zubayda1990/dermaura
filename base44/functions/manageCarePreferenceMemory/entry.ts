@@ -30,17 +30,26 @@ async function getEligibleProfile(base44: any, userId: string) {
   return rows[0] || null;
 }
 
-async function getOwnedMemory(base44: any, authenticatedUser: any) {
+async function getOwnedMemory(
+  base44: any,
+  authenticatedUser: any,
+  includePreferences: boolean,
+) {
   const ownerFilter = carePreferenceOwnerFilter(authenticatedUser);
   if (!ownerFilter) {
     return { ownerFilter: null, records: [], selection: { ok: false as const, reason: "missing_authenticated_owner" } };
   }
+
+  const fields = includePreferences
+    ? ["id", "owner_user_id", "consent_status", "consent_version", "consented_at", "withdrawn_at", "preferred_language", "answer_style", "routine_format"]
+    : ["id", "owner_user_id", "consent_status", "consent_version"];
 
   const result = await base44.asServiceRole.entities.CarePreferenceMemory.filter(
     ownerFilter,
     "-updated_date",
     20,
     0,
+    fields,
   );
   const records = normalizeEntityRows(result);
   return {
@@ -73,7 +82,9 @@ export default async function(req: Request): Promise<Response> {
       return jsonResponse({ error: "Unsupported action." }, { status: 400 });
     }
 
-    const lookup = await getOwnedMemory(base44, user);
+    const includePreferences =
+      isCarePreferenceMemoryOperational() && (action === "get" || action === "save");
+    const lookup = await getOwnedMemory(base44, user, includePreferences);
     if (!lookup.ownerFilter) {
       return jsonResponse({ error: "Authentication required." }, { status: 401 });
     }
