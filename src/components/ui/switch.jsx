@@ -3,7 +3,7 @@ import * as SwitchPrimitives from "@radix-ui/react-switch"
 
 import { cn } from "@/lib/utils"
 
-/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof SwitchPrimitives.Root>, React.ComponentPropsWithoutRef<typeof SwitchPrimitives.Root>} */
+/** @type {React.ForwardRefRenderFunction<React.ElementRef<typeof SwitchPrimitives.Root>, React.ComponentPropsWithoutRef<typeof SwitchPrimitives.Root>>} */
 const SwitchRender = ({ className, ...props }, ref) => (
   <SwitchPrimitives.Root
     className={cn(
