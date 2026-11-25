@@ -63,7 +63,6 @@ const multiRoleClaim = {
   scope_detail: "cosmetic_formulation",
   locator_verification_status: "verified",
   quoted_evidence: "Verbatim source quote",
-  claim_ar: "صياغة عربية",
 };
 
 describe("protected review note formatting", () => {
