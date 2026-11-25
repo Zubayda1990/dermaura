@@ -1,0 +1,166 @@
+# Zabella Project Memory
+
+> **Purpose:** A durable, non-sensitive engineering handoff for coding sessions.
+> **Authority:** `AGENTS.md` remains the single source of truth for project rules. This file records verified project state; it does not override governance or code.
+> **Snapshot date:** 2026-11-25
+> **Snapshot baseline:** default branch `main`, commit `aed301d3b87ddc3a9d247322389913a6a6db4139`
+> **Current documentation branch:** `docs/project-memory` (this memory change is not merged into `main`).
+
+## 1. Project identity
+
+- Product: **Zabella Digital Clinic**, an evidence-governed AI skincare education product.
+- Repository: `Zubayda1990/dermaura` (private).
+- Default branch: `main`.
+- Platform: Base44 application; the Base44 app has been identified as **DermAura**.
+- Main application stack: React 18, Vite, Base44 JavaScript SDK, Base44 backend functions (Deno), Vitest, ESLint, and TypeScript checking over JavaScript where configured.
+- The repository README states that the GitHub repository is connected to Base44 Builder and that repository pushes are reflected in the Builder. Treat branch writes as changes to the connected project. Do not publish or merge automatically.
+
+## 2. Authority and operating rules
+
+Read these files before coding:
+
+1. `AGENTS.md` — primary shared authority for product safety, evidence governance, architecture, code practices, and release controls.
+2. `README.md` — setup, Base44 workflow, environment requirements, and publishing instructions.
+3. `CLAUDE.md` — Claude-specific entry point; it must remain consistent with `AGENTS.md`.
+4. `PROJECT_MEMORY.md` — verified project state and handoff.
+5. `DECISIONS.md` — recorded architecture decisions and rationale.
+
+If this memory conflicts with live code, current Base44 state, or `AGENTS.md`, do not silently choose this file. Verify the source of truth, update this memory only after verification, and preserve the higher-priority governance rules.
+
+## 3. Architecture map
+
+### Frontend and agent entry points
+
+- `src/api/base44Client.js` — shared Base44 SDK client.
+- `src/pages/Assistant.jsx` — user-facing assistant conversation UI.
+- `src/lib/agentLiveRun.js` — helper for running the live agent and tracking trace metadata.
+- `src/lib/profileSession.js` — resolves and persists the current `SkinProfile` reference for the active user/session.
+- `src/pages/Results.jsx` — displays assessment results and safety/evidence context.
+
+### Agent configuration and backend functions
+
+- Agent: `zabella_clinic_advisor`.
+- `base44/agents/zabella_clinic_advisor.jsonc` — agent instructions, tool configuration, and platform memory settings.
+- Configured tools include:
+  - `getGovernedKnowledge` — server-side governed evidence retrieval. This remains the only evidence source for factual patient-facing skincare claims.
+  - `getAgentContext` — authenticated user's structured context and temporal observations.
+  - `screenTonightProduct` — ingredient-level screening against user context; its result is not a guarantee and does not replace governed evidence.
+- `base44/functions/getAgentContext/entry.ts` — authenticates the requester, derives the user from `base44.auth.me()`, and queries the caller's own `SkinProfile`, `SkinFactorLog`, and `SymptomLog` records.
+- Other backend functions and entities must be inspected before changing behavior. Do not infer unlisted APIs or schemas.
+
+### Existing data entities relevant to personalization
+
+- `SkinProfile` — includes skin profile/intake fields and sensitive fields such as medical history, medications, allergies, scan image URL, assessment results, and routine data.
+- `SymptomLog` — user-reported symptom observations.
+- `SkinFactorLog` — user-recorded contextual factors.
+- Existing profile and log records are not interchangeable with consent-based preference memory.
+
+## 4. Agent evidence and safety contract
+
+The current agent configuration requires the following:
+
+- Use `getGovernedKnowledge` for factual skincare evidence; do not use general model knowledge, web results, direct entity reads, or memory as substitutes for reviewed evidence.
+- Only eligible records with normalized status exactly `approved` or `conditional` can support factual answers, within their recorded interpretation limits.
+- Preserve the distinct decision outcomes: `ANSWER`, `CLARIFY`, `INSUFFICIENT_EVIDENCE`, and `ESCALATE`.
+- Do not diagnose, prescribe, recommend medication changes, or present a skin scan as disease confirmation.
+- Escalate potentially serious, worsening, or unusual symptoms to an appropriate healthcare professional.
+- Temporal observations are associations only, not causes or diagnoses.
+- Never weaken evidence gating, reviewer requirements, authentication, authorization, or audit controls for a demo.
+
+## 5. Current memory capabilities and target design
+
+### Verified current state at the snapshot
+
+- The agent configuration contains `memory_config.enabled: false`.
+- The agent is configured with `include_other_conversation_context: false`.
+- The assistant UI loads and lists the user's prior agent conversations; this is conversation history, not a separately governed preference-memory feature.
+- `getAgentContext` retrieves user-owned structured context for a signed-in user. It is not the new preference-memory system.
+- No `CarePreferenceMemory` entity or completed user-facing memory-management feature was verified in the inspected main-branch files.
+
+### Approved target for the first preference-memory version
+
+Build a separate, explicit opt-in memory for **non-sensitive communication and presentation preferences only**, for example:
+
+- preferred interface/response language;
+- answer length or explanation style;
+- preferred routine presentation format;
+- accessibility or display preferences, when voluntarily provided.
+
+Do **not** copy or persist the following in this preference-memory store:
+
+- medical history or diagnoses;
+- medications or treatment details;
+- allergies or pregnancy/breastfeeding status;
+- symptoms, severity logs, or temporal-health observations;
+- scan images, face images, or image-derived assessments;
+- clinical matches, scores, or assessment results;
+- raw chat transcripts or free-text health narratives.
+
+Keep those data in their existing governed, user-scoped flows, with their own access and retention rules. Preference memory must never become scientific evidence or clinical authority.
+
+### Required implementation controls
+
+- Memory is off until the user gives clear, affirmative, informed consent.
+- Record consent status, consent text/version, and timestamps needed to demonstrate the choice.
+- Derive the authenticated user identity on the server from the request. Never trust a client-supplied user ID.
+- Enforce per-user isolation at the backend and entity access-policy layers; fail closed for anonymous, missing, or mismatched identity.
+- Expose only the minimum approved preference fields to the agent.
+- Provide user controls to view, edit, disable, withdraw consent, and delete the preference memory.
+- Withdrawal must stop further memory writes and reads; deletion must remove the active memory record and any derived preference copy within the feature's control.
+- Do not use the platform's broad automatic agent-memory feature as a shortcut for sensitive or mixed-context data. Reassess it only after its scope and privacy behavior are explicitly verified.
+- Preserve existing minimum-age restrictions. Do not expand eligibility to minors as part of this feature.
+- Complete privacy, retention, data-transfer, and legal review before production rollout.
+
+### Current implementation status
+
+**Not implemented.** The items above are a design target, not a statement that the memory feature exists. No production schema, record, or user consent state has been changed by this documentation task.
+
+## 6. Project memory for coding agents
+
+This file and `DECISIONS.md` are the persistent project handoff. At the start of every coding task, read them after `AGENTS.md`, `README.md`, and `CLAUDE.md`.
+
+At the end of a coding task:
+
+1. Verify the actual branch, changed files, diff, and commit(s).
+2. Record only facts supported by inspected code, GitHub/Base44 state, or completed checks.
+3. Distinguish `verified`, `reported by PR/CI metadata`, `planned`, `blocked`, and `unknown`.
+4. Record exact test commands and outcomes. Never state a check passed unless it was actually run or supported by a clearly identified CI result.
+5. Update open PRs/issues and the next concrete action only after rechecking their current state.
+6. Do not record patient data, personal health details, user identifiers, credentials, tokens, secrets, or private conversation content.
+7. Keep entries concise. Move durable architecture decisions to `DECISIONS.md`.
+
+Do not turn every user conversation into a memory entry. Update project memory when a material engineering fact, decision, verified status, blocker, or next action changes.
+
+## 7. Verified repository and release snapshot
+
+### Main branch baseline
+
+- Snapshot commit: `aed301d3b87ddc3a9d247322389913a6a6db4139` — commit message: `Update base44 packages`.
+- Repository metadata reported `main` as the default branch.
+- This snapshot is historical. Always refresh GitHub and Base44 state before relying on it in a later session.
+
+### Known pull requests and blockers at the snapshot
+
+- **PR #2 — governance qualification hardening:** open, Draft, and unmerged at the last inspected state. Its stated scope includes reviewer credentials, independent verification, multidisciplinary decisions, audit commitment, and strict evidence eligibility. The review report supplied in the current work session states that the inspected portions did not establish a confirmed vulnerability, but the full `record-review-action` authentication path was not verified because the reviewer could not inspect the entire file. Treat that handler's security status as **unverified**, not safe or vulnerable.
+- **Issue #3 — legacy evidence reconciliation:** tracks seven legacy approved claims whose claim-level `evidence_status` and source `identity_verification_status` were missing in the recorded live audit. Do not automatically backfill, revoke, or change claims. Qualified human source/claim review is required before activating the strict gate for those records.
+- **PR #14 — final TypeScript cleanup:** open Draft and unmerged in the last inspected metadata. Its PR description reports 119 tests across 13 files, lint, build, and zero repository-wide TypeScript diagnostics on its stacked head. This is PR-reported CI evidence, not a test run on `main`; the branch chain is not already in `main` or proof of the deployed app's state.
+- PRs #13 and #12 are preceding stacked type-cleanup changes. Verify the live PR chain before rebasing, merging, or changing branch relationships.
+- Other governance/security/type cleanup branches may exist. Query GitHub rather than relying on this list.
+
+### Release controls
+
+- No merge, Base44 publish, deployment, production migration, or production-record change was performed as part of creating this memory.
+- Do not merge or deploy based solely on green CI where separate evidence, reviewer, privacy, or runtime prerequisites remain.
+- GitHub pushes can affect the connected Base44 Builder. Keep changes on a clearly named branch and open a reviewable pull request.
+
+## 8. Next actions
+
+1. Review this documentation-only branch and the changes to `CLAUDE.md`.
+2. Open a **Draft PR** from `docs/project-memory` to `main`; do not merge it automatically.
+3. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
+4. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
+5. After project-memory documentation is reviewed, design and implement the user preference-memory feature in a separate feature branch, beginning with a data-flow/privacy review and tests.
+
+## 9. Change log
+
+- 2026-11-25 — Initial project memory created on `docs/project-memory`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
