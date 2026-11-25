@@ -92,6 +92,7 @@ export default async function(req: Request): Promise<Response> {
     if (!lookup.selection.ok) {
       if (action === "delete") {
         const result = await base44.asServiceRole.entities.CarePreferenceMemory.deleteMany(lookup.ownerFilter);
+        if (result?.success === false) throw new Error("Preference memory deletion failed.");
         return jsonResponse({
           enabled: isCarePreferenceMemoryOperational(),
           deleted: true,
@@ -100,7 +101,7 @@ export default async function(req: Request): Promise<Response> {
       }
 
       if (action === "withdraw") {
-        await base44.asServiceRole.entities.CarePreferenceMemory.updateMany(
+        const result = await base44.asServiceRole.entities.CarePreferenceMemory.updateMany(
           lookup.ownerFilter,
           {
             $set: {
@@ -112,6 +113,7 @@ export default async function(req: Request): Promise<Response> {
             },
           },
         );
+        if (result?.success === false) throw new Error("Preference memory withdrawal failed.");
         return jsonResponse({
           enabled: isCarePreferenceMemoryOperational(),
           withdrawn: true,
@@ -139,7 +141,8 @@ export default async function(req: Request): Promise<Response> {
 
     if (action === "delete") {
       if (existing?.id) {
-        await base44.asServiceRole.entities.CarePreferenceMemory.delete(existing.id);
+        const result = await base44.asServiceRole.entities.CarePreferenceMemory.delete(existing.id);
+        if (result?.success === false) throw new Error("Preference memory deletion failed.");
       }
       return jsonResponse({ enabled: isCarePreferenceMemoryOperational(), deleted: true });
     }
