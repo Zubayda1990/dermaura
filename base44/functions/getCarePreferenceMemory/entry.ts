@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
+  carePreferenceOwnerFilter,
   isCarePreferenceMemoryOperational,
   isEligibleCareProfile,
   normalizeEntityRows,
@@ -41,8 +42,10 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ enabled: true, available: false, reason: "eligible_profile_required" });
     }
 
+    const ownerFilter = carePreferenceOwnerFilter(user);
+    if (!ownerFilter) return Response.json({ enabled: false, available: false, reason: "authentication_required" }, { status: 401 });
     const result = await base44.asServiceRole.entities.CarePreferenceMemory.filter(
-      { owner_user_id: user.id },
+      ownerFilter,
       "-updated_date",
       2,
       0,
