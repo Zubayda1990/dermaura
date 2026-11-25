@@ -25,14 +25,22 @@ async function getEligibleProfile(base44: any, userId: string) {
 
 async function getOwnedMemory(base44: any, authenticatedUser: any) {
   const ownerFilter = carePreferenceOwnerFilter(authenticatedUser);
-  if (!ownerFilter) return { ok: false, reason: "missing_authenticated_owner" };
+  if (!ownerFilter) {
+    return { ownerFilter: null, records: [], selection: { ok: false as const, reason: "missing_authenticated_owner" } };
+  }
+
   const result = await base44.asServiceRole.entities.CarePreferenceMemory.filter(
     ownerFilter,
     "-updated_date",
-    2,
+    20,
     0,
   );
-  return selectSingleCareMemoryRecord(normalizeEntityRows(result));
+  const records = normalizeEntityRows(result);
+  return {
+    ownerFilter,
+    records,
+    selection: selectSingleCareMemoryRecord(records),
+  };
 }
 
 export default async function(req: Request): Promise<Response> {
@@ -54,32 +62,74 @@ export default async function(req: Request): Promise<Response> {
 
     const body = await req.json().catch(() => ({}));
     const action = typeof body?.action === "string" ? body.action : "get";
-
     if (!["get", "save", "withdraw", "delete"].includes(action)) {
       return Response.json({ error: "Unsupported action." }, { status: 400 });
     }
 
     const lookup = await getOwnedMemory(base44, user);
-    if (!lookup.ok) {
+    if (!lookup.ownerFilter) {
+      return Response.json({ error: "Authentication required." }, { status: 401 });
+    }
+
+    if (!lookup.selection.ok) {
+      if (action === "delete") {
+        const result = await base44.asServiceRole.entities.CarePreferenceMemory.deleteMany(lookup.ownerFilter);
+        return Response.json({
+          enabled: isCarePreferenceMemoryOperational(),
+          deleted: true,
+          duplicate_records_removed: result?.deleted ?? lookup.records.length,
+        });
+      }
+
+      if (action === "withdraw") {
+        await base44.asServiceRole.entities.CarePreferenceMemory.updateMany(
+          lookup.ownerFilter,
+          {
+            $set: {
+              consent_status: "withdrawn",
+              withdrawn_at: new Date().toISOString(),
+              preferred_language: DEFAULT_CARE_PREFERENCES.preferred_language,
+              answer_style: DEFAULT_CARE_PREFERENCES.answer_style,
+              routine_format: DEFAULT_CARE_PREFERENCES.routine_format,
+            },
+          },
+        );
+        return Response.json({
+          enabled: isCarePreferenceMemoryOperational(),
+          withdrawn: true,
+          duplicate_records_resolved: true,
+        });
+      }
+
+      if (action === "get") {
+        return Response.json({
+          enabled: isCarePreferenceMemoryOperational(),
+          has_existing_memory: lookup.records.length > 0,
+          duplicate_records: true,
+          consent_status: "duplicate_conflict",
+          message: "Preference memory is unavailable pending duplicate-record cleanup.",
+        });
+      }
+
       return Response.json({
         error: "Preference memory is unavailable pending duplicate-record review.",
-        code: lookup.reason,
+        code: lookup.selection.reason,
       }, { status: 409 });
     }
 
-    const existing = lookup.record;
+    const existing = lookup.selection.record;
 
     if (action === "delete") {
       if (existing?.id) {
         await base44.asServiceRole.entities.CarePreferenceMemory.delete(existing.id);
       }
-      return Response.json({ enabled: true, deleted: true });
+      return Response.json({ enabled: isCarePreferenceMemoryOperational(), deleted: true });
     }
 
     if (action === "withdraw") {
       if (!existing || existing.consent_status !== "active") {
         return Response.json({
-          enabled: true,
+          enabled: isCarePreferenceMemoryOperational(),
           withdrawn: false,
           memory: publicCarePreferenceMemory(existing),
         });
@@ -94,7 +144,7 @@ export default async function(req: Request): Promise<Response> {
       });
 
       return Response.json({
-        enabled: true,
+        enabled: isCarePreferenceMemoryOperational(),
         withdrawn: true,
         memory: publicCarePreferenceMemory(updated),
       });
@@ -178,6 +228,7 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({
         enabled: true,
         saved: true,
+        has_existing_memory: true,
         memory: publicCarePreferenceMemory(saved),
       });
     }
@@ -190,6 +241,7 @@ export default async function(req: Request): Promise<Response> {
     return Response.json({
       enabled: true,
       saved: true,
+      has_existing_memory: true,
       memory: publicCarePreferenceMemory(saved),
     });
   } catch {
