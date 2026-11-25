@@ -36,15 +36,16 @@ export function normalizeCarePreferencePatch(input: unknown): { ok: true; patch:
     return { ok: false, error: "Preferences must be an object." };
   }
 
-  const keys = Object.keys(input);
+  const source = input as Record<string, unknown>;
+  const keys = Object.keys(source);
   const unsupported = keys.filter((key) => !Object.hasOwn(ALLOWED_VALUES, key));
   if (unsupported.length) {
     return { ok: false, error: "Unsupported preference field." };
   }
 
-  const patch = {};
+  const patch: Record<string, string> = {};
   for (const key of keys) {
-    const value = input[key];
+    const value = source[key];
     const allowedValues = ALLOWED_VALUES[key];
     if (!allowedValues || typeof value !== "string" || !allowedValues.includes(value)) {
       return { ok: false, error: `Invalid value for ${key}.` };
