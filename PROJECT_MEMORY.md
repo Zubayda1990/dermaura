@@ -75,7 +75,17 @@ The current agent configuration requires the following:
 - The agent is configured with `include_other_conversation_context: false`.
 - The assistant UI loads and lists the user's prior agent conversations; this is conversation history, not a separately governed preference-memory feature.
 - `getAgentContext` retrieves user-owned structured context for a signed-in user. It is not the new preference-memory system.
-- No `CarePreferenceMemory` entity or completed user-facing memory-management feature was verified in the inspected main-branch files.
+- No `CarePreferenceMemory` entity or completed user-facing memory-management feature existed on the main-branch snapshot used for this design.
+
+### Feature-branch implementation status (not merged)
+
+- The isolated branch `feat/user-preference-memory` contains an initial implementation of the preference-only memory flow.
+- Added `CarePreferenceMemory` schema with an admin-only entity boundary; frontend users cannot read/write the entity directly. Backend functions derive the owner from `auth.me()` and use an owner-specific filter.
+- Added `manageCarePreferenceMemory` for get/save/withdraw/delete and `getCarePreferenceMemory` for agent-only read access.
+- Added `CarePreferenceMemoryPanel` to Settings and configured the agent to retrieve preferences for presentation only.
+- Added policy tests for consent gating, allowed preference values, current adult age-range eligibility, owner scoping, duplicate rows, and output minimization.
+- The feature is deliberately **disabled**: `CARE_PREFERENCE_MEMORY_ENABLED`, consent-copy approval, retention-policy approval, and data-transfer review gates are not approved. The functions return disabled without reading or writing records.
+- This branch has not been merged, deployed, or runtime-tested in Base44. Treat the implementation as review candidate code, not a live feature.
 
 ### Approved target for the first preference-memory version
 
@@ -145,7 +155,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 - **Issue #3 — legacy evidence reconciliation:** tracks seven legacy approved claims whose claim-level `evidence_status` and source `identity_verification_status` were missing in the recorded live audit. Do not automatically backfill, revoke, or change claims. Qualified human source/claim review is required before activating the strict gate for those records.
 - **PR #14 — final TypeScript cleanup:** open Draft and unmerged in the last inspected metadata. Its PR description reports 119 tests across 13 files, lint, build, and zero repository-wide TypeScript diagnostics on its stacked head. This is PR-reported CI evidence, not a test run on `main`; the branch chain is not already in `main` or proof of the deployed app's state.
 - PRs #13 and #12 are preceding stacked type-cleanup changes. Verify the live PR chain before rebasing, merging, or changing branch relationships.
-- **PR #15 — project memory documentation:** open Draft, from `docs/project-memory` to `main`, with three documentation files changed. The PR description records that no tests were run because this is a Markdown-only change. It remains unmerged and must be reviewed manually.
+- **PR #15 — project memory documentation:** merged into `main` on 2026-11-25. Merge commit: `87cff25531363e89c2b6e7649e6b2c77cf857184`. The three expected files were re-fetched from `main` after merge. No Base44 publish/deployment was performed.
 - Other governance/security/type cleanup branches may exist. Query GitHub rather than relying on this list.
 
 ### Release controls
@@ -156,12 +166,12 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 8. Next actions
 
-1. Review Draft PR #15 and its complete three-file diff; decide whether to merge it manually. Do not merge automatically.
+1. Review and validate the Draft PR for `feat/user-preference-memory`; run CI and inspect the complete diff before considering merge. The feature must stay disabled until consent copy, retention, and data-transfer reviews are approved.
 2. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
 3. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
-4. After PR #15 is reviewed and, if approved, merged by an authorized human, verify the docs are on `main`.
-5. Design and implement the user preference-memory feature in a separate feature branch, beginning with a data-flow/privacy review and tests.
+4. Verify any future merge/deployment separately; the current feature branch is not part of `main` or the live app.
 
 ## 9. Change log
 
-- 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+- 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated; PR #15 merged to `main` as `87cff255`.
+- 2026-11-25 — Initial user-preference-memory implementation added on isolated branch `feat/user-preference-memory`. It remains disabled behind privacy/retention/data-transfer approval gates and has not been merged or deployed.
