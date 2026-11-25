@@ -109,7 +109,6 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[]): boolean {
     Boolean(String(note?.reviewer_user_id || "").trim()) &&
     Boolean(String(note?.reviewer_credential_id || "").trim()) &&
     Boolean(String(note?.evidence_preparation_id || "").trim()) &&
-    String(note?.evidence_outcome || "") === "direct" &&
     String(note?.claim_record_id || "").trim() === String(claim.id || "").trim() &&
     String(note?.claim_snapshot_en || "").trim() === String(claim.claim_en || "").trim() &&
     String(note?.claim_snapshot_ar || "").trim() === String(claim.claim_ar || "").trim() &&
@@ -118,7 +117,7 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[]): boolean {
     String(note?.source_id || "").trim() === primarySourceId
   ).sort((a, b) => noteTime(b).localeCompare(noteTime(a)));
   const evidenceNote = evidenceNotes[0];
-  if (!evidenceNote) return false;
+  if (!evidenceNote || String(evidenceNote.evidence_outcome || "") !== "direct") return false;
   const prep = evidenceNote.evidence_preparation_snapshot || {};
   return String(claim.evidence_status || "") === "direct" &&
     claim.locator_verification_status === "verified" &&
