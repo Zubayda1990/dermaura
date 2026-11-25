@@ -88,6 +88,27 @@
 
 ---
 
+## D-011 — Preference memory stays disabled until privacy gates pass
+
+- **Status:** Accepted
+- **Decision:** The initial preference-memory implementation must remain disabled until the exact consent notice is approved, a retention schedule is approved, and the data-transfer/provider review is completed. Keep the implementation gate closed in both management and agent-retrieval backend paths.
+- **Rationale:** A working interface and database schema do not constitute informed consent or complete privacy governance. Users must not begin persistent storage before the required notice and operational controls are approved.
+- **Consequences:** The current branch sets the feature and approval gates to `false`. The agent retrieval function returns unavailable without reading preference values. The management GET operation may read only the authenticated owner's record existence and consent state to support withdrawal/deletion controls; it does not return preferences. Save remains blocked while the gates are closed, while withdrawal and deletion remain available. Do not turn the gates on merely to demonstrate the feature. Record the approved consent version, retention terms, and provider/data-transfer assessment before changing these gates.
+
+## D-012 — Self-reported age range is not age verification
+
+- **Status:** Accepted
+- **Decision:** The existing `SkinProfile.age_range` enum may be used only to preserve the app's current adult-only product eligibility rule; it must not be described as independent age verification.
+- **Rationale:** The existing profile field is user-reported and does not establish a verified date of birth or legal capacity.
+- **Consequences:** Before enabling persistent preference memory for production, review and document the product's age-assurance requirements and the lawful consent approach. Do not expand access to minors or infer eligibility from missing/invalid age data.
+
+## D-013 — Jordan privacy notice and processor review are release prerequisites
+
+- **Status:** Accepted
+- **Decision:** Keep preference memory disabled until the controller has completed the applicable Jordan Personal Data Protection Law review, including an approved consent/privacy notice, documented purpose and retention, processor/recipient and storage-location inventory, data-transfer assessment, user-rights mechanisms, security controls, and DPIA/DPO determinations where required.
+- **Rationale:** The feature is account-linked personal data and the clinic's broader product processes health-related sensitive data. A small preference allowlist does not remove controller duties or establish that provider transfers and processing are lawful.
+- **Consequences:** Use `docs/privacy/care-preference-memory-readiness.md` and `docs/privacy/care-preference-memory-consent-draft.md` as review worksheets only. They are not legal approval. Do not invent processor identities, storage regions, retention periods, security guarantees, or transfer bases. Obtain review from the responsible controller/DPO and qualified Jordanian counsel before enabling the gates.
+
 ## Decision maintenance
 
 When adding a decision:

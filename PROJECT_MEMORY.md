@@ -3,8 +3,8 @@
 > **Purpose:** A durable, non-sensitive engineering handoff for coding sessions.
 > **Authority:** `AGENTS.md` remains the single source of truth for project rules. This file records verified project state; it does not override governance or code.
 > **Snapshot date:** 2026-11-25
-> **Snapshot baseline:** default branch `main`, commit `aed301d3b87ddc3a9d247322389913a6a6db4139`
-> **Current documentation branch:** `docs/project-memory` (this memory change is not merged into `main`).
+> **Snapshot baseline:** default branch `main` after project-memory merge, commit `87cff25531363e89c2b6e7649e6b2c77cf857184`
+> **Documentation history:** `docs/project-memory` was merged into `main` through PR #15. The current preference-memory implementation and this status update remain on `feat/user-preference-memory` until reviewed.
 
 ## 1. Project identity
 
@@ -75,7 +75,29 @@ The current agent configuration requires the following:
 - The agent is configured with `include_other_conversation_context: false`.
 - The assistant UI loads and lists the user's prior agent conversations; this is conversation history, not a separately governed preference-memory feature.
 - `getAgentContext` retrieves user-owned structured context for a signed-in user. It is not the new preference-memory system.
-- No `CarePreferenceMemory` entity or completed user-facing memory-management feature was verified in the inspected main-branch files.
+- No `CarePreferenceMemory` entity or completed user-facing memory-management feature existed on the main-branch snapshot used for this design.
+
+### Feature-branch implementation status (not merged)
+
+- The isolated branch `feat/user-preference-memory` contains an initial implementation of the preference-only memory flow.
+- Added `CarePreferenceMemory` schema with an admin-only entity boundary; frontend users cannot read/write the entity directly. Backend functions derive the owner from `auth.me()` and use an owner-specific filter.
+- Added `manageCarePreferenceMemory` for get/save/withdraw/delete and `getCarePreferenceMemory` for agent-only read access.
+- Added `CarePreferenceMemoryPanel` to Settings and configured the agent to retrieve preferences for presentation only.
+- Added policy tests for consent gating, allowed preference values, current adult age-range eligibility, owner scoping, duplicate rows, current-consent versioning, and output minimization.
+- Added `docs/privacy/care-preference-memory-readiness.md` and `docs/privacy/care-preference-memory-consent-draft.md` as unapproved review worksheets. They document Jordan PDPL matters, controller/DPO and DPIA questions, processors/transfers, retention, user rights, security, and consent disclosure fields.
+- The feature is deliberately **disabled**: `CARE_PREFERENCE_MEMORY_ENABLED`, consent-copy approval, retention-policy approval, and data-transfer review gates are all `false`. The agent retrieval function returns unavailable without reading preference values. The management function may read only the signed-in owner's record existence and consent state while disabled so the user can still withdraw consent or delete existing records; it does not return preference values. Saving remains blocked while the gates are closed.
+- Both backend endpoints set `Cache-Control: no-store, private` and `Pragma: no-cache` on responses. Re-consent preserves the prior `withdrawn_at` timestamp as a historical event; it no longer writes an empty string into a date-time field. New consent still records a fresh `consented_at` timestamp.
+- The current age eligibility check reads the existing self-reported `SkinProfile.age_range` enum; it is not independent age verification. Do not enable this feature for production until the product's age-assurance requirements are reviewed and satisfied.
+- The current PR #16 contains 12 feature/privacy files. The duplicate workflow file was removed from this branch because GitHub requires a pull-request workflow to exist on the default branch before it can run for PR events.
+- **PR #17 — CI workflow infrastructure:** merged into `main` on 2026-11-25. Merge commit: `9593c7b963f9c3322d3438223cd4fad03208765b`. The workflow `.github/workflows/preference-memory-validation.yml` is now present on `main`; it runs `npm ci`, `npm test`, lint, frontend typecheck, Deno backend checks, and production build for relevant pull requests.
+- The latest validation run for PR #16 is GitHub Actions run `45690123085` on head `c670308809b1c0cf660b4c8af857c989e40bfdfd`: overall **failure** because the repository-wide frontend TypeScript check reported 336 diagnostics across many components/pages/libraries.
+- A temporary no-op baseline PR #18 from `main` ran the same workflow (run `45690481005`). Comparing the exact TypeScript diagnostic messages from the baseline run and PR #16 found **336 in each, with zero added and zero removed diagnostics**. Thus the TypeScript errors are already present on `main` and are not introduced by the preference-memory PR. PR #18 was closed after the comparison and was not merged.
+- No TypeScript diagnostic names the new preference-memory component, shared policy, or backend memory functions. The `Settings.jsx` diagnostics point to the existing BrandLogo and delete-button usage.
+- The same run passed `npm ci`, all 123 Vitest tests across 12 files, ESLint, Deno checks for the three memory backend files, and the Vite production build. The final workflow gate intentionally remains failed because TypeScript did not pass.
+- `npm ci` reported 13 dependency vulnerabilities (8 moderate, 5 high); advisory details still need triage. Do not run `npm audit fix --force` or broad dependency upgrades without a separate reviewed change.
+- The production build succeeded but warned that `VITE_BASE44_APP_ID` is not set, so the artifact is not a Base44 runtime/deployment validation; it also reported existing CSS import-order, outdated Browserslist data, and chunk-size warnings.
+- The workflow on `main` was updated after PR #17 to continue through Deno and build after a frontend TypeScript failure, then fail at the final static-check gate. The latest check outcome is available at https://github.com/Zubayda1990/dermaura/actions/runs/45690123085.
+- This branch has not been merged, deployed, or runtime-tested in Base44. Treat the implementation as review-candidate code, not a live feature.
 
 ### Approved target for the first preference-memory version
 
@@ -113,7 +135,7 @@ Keep those data in their existing governed, user-scoped flows, with their own ac
 
 ### Current implementation status
 
-**Not implemented.** The items above are a design target, not a statement that the memory feature exists. No production schema, record, or user consent state has been changed by this documentation task.
+**Not enabled or deployed.** The implementation exists only on `feat/user-preference-memory` as a review candidate. Its feature and privacy gates remain closed, no preference records have been created by this change, and it is not part of `main` or the deployed Base44 app. Consent and privacy documents are unapproved worksheets, not legal sign-off.
 
 ## 6. Project memory for coding agents
 
@@ -135,7 +157,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ### Main branch baseline
 
-- Snapshot commit: `aed301d3b87ddc3a9d247322389913a6a6db4139` — commit message: `Update base44 packages`.
+- Current `main` baseline after PR #15: `87cff25531363e89c2b6e7649e6b2c77cf857184` — `docs: add persistent project memory`. The earlier pre-merge baseline was `aed301d3b87ddc3a9d247322389913a6a6db4139`.
 - Repository metadata reported `main` as the default branch.
 - This snapshot is historical. Always refresh GitHub and Base44 state before relying on it in a later session.
 
@@ -145,7 +167,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 - **Issue #3 — legacy evidence reconciliation:** tracks seven legacy approved claims whose claim-level `evidence_status` and source `identity_verification_status` were missing in the recorded live audit. Do not automatically backfill, revoke, or change claims. Qualified human source/claim review is required before activating the strict gate for those records.
 - **PR #14 — final TypeScript cleanup:** open Draft and unmerged in the last inspected metadata. Its PR description reports 119 tests across 13 files, lint, build, and zero repository-wide TypeScript diagnostics on its stacked head. This is PR-reported CI evidence, not a test run on `main`; the branch chain is not already in `main` or proof of the deployed app's state.
 - PRs #13 and #12 are preceding stacked type-cleanup changes. Verify the live PR chain before rebasing, merging, or changing branch relationships.
-- **PR #15 — project memory documentation:** open Draft, from `docs/project-memory` to `main`, with three documentation files changed. The PR description records that no tests were run because this is a Markdown-only change. It remains unmerged and must be reviewed manually.
+- **PR #15 — project memory documentation:** merged into `main` on 2026-11-25. Merge commit: `87cff25531363e89c2b6e7649e6b2c77cf857184`. The three expected files were re-fetched from `main` after merge. No Base44 publish/deployment was performed.
 - Other governance/security/type cleanup branches may exist. Query GitHub rather than relying on this list.
 
 ### Release controls
@@ -156,12 +178,19 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 8. Next actions
 
-1. Review Draft PR #15 and its complete three-file diff; decide whether to merge it manually. Do not merge automatically.
-2. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
-3. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
-4. After PR #15 is reviewed and, if approved, merged by an authorized human, verify the docs are on `main`.
-5. Design and implement the user preference-memory feature in a separate feature branch, beginning with a data-flow/privacy review and tests.
+1. Decide how to handle the verified 336-error TypeScript baseline on `main`: repair it separately, or approve a documented baseline-aware check policy. Do not suppress new memory-feature type errors; keep tests, lint, Deno, and build blocking.
+2. Complete backend security review and integration tests for authentication, owner isolation, duplicate/concurrent saves, withdrawal, deletion, cache headers, and processor/backup erasure.
+3. Obtain review from the responsible controller/DPO and qualified Jordanian counsel on the privacy readiness checklist. Verify processor/subprocessor identities, locations, retention, and transfer safeguards before approving any consent notice.
+4. Resolve the product's age-assurance and legal-capacity approach. The existing self-reported `SkinProfile.age_range` is not independent age verification.
+5. Continue the independent PR #2 security review: the `record-review-action` authentication path remains unverified until the full handler and tests are inspected.
+6. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
+7. Keep all preference-memory release gates OFF; review any future merge and Base44 deployment separately.
 
 ## 9. Change log
 
-- 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+- 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated; PR #15 merged to `main` as `87cff255`.
+- 2026-11-25 — Initial user-preference-memory implementation added on isolated branch `feat/user-preference-memory`, with Draft PR #16. It remains disabled behind privacy/retention/data-transfer approval gates and has not been merged or deployed.
+- 2026-11-25 — Added no-store response headers, minimized disabled-mode field projections, checked lifecycle operation results, preserved historical withdrawal timestamps on re-consent, aligned Base44 SDK imports with the lockfile, and added unapproved Jordan privacy-readiness and consent-draft worksheets. No user data was processed.
+- 2026-11-25 — CI run `45690123085`: npm install, 123 tests, ESLint, Deno backend checks, and Vite build passed; overall gate remained failed due 336 repository-wide TypeScript diagnostics. Temporary main-baseline run `45690481005` produced the exact same 336 diagnostic messages (zero added/removed), confirming these are pre-existing on `main`; temporary PR #18 was closed without merging. No diagnostics named the new preference-memory files. npm audit summary reported 13 dependency vulnerabilities (8 moderate, 5 high); details pending triage.
+- 2026-11-25 — PR #17 merged to `main` as `9593c7b9`; the validation workflow is now available in the default branch.
+- 2026-11-25 — Added a malformed-stored-value policy test to PR #16 to trigger its newly available validation workflow. Results pending; no test success is claimed.
