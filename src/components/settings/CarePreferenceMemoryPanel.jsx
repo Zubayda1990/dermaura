@@ -22,6 +22,7 @@ export default function CarePreferenceMemoryPanel() {
   const [enabled, setEnabled] = useState(false);
   const [eligible, setEligible] = useState(true);
   const [hasExistingMemory, setHasExistingMemory] = useState(false);
+  const [duplicateRecords, setDuplicateRecords] = useState(false);
   const [consentStatus, setConsentStatus] = useState("not_consented");
   const [consentVersion, setConsentVersion] = useState("");
   const [requiresReconsent, setRequiresReconsent] = useState(false);
@@ -37,6 +38,7 @@ export default function CarePreferenceMemoryPanel() {
       setEnabled(data?.enabled === true);
       setEligible(data?.eligible !== false);
       setHasExistingMemory(data?.has_existing_memory === true);
+      setDuplicateRecords(data?.duplicate_records === true);
       if (data?.consent_status) setConsentStatus(data.consent_status);
       if (data?.memory) {
         setConsentStatus(data.memory.consent_status || "not_consented");
@@ -118,6 +120,7 @@ export default function CarePreferenceMemoryPanel() {
       if (!data?.deleted) throw new Error("Deletion was not confirmed.");
       setConsentStatus("not_consented");
       setHasExistingMemory(false);
+      setDuplicateRecords(false);
       setRequiresReconsent(false);
       setPreferences(DEFAULTS);
       setConsentAccepted(false);
@@ -176,6 +179,17 @@ export default function CarePreferenceMemoryPanel() {
                 </div>
               )}
             </div>
+          </div>
+        ) : duplicateRecords ? (
+          <div className="space-y-3">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {ar
+                ? "وجد النظام أكثر من سجل تفضيلات لهذا الحساب، لذلك أوقف الاسترجاع. يمكنك حذف السجلات المتعارضة للمتابعة بأمان."
+                : "More than one preference record was found for this account, so retrieval is paused. Delete the conflicting records to restore a clean state."}
+            </p>
+            <button type="button" onClick={deleteMemory} disabled={saving} className="w-full rounded-xl border border-destructive/30 px-3 py-3 text-sm font-medium text-destructive disabled:opacity-50">
+              {ar ? "حذف سجلات التفضيلات المتعارضة" : "Delete conflicting preference records"}
+            </button>
           </div>
         ) : !eligible ? (
           <p className="text-sm leading-relaxed text-muted-foreground">
