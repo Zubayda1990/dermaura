@@ -83,7 +83,8 @@
         "verified"
       ],
       "default": "unverified",
-      "description": "Whether the printed page/section locator has been checked against the source document. Text that the extractor itself flagged for manual confirmation stays unverified or partially_verified. A locator checked during evidence preparation is recorded in evidence_provenance instead and never raises this field, because preparation is not review."
+      "description": "Whether the printed page/section locator has been checked against the source document. Text that the extractor itself flagged for manual confirmation stays unverified or partially_verified. A locator checked during evidence preparation is recorded in evidence_provenance instead and never raises this field, because preparation is not review.",
+      "rls": { "write": false }
     },
     "evidence_status": {
       "type": "string",
@@ -94,7 +95,8 @@
         "not_found"
       ],
       "default": "not_assessed",
-      "description": "Claim-level evidence state after evidence preparation. 'direct' means a verbatim passage supporting the evidence-bearing statement was located in the stored file; 'partial' means only part of the statement is supported. It describes the evidence only: it never approves a claim and never implies source identity verification."
+      "description": "Claim-level evidence state after a credential-bound reviewer has confirmed a source-linked preparation record through the protected review workflow. It never approves a claim and never implies source identity verification.",
+      "rls": { "write": false }
     },
     "evidence_provenance": {
       "type": "object",

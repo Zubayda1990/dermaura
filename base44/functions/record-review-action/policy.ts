@@ -256,6 +256,13 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
   for (const role of roles) {
     const decision = decisions.get(role);
     if (!decision) return null;
+    const latestNote = newest((notes || []).filter((note) =>
+      text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
+    ), eventTime);
+    if (!latestNote ||
+      text(latestNote.claim_record_id) !== text(claim?.id) ||
+      text(latestNote.claim_snapshot_en) !== text(claim?.claim_en) ||
+      text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar)) return null;
     currentRound.push(decision);
   }
 
@@ -272,13 +279,90 @@ export function verifiedFinalStatusFor(claim: any, notes: any[]): string | null 
     : "approved";
 }
 
-export function approvalBlockers(claim: any, sources: any[], roles: string[]): string[] {
+
+function evidenceWords(value: unknown): string[] {
+  return [...new Set(text(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter((word) => word.length > 2))];
+}
+
+export function evidencePreparationOutcome(preparation: any, claim: any, discipline: string): { outcome: "direct" | "partial" | "not_found" | null; blockers: string[] } {
+  const blockers: string[] = [];
+  const primarySourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+  const required = requiredRoles(claim);
+  const prepDisciplines = Array.isArray(preparation?.discipline)
+    ? preparation.discipline.map((role: any) => text(role).toLowerCase())
+    : [text(preparation?.discipline).toLowerCase()];
+  if (!preparation?.id || text(preparation?.claim_id) !== text(claim?.claim_id)) blockers.push("preparation_claim_mismatch");
+  if (!primarySourceId || text(preparation?.source_id) !== primarySourceId) blockers.push("preparation_source_mismatch");
+  if (text(preparation?.claim_wording) !== text(claim?.claim_en)) blockers.push("preparation_claim_wording_stale");
+  if (text(preparation?.recorded_locator) !== text(claim?.source_locator)) blockers.push("preparation_locator_mismatch");
+  if (text(preparation?.scope) !== text(claim?.scope)) blockers.push("preparation_scope_mismatch");
+  if (text(preparation?.scope_detail) !== text(claim?.scope_detail)) blockers.push("preparation_scope_detail_mismatch");
+  if (!required.includes(text(discipline).toLowerCase()) || !prepDisciplines.includes(text(discipline).toLowerCase())) blockers.push("preparation_discipline_mismatch");
+  if (preparation?.locator_check !== "locator_verified") blockers.push("preparation_locator_not_verified");
+  if (preparation?.decision_state_unchanged !== true) blockers.push("preparation_decision_state_not_preserved");
+  if (!text(preparation?.audited_at)) blockers.push("preparation_timestamp_missing");
+  const q = evidenceWords(preparation?.quote);
+  const claimQ = new Set(evidenceWords(claim?.quoted_evidence));
+  const overlap = q.length ? q.filter((word) => claimQ.has(word)).length / q.length : 0;
+  if (q.length < 6 || overlap < 0.6) blockers.push("preparation_quote_not_linked_to_claim_quote");
+  let outcome: "direct" | "partial" | "not_found" | null = null;
+  if (preparation?.evidence_status === "direct_evidence_found" && preparation?.evidence_strength === "direct" && preparation?.sufficient_for_complete_claim === true) outcome = "direct";
+  else if (preparation?.evidence_status === "partial_evidence_found" && preparation?.evidence_strength === "partial" && preparation?.sufficient_for_complete_claim === false) outcome = "partial";
+  else if (preparation?.evidence_status === "not_found_in_current_file" && preparation?.evidence_strength === "not_found" && preparation?.sufficient_for_complete_claim === false) outcome = "not_found";
+  else blockers.push("preparation_outcome_inconsistent");
+  return { outcome: blockers.length ? null : outcome, blockers };
+}
+
+export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutcome: "direct" | "partial" | "not_found" = "direct"): boolean {
+  const candidates = (notes || []).filter((note) =>
+    text(note?.claim_id) === text(claim?.claim_id) &&
+    text(note?.claim_record_id) === text(claim?.id) &&
+    note?.evidence_outcome_committed === true &&
+    note?.decision_committed === true &&
+    note?.audit_log_committed === true &&
+    note?.reviewer_qualification_verified === true &&
+    text(note?.reviewer_user_id) &&
+    text(note?.reviewer_credential_id) &&
+    text(note?.evidence_preparation_id) &&
+    Boolean(parseVerifiedDecision(note))
+  );
+  const latest = newest(candidates, eventTime);
+  if (!latest || text(latest.evidence_outcome) !== expectedOutcome) return false;
+  const required = requiredRoles(claim);
+  const snapshot = latest.evidence_preparation_snapshot || {};
+  const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+  const roundStart = currentReviewRoundStartedAt(claim, notes);
+  if (roundStart && eventTime(latest) <= roundStart) return false;
+  if (!required.includes(text(latest.reviewer_discipline).toLowerCase())) return false;
+  if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
+  if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
+  if (text(latest.source_id) !== sourceId || text(snapshot.source_id) !== sourceId) return false;
+  if (text(snapshot.claim_wording) !== text(claim?.claim_en) || text(snapshot.recorded_locator) !== text(claim?.source_locator)) return false;
+  if (text(snapshot.scope) !== text(claim?.scope) || text(snapshot.scope_detail) !== text(claim?.scope_detail) || snapshot.locator_check !== "locator_verified") return false;
+  return text(claim?.evidence_status) === expectedOutcome && claim?.locator_verification_status === "verified";
+}
+
+export function hasVerifiedFinalApproval(claim: any, notes: any[]): boolean {
+  if (!hasCurrentEvidenceOutcome(claim, notes, "direct") || verifiedFinalStatusFor(claim, notes) !== text(claim?.status)) return false;
+  return requiredRoles(claim).every((role) => {
+    const latestNote = newest((notes || []).filter((note) =>
+      text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
+    ), eventTime);
+    return Boolean(latestNote &&
+      text(latestNote.claim_record_id) === text(claim?.id) &&
+      text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
+      text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar));
+  });
+}
+
+export function approvalBlockers(claim: any, sources: any[], roles: string[], notes?: any[]): string[] {
   const blockers: string[] = [];
   if (isReferralOnly(claim?.scope_detail, claim?.scope)) blockers.push("referral_only");
   if (!text(claim?.source_locator)) blockers.push("missing_printed_locator");
   if (claim?.locator_verification_status !== "verified") blockers.push("locator_unverified");
   if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
   if (claim?.evidence_status !== "direct") blockers.push("evidence_not_direct");
+  if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct")) blockers.push("missing_committed_direct_evidence_review");
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
 
   const sourceIds = [
