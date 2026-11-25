@@ -2,13 +2,41 @@ import { useEffect, useRef } from "react";
 import { dueReminders } from "@/lib/careReminders";
 
 /**
+ * @typedef {{
+ *   settings: Record<string, any> | null | undefined;
+ *   lastFired?: Record<string, string | boolean | number | undefined> | null;
+ *   tempC?: number | null;
+ *   uvIndex?: number | null;
+ *   anchor?: string | null;
+ *   enabled: boolean;
+ *   onFire?: (due: string[]) => void;
+ * }} CareReminderInputs
+ */
+
+/**
+ * Mutable snapshot read by the interval callback. Keeping the latest inputs in
+ * a ref avoids recreating the minute timer whenever weather/profile values change.
+ * @typedef {CareReminderInputs & {settings: Record<string, any> | null}} CareReminderState
+ */
+
+/**
  * Checks every minute while the app is open which care reminders are due.
  * Background delivery would need a scheduled workflow; this hook only runs in
  * the open app, so it never pretends to alert a closed browser.
+ * @param {CareReminderInputs} options
  */
 export function useCareReminders({ settings, lastFired, tempC, uvIndex, anchor, enabled, onFire }) {
-  const ref = useRef({});
-  ref.current = { settings, lastFired, tempC, uvIndex, anchor, onFire, enabled };
+  /** @type {import("react").MutableRefObject<CareReminderState>} */
+  const ref = useRef(/** @type {CareReminderState} */ ({
+    settings: null,
+    lastFired: undefined,
+    tempC: null,
+    uvIndex: null,
+    anchor: null,
+    enabled: false,
+    onFire: undefined,
+  }));
+  ref.current = { settings: settings || null, lastFired, tempC, uvIndex, anchor, onFire, enabled };
 
   useEffect(() => {
     const tick = () => {
