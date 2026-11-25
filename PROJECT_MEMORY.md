@@ -146,7 +146,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ### Main branch baseline
 
-- Snapshot commit: `aed301d3b87ddc3a9d247322389913a6a6db4139` — commit message: `Update base44 packages`.
+- Current `main` baseline after PR #15: `87cff25531363e89c2b6e7649e6b2c77cf857184` — `docs: add persistent project memory`. The earlier pre-merge baseline was `aed301d3b87ddc3a9d247322389913a6a6db4139`.
 - Repository metadata reported `main` as the default branch.
 - This snapshot is historical. Always refresh GitHub and Base44 state before relying on it in a later session.
 
