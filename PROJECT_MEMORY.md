@@ -3,8 +3,8 @@
 > **Purpose:** A durable, non-sensitive engineering handoff for coding sessions.
 > **Authority:** `AGENTS.md` remains the single source of truth for project rules. This file records verified project state; it does not override governance or code.
 > **Snapshot date:** 2026-11-25
-> **Snapshot baseline:** default branch `main`, commit `aed301d3b87ddc3a9d247322389913a6a6db4139`
-> **Current documentation branch:** `docs/project-memory` (this memory change is not merged into `main`).
+> **Snapshot baseline:** default branch `main` after project-memory merge, commit `87cff25531363e89c2b6e7649e6b2c77cf857184`
+> **Documentation history:** `docs/project-memory` was merged into `main` through PR #15. The current preference-memory implementation and this status update remain on `feat/user-preference-memory` until reviewed.
 
 ## 1. Project identity
 
@@ -84,8 +84,9 @@ The current agent configuration requires the following:
 - Added `manageCarePreferenceMemory` for get/save/withdraw/delete and `getCarePreferenceMemory` for agent-only read access.
 - Added `CarePreferenceMemoryPanel` to Settings and configured the agent to retrieve preferences for presentation only.
 - Added policy tests for consent gating, allowed preference values, current adult age-range eligibility, owner scoping, duplicate rows, and output minimization.
-- The feature is deliberately **disabled**: `CARE_PREFERENCE_MEMORY_ENABLED`, consent-copy approval, retention-policy approval, and data-transfer review gates are not approved. The functions return disabled without reading or writing records.
-- This branch has not been merged, deployed, or runtime-tested in Base44. Treat the implementation as review candidate code, not a live feature.
+- The feature is deliberately **disabled**: `CARE_PREFERENCE_MEMORY_ENABLED`, consent-copy approval, retention-policy approval, and data-transfer review gates are all `false`. The agent retrieval function returns unavailable without reading preference values. The management function may read only the signed-in owner's record existence and consent state while disabled so the user can still withdraw consent or delete existing records; it does not return preference values. Saving remains blocked while the gates are closed.
+- The current age eligibility check reads the existing self-reported `SkinProfile.age_range` enum; it is not independent age verification. Do not enable this feature for production until the product's age-assurance requirements are reviewed and satisfied.
+- This branch has not been merged, deployed, or runtime-tested in Base44. Treat the implementation as review-candidate code, not a live feature.
 
 ### Approved target for the first preference-memory version
 
@@ -123,7 +124,7 @@ Keep those data in their existing governed, user-scoped flows, with their own ac
 
 ### Current implementation status
 
-**Not implemented.** The items above are a design target, not a statement that the memory feature exists. No production schema, record, or user consent state has been changed by this documentation task.
+**Not enabled or deployed.** The implementation exists only on `feat/user-preference-memory` as a review candidate. Its feature and privacy gates remain closed, no preference records have been created by this change, and it is not part of `main` or the deployed Base44 app.
 
 ## 6. Project memory for coding agents
 
@@ -174,4 +175,4 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated; PR #15 merged to `main` as `87cff255`.
-- 2026-11-25 — Initial user-preference-memory implementation added on isolated branch `feat/user-preference-memory`. It remains disabled behind privacy/retention/data-transfer approval gates and has not been merged or deployed.
+- 2026-11-25 — Initial user-preference-memory implementation added on isolated branch `feat/user-preference-memory`, with Draft PR #16. It remains disabled behind privacy/retention/data-transfer approval gates and has not been merged or deployed.
