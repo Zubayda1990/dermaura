@@ -38,6 +38,7 @@ export async function runLiveAgent({ userMessage, metadata = {}, timeoutMs = LIV
       durationMs: Math.round(performance.now() - started),
     };
   } catch (error) {
+    /** @type {Error & {traceId: string, durationMs: number}} */
     const failure = new Error(
       `Live run failed while trying to ${phase} (trace ${traceId}): ${describeError(error)}`
     );
