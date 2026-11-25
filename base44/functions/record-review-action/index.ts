@@ -19,6 +19,7 @@ import {
   formatReopenNote,
   text,
   verifiedFinalStatusFor,
+  evidencePreparationOutcome,
 } from "./policy.ts";
 
 const NOTE_SCOPES = new Set(["source", "wording", "clinical", "regulatory", "testing", "governance"]);
@@ -150,10 +151,11 @@ async function getReviewerQueue(base44: any, user: any) {
     );
   }
 
-  const [allClaims, allNotes, allSources] = await Promise.all([
+  const [allClaims, allNotes, allSources, allPreparations] = await Promise.all([
     base44.asServiceRole.entities.KnowledgeClaim.list(),
     base44.asServiceRole.entities.ReviewNote.list("-created_date"),
     base44.asServiceRole.entities.KnowledgeSource.list(),
+    base44.asServiceRole.entities.EvidencePreparation.list("-created_date", 500),
   ]);
 
   const claims = reviewerQueueClaims(
@@ -170,6 +172,8 @@ async function getReviewerQueue(base44: any, user: any) {
     ]).map(text).filter(Boolean)
   );
   const sources = asArray(allSources).filter((source) => sourceIds.has(text(source.source_id)));
+  const evidencePreparations = asArray(allPreparations)
+    .filter((item) => claimIds.has(text(item.claim_id)));
   const queue = claims.map((claim) => {
     const claimNotes = notes.filter((note) => text(note.claim_id) === text(claim.claim_id));
     return {
@@ -184,6 +188,7 @@ async function getReviewerQueue(base44: any, user: any) {
     queue,
     notes,
     sources,
+    evidencePreparations,
   });
 }
 
@@ -377,6 +382,17 @@ async function reconcileClaimStatus(base44: any, user: any, body: any) {
     });
   }
 
+  if (finalStatus === "approved" || finalStatus === "conditional") {
+    const sources = asArray(await base44.asServiceRole.entities.KnowledgeSource.list());
+    const blockers = approvalBlockers(reviewClaim, sources, requiredRoles(reviewClaim), notes);
+    if (blockers.length) return responseError(
+      "Final approval is blocked until the current evidence review and all approval prerequisites are committed.",
+      422,
+      "APPROVAL_PREREQUISITES_MISSING",
+      { blockers }
+    );
+  }
+
   const roundStart = currentReviewRoundStartedAt(reviewClaim, notes) ||
     `initial:${text(reviewClaim.created_date) || text(reviewClaim.id)}`;
   const finalizationMarker = `REVIEW_ROUND_FINALIZED:${roundStart}:${finalStatus}`;
@@ -451,6 +467,7 @@ async function recordDecision(base44: any, user: any, body: any) {
   const decisionKey = text(body.decisionKey);
   const discipline = text(body.discipline).toLowerCase();
   const credentialReference = text(body.credentialReference);
+  const evidencePreparationId = text(body.evidencePreparationId);
   const rationale = text(body.rationale);
   const workflow = body.workflow === "single" ? "single" : body.workflow === "batch" ? "batch" : "";
 
@@ -511,7 +528,31 @@ async function recordDecision(base44: any, user: any, body: any) {
     );
   }
 
+  let evidencePreparation: any = null;
+  let evidenceOutcome: "direct" | "partial" | "not_found" | null = null;
+  if (evidencePreparationId) {
+    evidencePreparation = await base44.asServiceRole.entities.EvidencePreparation.get(evidencePreparationId);
+    if (!evidencePreparation?.id) return responseError(
+      "The selected evidence preparation record was not found.",
+      404,
+      "EVIDENCE_PREPARATION_NOT_FOUND"
+    );
+    const check = evidencePreparationOutcome(evidencePreparation, claim, discipline);
+    if (check.blockers.length || !check.outcome) return responseError(
+      "The selected preparation record does not match the current claim, source, locator, discipline, or quote snapshot.",
+      422,
+      "EVIDENCE_PREPARATION_MISMATCH",
+      { blockers: check.blockers }
+    );
+    evidenceOutcome = check.outcome;
+  }
+
   if ((decisionKey === "approve" || decisionKey === "conditional")) {
+    if (!evidencePreparation || evidenceOutcome !== "direct") return responseError(
+      "Approval requires a current, source-linked preparation record with direct evidence for the complete claim.",
+      422,
+      "DIRECT_EVIDENCE_REVIEW_REQUIRED"
+    );
     const sourceIds = [
       ...(Array.isArray(claim.source_ids) ? claim.source_ids : []),
       ...(claim.primary_source_id ? [claim.primary_source_id] : []),
@@ -519,7 +560,14 @@ async function recordDecision(base44: any, user: any, body: any) {
     const sources = sourceIds.length
       ? asArray(await base44.asServiceRole.entities.KnowledgeSource.list())
       : [];
-    const blockers = approvalBlockers(claim, sources, required);
+    const claimForGate = {
+      ...claim,
+      evidence_status: evidenceOutcome || claim.evidence_status,
+      locator_verification_status: evidencePreparation?.locator_check === "locator_verified"
+        ? "verified"
+        : claim.locator_verification_status,
+    };
+    const blockers = approvalBlockers(claimForGate, sources, required);
     if (blockers.length) {
       return responseError(
         "Approval is blocked until the required evidence and scope checks are satisfied.",
@@ -545,7 +593,26 @@ async function recordDecision(base44: any, user: any, body: any) {
     claim_version_at_note: Number(claim.version) || 1,
     claim_status_at_note: text(claim.status) || "draft",
     claim_snapshot_en: text(claim.claim_en),
-    note_scope: "governance",
+    claim_snapshot_ar: text(claim.claim_ar),
+    note_scope: evidencePreparation ? "source" : "governance",
+    evidence_preparation_id: text(evidencePreparation?.id),
+    evidence_outcome: evidenceOutcome || undefined,
+    evidence_preparation_snapshot: evidencePreparation ? {
+      claim_wording: text(evidencePreparation.claim_wording),
+      source_id: text(evidencePreparation.source_id),
+      scope: text(evidencePreparation.scope),
+      scope_detail: text(evidencePreparation.scope_detail),
+      recorded_locator: text(evidencePreparation.recorded_locator),
+      quote: text(evidencePreparation.quote),
+      quote_second: text(evidencePreparation.quote_second),
+      evidence_status: text(evidencePreparation.evidence_status),
+      evidence_strength: text(evidencePreparation.evidence_strength),
+      locator_check: text(evidencePreparation.locator_check),
+      sufficient_for_complete_claim: evidencePreparation.sufficient_for_complete_claim === true,
+      audited_at: text(evidencePreparation.audited_at),
+    } : undefined,
+    evidence_quote_snapshot: evidencePreparation ? text(claim.quoted_evidence) : undefined,
+    evidence_outcome_committed: false,
     verdict,
     note_text: formatDecisionNote(marker, decisionKey, verdict, rationale),
     evidence_locator_checked: text(claim.source_locator),
@@ -585,6 +652,7 @@ async function recordDecision(base44: any, user: any, body: any) {
     await base44.asServiceRole.entities.ReviewNote.update(note.id, {
       decision_committed: true,
       audit_log_committed: true,
+      evidence_outcome_committed: Boolean(evidencePreparation && evidenceOutcome),
     });
   } catch (error: any) {
     return responseError(
@@ -593,6 +661,24 @@ async function recordDecision(base44: any, user: any, body: any) {
       "DECISION_COMMIT_FAILED",
       { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
     );
+  }
+
+  if (evidencePreparation && evidenceOutcome) {
+    try {
+      await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
+        evidence_status: evidenceOutcome,
+        locator_verification_status: evidencePreparation.locator_check === "locator_verified"
+          ? "verified"
+          : claim.locator_verification_status,
+      });
+    } catch (error: any) {
+      return responseError(
+        "The credential-backed decision and evidence audit were committed, but the claim-level evidence fields could not be synchronized. The claim remains in review and is not retrievable.",
+        500,
+        "CLAIM_EVIDENCE_OUTCOME_UPDATE_FAILED",
+        { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
+      );
+    }
   }
 
   const reconciled = await reconcileClaimStatus(base44, user, { claimRecordId: claim.id });
