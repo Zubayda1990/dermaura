@@ -89,8 +89,8 @@ The current agent configuration requires the following:
 - Both backend endpoints set `Cache-Control: no-store, private` and `Pragma: no-cache` on responses. Re-consent clears the optional string timestamp with an empty string rather than `null`, matching the schema's string type.
 - The current age eligibility check reads the existing self-reported `SkinProfile.age_range` enum; it is not independent age verification. Do not enable this feature for production until the product's age-assurance requirements are reviewed and satisfied.
 - The current PR #16 contains 12 feature/privacy files. The duplicate workflow file was removed from this branch because GitHub requires a pull-request workflow to exist on the default branch before it can run for PR events.
-- **PR #17 — CI workflow infrastructure:** separate Draft PR from `ci/preference-memory-checks` to `main`, adding only `.github/workflows/preference-memory-validation.yml`. It runs `npm ci`, `npm test`, lint, typecheck, and build for relevant pull requests. PR #17 must be reviewed and merged before it can trigger validation on PR #16; after that, a new PR #16 commit will trigger the workflow.
-- No GitHub Actions workflow run or commit-status result was returned for the current PR #16 head, and the policy tests have not been run in a local/Base44 sandbox in this session. Do not report them as passed.
+- **PR #17 — CI workflow infrastructure:** merged into `main` on 2026-11-25. Merge commit: `9593c7b963f9c3322d3438223cd4fad03208765b`. The workflow `.github/workflows/preference-memory-validation.yml` is now present on `main`; it runs `npm ci`, `npm test`, lint, frontend typecheck, Deno backend checks, and production build for relevant pull requests.
+- A new policy test for malformed stored preference values was added after PR #17 merged to synchronize PR #16 and trigger the workflow. Workflow execution is pending verification. Do not report tests as passed until actual run/job results are inspected.
 - This branch has not been merged, deployed, or runtime-tested in Base44. Treat the implementation as review-candidate code, not a live feature.
 
 ### Approved target for the first preference-memory version
@@ -172,7 +172,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 8. Next actions
 
-1. Review and merge the infrastructure-only PR #17 if approved; then synchronize PR #16 to trigger the validation workflow and inspect the actual test/lint/typecheck/build results.
+1. Inspect GitHub Actions for PR #16 after its latest synchronization commit; review every job result and fix verified failures on the same feature branch.
 2. Complete backend security review and integration tests for authentication, owner isolation, duplicate/concurrent saves, withdrawal, deletion, cache headers, and processor/backup erasure.
 3. Obtain review from the responsible controller/DPO and qualified Jordanian counsel on the privacy readiness checklist. Verify processor/subprocessor identities, locations, retention, and transfer safeguards before approving any consent notice.
 4. Resolve the product's age-assurance and legal-capacity approach. The existing self-reported `SkinProfile.age_range` is not independent age verification.
@@ -185,4 +185,5 @@ Do not turn every user conversation into a memory entry. Update project memory w
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated; PR #15 merged to `main` as `87cff255`.
 - 2026-11-25 — Initial user-preference-memory implementation added on isolated branch `feat/user-preference-memory`, with Draft PR #16. It remains disabled behind privacy/retention/data-transfer approval gates and has not been merged or deployed.
 - 2026-11-25 — Added no-store response headers, minimized disabled-mode field projections, checked lifecycle operation results, corrected the consent-withdrawal timestamp type, and added unapproved Jordan privacy-readiness and consent-draft worksheets. No user data was processed.
-- 2026-11-25 — Opened Draft PR #17 for a minimal read-only CI workflow; removed the duplicate workflow file from PR #16. Actual CI remains pending PR #17 review/merge and a subsequent PR #16 synchronization event.
+- 2026-11-25 — PR #17 merged to `main` as `9593c7b9`; the validation workflow is now available in the default branch.
+- 2026-11-25 — Added a malformed-stored-value policy test to PR #16 to trigger its newly available validation workflow. Results pending; no test success is claimed.
