@@ -66,9 +66,11 @@ export function nextMealAt(mealTimes, now = new Date()) {
   if (!minutes.length) return null;
   const current = now.getHours() * 60 + now.getMinutes();
   const next = minutes.sort((a, b) => a - b).find((v) => v > current);
-  const target = next != null ? next : minutes[0] + 24 * 60;
+  const wrapsToTomorrow = next == null;
+  const target = wrapsToTomorrow ? minutes[0] : next;
   const d = new Date(now);
-  d.setHours(Math.floor(target / 60) % 24, target % 60, 0, 0);
+  if (wrapsToTomorrow) d.setDate(d.getDate() + 1);
+  d.setHours(Math.floor(target / 60), target % 60, 0, 0);
   return d;
 }
 
