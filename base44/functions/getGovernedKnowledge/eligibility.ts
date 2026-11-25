@@ -50,7 +50,28 @@ export function hasTraceableClaim(claim: any, source: any): boolean {
 function noteTime(note: any): string {
   return String(note?.created_date || note?.decided_at || "").trim();
 }
-function currentDecision(note: any, claim: any): string {
+
+function activeCredentialForNote(note: any, credentials: any[]): boolean {
+  const credential = (credentials || []).find((item) =>
+    String(item?.id || "").trim() === String(note?.reviewer_credential_id || "").trim()
+  );
+  const reviewerId = String(note?.reviewer_user_id || "").trim();
+  const discipline = String(note?.reviewer_discipline || "").trim().toLowerCase();
+  return Boolean(
+    credential &&
+    credential.verification_status === "verified" &&
+    String(credential.reviewer_user_id || "").trim() === reviewerId &&
+    String(credential.discipline || "").trim().toLowerCase() === discipline &&
+    String(credential.credential_reference || "").trim() === String(note?.reviewer_qualification_ref || "").trim() &&
+    String(credential.registered_by_user_id || "").trim() &&
+    String(credential.verified_by_user_id || "").trim() &&
+    String(credential.verified_by_user_id).trim() !== reviewerId &&
+    String(credential.verified_by_user_id).trim() !== String(credential.registered_by_user_id).trim() &&
+    String(credential.verified_at || "").trim()
+  );
+}
+
+function currentDecision(note: any, claim: any, credentials: any[]): string {
   if (
     note?.decision_committed !== true ||
     note?.audit_log_committed !== true ||
@@ -60,7 +81,8 @@ function currentDecision(note: any, claim: any): string {
     String(note?.claim_record_id || "").trim() !== String(claim?.id || "").trim() ||
     String(note?.claim_snapshot_en || "").trim() !== String(claim?.claim_en || "").trim() ||
     String(note?.claim_snapshot_ar || "").trim() !== String(claim?.claim_ar || "").trim() ||
-    Number(note?.claim_version_at_note) !== Number(claim?.version)
+    Number(note?.claim_version_at_note) !== Number(claim?.version) ||
+    !activeCredentialForNote(note, credentials)
   ) return "";
   const firstLine = String(note?.note_text || "").split("\n")[0].trim();
   const markers = ["HUMAN REVIEW BATCH #1 — decision: ", "HUMAN REVIEW — decision: "];
@@ -71,7 +93,7 @@ function currentDecision(note: any, claim: any): string {
 }
 
 /** Patient retrieval fails closed without current credentialed discipline decisions and evidence attestation. */
-export function hasCurrentVerifiedApproval(claim: any, notes: any[]): boolean {
+export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials: any[]): boolean {
   if (!claim || !["approved", "conditional"].includes(String(claim.status || ""))) return false;
   const roles = [
     ...(Array.isArray(claim.reviewer_roles_required) ? claim.reviewer_roles_required : []),
@@ -88,7 +110,7 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[]): boolean {
   for (const role of required) {
     const candidates = currentNotes.filter((note) =>
       String(note?.reviewer_discipline || "").trim().toLowerCase() === role &&
-      currentDecision(note, claim)
+      currentDecision(note, claim, credentials)
     ).sort((a, b) => noteTime(b).localeCompare(noteTime(a)));
     if (!candidates.length) return false;
     latestByRole.set(role, candidates[0]);
@@ -108,6 +130,7 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[]): boolean {
     note?.reviewer_qualification_verified === true &&
     Boolean(String(note?.reviewer_user_id || "").trim()) &&
     Boolean(String(note?.reviewer_credential_id || "").trim()) &&
+    activeCredentialForNote(note, credentials) &&
     Boolean(String(note?.evidence_preparation_id || "").trim()) &&
     String(note?.claim_record_id || "").trim() === String(claim.id || "").trim() &&
     String(note?.claim_snapshot_en || "").trim() === String(claim.claim_en || "").trim() &&
