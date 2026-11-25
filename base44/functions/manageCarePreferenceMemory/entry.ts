@@ -1,0 +1,188 @@
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import {
+  CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
+  DEFAULT_CARE_PREFERENCES,
+  isCarePreferenceMemoryOperational,
+  isEligibleCareProfile,
+  normalizeCarePreferencePatch,
+  normalizeEntityRows,
+  publicCarePreferenceMemory,
+  selectSingleCareMemoryRecord,
+} from "../_shared/carePreferenceMemoryPolicy.ts";
+
+async function getEligibleProfile(base44: any, userId: string) {
+  const result = await base44.entities.SkinProfile.filter(
+    { created_by_id: userId },
+    "-created_date",
+    1,
+    0,
+    ["id", "age_range"],
+  );
+  const rows = normalizeEntityRows(result);
+  return rows[0] || null;
+}
+
+async function getOwnedMemory(base44: any, userId: string) {
+  const result = await base44.asServiceRole.entities.CarePreferenceMemory.filter(
+    { owner_user_id: userId },
+    "-updated_date",
+    2,
+    0,
+  );
+  return selectSingleCareMemoryRecord(normalizeEntityRows(result));
+}
+
+function disabledResponse() {
+  return Response.json({
+    enabled: false,
+    status: "disabled_pending_privacy_review",
+    message: "Preference memory is not enabled until the consent notice, retention policy, and data-transfer review are approved.",
+  });
+}
+
+export default async function(req: Request): Promise<Response> {
+  if (req.method !== "POST") {
+    return Response.json({ error: "Method not allowed" }, { status: 405 });
+  }
+
+  try {
+    const base44 = createClientFromRequest(req);
+    let user: any = null;
+    try {
+      user = await base44.auth.me();
+    } catch {
+      user = null;
+    }
+    if (!user?.id) {
+      return Response.json({ error: "Authentication required." }, { status: 401 });
+    }
+
+    const body = await req.json().catch(() => ({}));
+    const action = typeof body?.action === "string" ? body.action : "get";
+
+    if (!["get", "save", "withdraw", "delete"].includes(action)) {
+      return Response.json({ error: "Unsupported action." }, { status: 400 });
+    }
+
+    if (!isCarePreferenceMemoryOperational()) {
+      if (action === "get") return disabledResponse();
+      return Response.json({ error: "Preference memory is not enabled." }, { status: 503 });
+    }
+
+    const profile = await getEligibleProfile(base44, user.id);
+    if (!isEligibleCareProfile(profile)) {
+      return Response.json({
+        enabled: true,
+        eligible: false,
+        reason: "eligible_profile_required",
+      }, { status: 403 });
+    }
+
+    const lookup = await getOwnedMemory(base44, user.id);
+    if (!lookup.ok) {
+      return Response.json({
+        error: "Preference memory is unavailable pending duplicate-record review.",
+        code: lookup.reason,
+      }, { status: 409 });
+    }
+
+    const existing = lookup.record;
+
+    if (action === "get") {
+      return Response.json({
+        enabled: true,
+        eligible: true,
+        consent_version_required: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
+        memory: publicCarePreferenceMemory(existing),
+      });
+    }
+
+    if (action === "delete") {
+      if (existing?.id) {
+        await base44.asServiceRole.entities.CarePreferenceMemory.delete(existing.id);
+      }
+      return Response.json({ enabled: true, deleted: true });
+    }
+
+    if (action === "withdraw") {
+      if (!existing || existing.consent_status !== "active") {
+        return Response.json({
+          enabled: true,
+          withdrawn: false,
+          memory: publicCarePreferenceMemory(existing),
+        });
+      }
+
+      const updated = await base44.asServiceRole.entities.CarePreferenceMemory.update(existing.id, {
+        consent_status: "withdrawn",
+        withdrawn_at: new Date().toISOString(),
+        preferred_language: DEFAULT_CARE_PREFERENCES.preferred_language,
+        answer_style: DEFAULT_CARE_PREFERENCES.answer_style,
+        routine_format: DEFAULT_CARE_PREFERENCES.routine_format,
+      });
+
+      return Response.json({
+        enabled: true,
+        withdrawn: true,
+        memory: publicCarePreferenceMemory(updated),
+      });
+    }
+
+    const normalized = normalizeCarePreferencePatch(body?.preferences);
+    if (!normalized.ok) {
+      return Response.json({ error: normalized.error }, { status: 400 });
+    }
+
+    const needsConsent = !existing || existing.consent_status !== "active";
+    if (needsConsent && (
+      body?.consentAccepted !== true ||
+      body?.consentVersion !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
+    )) {
+      return Response.json({
+        error: "Explicit, current consent is required before saving preference memory.",
+        code: "CONSENT_REQUIRED",
+      }, { status: 428 });
+    }
+
+    if (needsConsent) {
+      const values = {
+        ...DEFAULT_CARE_PREFERENCES,
+        ...normalized.patch,
+      };
+      const saved = existing?.id
+        ? await base44.asServiceRole.entities.CarePreferenceMemory.update(existing.id, {
+            ...values,
+            consent_status: "active",
+            consent_version: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
+            consented_at: new Date().toISOString(),
+            withdrawn_at: null,
+          })
+        : await base44.asServiceRole.entities.CarePreferenceMemory.create({
+            owner_user_id: user.id,
+            consent_status: "active",
+            consent_version: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
+            consented_at: new Date().toISOString(),
+            ...values,
+          });
+
+      return Response.json({
+        enabled: true,
+        saved: true,
+        memory: publicCarePreferenceMemory(saved),
+      });
+    }
+
+    const saved = await base44.asServiceRole.entities.CarePreferenceMemory.update(
+      existing.id,
+      normalized.patch,
+    );
+
+    return Response.json({
+      enabled: true,
+      saved: true,
+      memory: publicCarePreferenceMemory(saved),
+    });
+  } catch {
+    return Response.json({ error: "Preference memory operation failed." }, { status: 500 });
+  }
+}
