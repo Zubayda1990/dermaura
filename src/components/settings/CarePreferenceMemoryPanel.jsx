@@ -74,6 +74,12 @@ export default function CarePreferenceMemoryPanel() {
         preferences,
       });
       const data = responseData(response);
+      if (data?.eligible === false) {
+        setEligible(false);
+        setHasExistingMemory(data?.has_existing_memory === true);
+        if (data?.consent_status) setConsentStatus(data.consent_status);
+        return;
+      }
       if (!data?.saved) throw new Error("Save was not confirmed.");
       setConsentStatus("active");
       setHasExistingMemory(true);
@@ -192,11 +198,25 @@ export default function CarePreferenceMemoryPanel() {
             </button>
           </div>
         ) : !eligible ? (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {ar
-              ? "هذه الميزة متاحة فقط بعد اكتمال ملف مؤهل وفق شروط العمر الحالية للمنصة."
-              : "This feature is available only after an eligible profile is completed under the platform's current age requirements."}
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {ar
+                ? "هذه الميزة متاحة فقط بعد اكتمال ملف مؤهل وفق شروط العمر الحالية للمنصة. يمكنك مع ذلك سحب الموافقة أو حذف سجل سابق."
+                : "This feature is available only after an eligible profile is completed under the platform's current age requirements. You can still withdraw consent or delete an existing record."}
+            </p>
+            {hasExistingMemory && (
+              <div className="flex flex-wrap gap-2">
+                {consentStatus === "active" && (
+                  <button type="button" onClick={withdraw} disabled={saving} className="rounded-xl border border-border px-3 py-2 text-xs font-medium disabled:opacity-50">
+                    {ar ? "سحب الموافقة" : "Withdraw consent"}
+                  </button>
+                )}
+                <button type="button" onClick={deleteMemory} disabled={saving} className="rounded-xl border border-destructive/30 px-3 py-2 text-xs font-medium text-destructive disabled:opacity-50">
+                  {ar ? "حذف الذاكرة" : "Delete memory"}
+                </button>
+              </div>
+            )}
+          </div>
         ) : (
           <>
             <p className="text-sm leading-relaxed text-muted-foreground">
