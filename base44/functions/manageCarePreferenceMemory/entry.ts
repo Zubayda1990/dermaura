@@ -2,6 +2,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
   CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
   DEFAULT_CARE_PREFERENCES,
+  carePreferenceOwnerFilter,
   isCarePreferenceMemoryOperational,
   isEligibleCareProfile,
   normalizeCarePreferencePatch,
@@ -22,9 +23,11 @@ async function getEligibleProfile(base44: any, userId: string) {
   return rows[0] || null;
 }
 
-async function getOwnedMemory(base44: any, userId: string) {
+async function getOwnedMemory(base44: any, authenticatedUser: any) {
+  const ownerFilter = carePreferenceOwnerFilter(authenticatedUser);
+  if (!ownerFilter) return { ok: false, reason: "missing_authenticated_owner" };
   const result = await base44.asServiceRole.entities.CarePreferenceMemory.filter(
-    { owner_user_id: userId },
+    ownerFilter,
     "-updated_date",
     2,
     0,
@@ -78,7 +81,7 @@ export default async function(req: Request): Promise<Response> {
       });
     }
 
-    const lookup = await getOwnedMemory(base44, user.id);
+    const lookup = await getOwnedMemory(base44, user);
     if (!lookup.ok) {
       return Response.json({
         error: "Preference memory is unavailable pending duplicate-record review.",
