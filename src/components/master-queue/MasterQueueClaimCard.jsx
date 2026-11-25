@@ -16,7 +16,7 @@ const roleText = (role, isAr) => {
 
 const yes = (value, isAr) => (value ? (isAr ? "نعم" : "Yes") : isAr ? "لا" : "No");
 
-function Field({ n, label, children, mono }) {
+function Field({ n, label, children, mono = false }) {
   return (
     <div className="grid grid-cols-[1.35rem_minmax(0,1fr)] gap-1.5 py-1">
       <span className="text-[10px] tabular-nums text-muted-foreground/70">{n}.</span>
