@@ -1,0 +1,68 @@
+name: Preference Memory Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+    paths:
+      - "base44/agents/zabella_clinic_advisor.jsonc"
+      - "base44/entities/CarePreferenceMemory.jsonc"
+      - "base44/functions/**"
+      - "src/components/settings/**"
+      - "src/lib/__tests__/**"
+      - "src/pages/Settings.jsx"
+      - "package.json"
+      - "package-lock.json"
+      - "vitest.config.js"
+      - "eslint.config.js"
+      - "jsconfig.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preference-memory-validation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Unit tests, lint, typecheck, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run frontend TypeScript checks
+        run: npm run typecheck
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check Base44 backend functions
+        run: deno check base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
+
+      - name: Build production bundle
+        run: npm run build
