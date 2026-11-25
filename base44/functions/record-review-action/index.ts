@@ -383,8 +383,17 @@ async function reconcileClaimStatus(base44: any, user: any, body: any) {
   }
 
   if (finalStatus === "approved" || finalStatus === "conditional") {
-    const sources = asArray(await base44.asServiceRole.entities.KnowledgeSource.list());
-    const blockers = approvalBlockers(reviewClaim, sources, requiredRoles(reviewClaim), notes);
+    const [sourcesResult, credentialsResult] = await Promise.all([
+      base44.asServiceRole.entities.KnowledgeSource.list(),
+      base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500),
+    ]);
+    const blockers = approvalBlockers(
+      reviewClaim,
+      asArray(sourcesResult),
+      requiredRoles(reviewClaim),
+      notes,
+      asArray(credentialsResult)
+    );
     if (blockers.length) return responseError(
       "Final approval is blocked until the current evidence review and all approval prerequisites are committed.",
       422,

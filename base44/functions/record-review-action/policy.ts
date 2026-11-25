@@ -314,7 +314,26 @@ export function evidencePreparationOutcome(preparation: any, claim: any, discipl
   return { outcome: blockers.length ? null : outcome, blockers };
 }
 
-export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutcome: "direct" | "partial" | "not_found" = "direct"): boolean {
+
+export function reviewerCredentialActiveForNote(note: any, credentials: any[]): boolean {
+  const credential = (credentials || []).find((item) => text(item?.id) === text(note?.reviewer_credential_id));
+  const reviewerId = text(note?.reviewer_user_id);
+  const discipline = text(note?.reviewer_discipline).toLowerCase();
+  return Boolean(
+    credential &&
+    credential.verification_status === "verified" &&
+    text(credential.reviewer_user_id) === reviewerId &&
+    text(credential.discipline).toLowerCase() === discipline &&
+    text(credential.credential_reference) === text(note?.reviewer_qualification_ref) &&
+    text(credential.registered_by_user_id) &&
+    text(credential.verified_by_user_id) &&
+    text(credential.verified_by_user_id) !== reviewerId &&
+    text(credential.verified_by_user_id) !== text(credential.registered_by_user_id) &&
+    text(credential.verified_at)
+  );
+}
+
+export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutcome: "direct" | "partial" | "not_found" = "direct", credentials: any[] = []): boolean {
   const candidates = (notes || []).filter((note) =>
     text(note?.claim_id) === text(claim?.claim_id) &&
     text(note?.claim_record_id) === text(claim?.id) &&
@@ -324,6 +343,7 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
     note?.reviewer_qualification_verified === true &&
     text(note?.reviewer_user_id) &&
     text(note?.reviewer_credential_id) &&
+    reviewerCredentialActiveForNote(note, credentials) &&
     text(note?.evidence_preparation_id) &&
     Boolean(parseVerifiedDecision(note))
   );
@@ -344,8 +364,8 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
   return text(claim?.evidence_status) === expectedOutcome && claim?.locator_verification_status === "verified";
 }
 
-export function hasVerifiedFinalApproval(claim: any, notes: any[]): boolean {
-  if (!hasCurrentEvidenceOutcome(claim, notes, "direct") || verifiedFinalStatusFor(claim, notes) !== text(claim?.status)) return false;
+export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: any[] = []): boolean {
+  if (!hasCurrentEvidenceOutcome(claim, notes, "direct", credentials) || verifiedFinalStatusFor(claim, notes) !== text(claim?.status)) return false;
   return requiredRoles(claim).every((role) => {
     const latestNote = newest((notes || []).filter((note) =>
       text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
@@ -354,18 +374,19 @@ export function hasVerifiedFinalApproval(claim: any, notes: any[]): boolean {
       text(latestNote.claim_record_id) === text(claim?.id) &&
       text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
       text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
-      Number(latestNote.claim_version_at_note) === Number(claim?.version));
+      Number(latestNote.claim_version_at_note) === Number(claim?.version) &&
+      reviewerCredentialActiveForNote(latestNote, credentials));
   });
 }
 
-export function approvalBlockers(claim: any, sources: any[], roles: string[], notes?: any[]): string[] {
+export function approvalBlockers(claim: any, sources: any[], roles: string[], notes?: any[], credentials?: any[]): string[] {
   const blockers: string[] = [];
   if (isReferralOnly(claim?.scope_detail, claim?.scope)) blockers.push("referral_only");
   if (!text(claim?.source_locator)) blockers.push("missing_printed_locator");
   if (claim?.locator_verification_status !== "verified") blockers.push("locator_unverified");
   if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
   if (claim?.evidence_status !== "direct") blockers.push("evidence_not_direct");
-  if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct")) blockers.push("missing_committed_direct_evidence_review");
+  if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct", credentials || [])) blockers.push("missing_committed_direct_evidence_review_or_active_credential");
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
 
   const sourceIds = [
