@@ -10,6 +10,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { goBack } from "@/lib/navBack";
 import PullToRefresh from "@/components/PullToRefresh";
+import CarePreferenceMemoryPanel from "@/components/settings/CarePreferenceMemoryPanel";
 
 export default function Settings() {
   const navigate = useNavigate();
@@ -95,6 +96,8 @@ export default function Settings() {
             })}
           </div>
         </section>
+
+        <CarePreferenceMemoryPanel />
 
         {/* Admin — review center entry (admins only) */}
         {isAdmin && (
