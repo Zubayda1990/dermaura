@@ -93,7 +93,14 @@
 - **Status:** Accepted
 - **Decision:** The initial preference-memory implementation must remain disabled until the exact consent notice is approved, a retention schedule is approved, and the data-transfer/provider review is completed. Keep the implementation gate closed in both management and agent-retrieval backend paths.
 - **Rationale:** A working interface and database schema do not constitute informed consent or complete privacy governance. Users must not begin persistent storage before the required notice and operational controls are approved.
-- **Consequences:** The current branch sets the feature and approval gates to `false`. GET requests return a disabled status without reading preference records; mutations return an unavailable response. Do not turn the gates on merely to demonstrate the feature. Record the approved consent version and retention terms before changing these gates.
+- **Consequences:** The current branch sets the feature and approval gates to `false`. The agent retrieval function returns unavailable without reading preference values. The management GET operation may read only the authenticated owner's record existence and consent state to support withdrawal/deletion controls; it does not return preferences. Save remains blocked while the gates are closed, while withdrawal and deletion remain available. Do not turn the gates on merely to demonstrate the feature. Record the approved consent version, retention terms, and provider/data-transfer assessment before changing these gates.
+
+## D-012 — Self-reported age range is not age verification
+
+- **Status:** Accepted
+- **Decision:** The existing `SkinProfile.age_range` enum may be used only to preserve the app's current adult-only product eligibility rule; it must not be described as independent age verification.
+- **Rationale:** The existing profile field is user-reported and does not establish a verified date of birth or legal capacity.
+- **Consequences:** Before enabling persistent preference memory for production, review and document the product's age-assurance requirements and the lawful consent approach. Do not expand access to minors or infer eligibility from missing/invalid age data.
 
 ## Decision maintenance
 
