@@ -10,13 +10,25 @@ import { useLanguage } from "@/lib/LanguageContext";
 
 const NOTIFICATION_TO = "zabellaglobal393@gmail.com";
 
+ /** @typedef {{name?: string, email?: string, message?: string}} ContactFormErrors */
+ /** @typedef {{name: string, email: string, message: string}} ContactFormValues */
+ /** @typedef {"idle" | "sending" | "success" | "error"} ContactFormStatus */
+
 export default function ContactForm() {
   const { t } = useLanguage();
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState("idle"); // idle | sending | success | error
+  const [form, setForm] = useState(
+    /** @type {ContactFormValues} */ ({ name: "", email: "", message: "" })
+  );
+  const [errors, setErrors] = useState(
+    /** @type {ContactFormErrors} */ ({})
+  );
+  const [status, setStatus] = useState(
+    /** @type {ContactFormStatus} */ ("idle")
+  );
 
+  /** @returns {ContactFormErrors} */
   const validate = () => {
+    /** @type {ContactFormErrors} */
     const e = {};
     if (!form.name.trim()) e.name = t("web.contact.errorName");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
@@ -25,11 +37,16 @@ export default function ContactForm() {
     return e;
   };
 
-  const handleChange = (field) => (e) => {
+  /** @param {"name" | "email" | "message"} field */
+  const handleChange = (field) => (
+    /** @param {React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>} e */
+    e
+  ) => {
     setForm((f) => ({ ...f, [field]: e.target.value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
+  /** @param {React.FormEvent<HTMLFormElement>} e */
   const handleSubmit = async (e) => {
     e.preventDefault();
     const validationErrors = validate();
