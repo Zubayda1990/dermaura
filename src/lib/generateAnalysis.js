@@ -222,7 +222,7 @@ async function fetchClimate(profileData) {
  * @param {GenerateAnalysisOptions} options
  * @returns {Promise<{analysis: AnalysisResponse, routine: {morning: any[], night: any[]}, safetyAlerts: any[], matchedEntries: any[], climateData: any}>}
  */
-export async function generateAnalysis({ profileData, imageUrl = null, lang = "en" } = {}) {
+export async function generateAnalysis({ profileData, imageUrl = null, lang = "en" }) {
   const climateData = await fetchClimate(profileData);
 
   const clinicalEvidenceResponse = await base44.functions.invoke("getClinicalEvidence", {
@@ -312,11 +312,11 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
   /** @type {AnalysisResponse} */
   let analysis;
   try {
-    analysis = await base44.integrations.Core.InvokeLLM({
+    analysis = /** @type {AnalysisResponse} */ (await base44.integrations.Core.InvokeLLM({
       prompt: buildPrompt(profileData, climateStr, `${matchedDatabase}${referralContext}`, knowledgeContext),
       file_urls: imageUrl ? [imageUrl] : undefined,
       response_json_schema: RESPONSE_SCHEMA,
-    });
+    }));
   } catch (e) {
     throw Object.assign(
       new Error(e?.message || "AI analysis request failed"),
