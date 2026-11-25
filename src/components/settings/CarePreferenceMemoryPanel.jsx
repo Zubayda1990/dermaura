@@ -227,7 +227,7 @@ export default function CarePreferenceMemoryPanel() {
                 : (ar ? "حفظ التفضيلات" : "Save preferences")}
             </button>
 
-            {consentStatus === "active" && (
+            {(consentStatus === "active" || consentStatus === "reconsent_required") && (
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <button type="button" onClick={withdraw} disabled={saving} className="rounded-xl border border-border px-3 py-3 text-sm font-medium disabled:opacity-50">
                   {ar ? "سحب الموافقة وإيقاف الذاكرة" : "Withdraw consent and disable"}
