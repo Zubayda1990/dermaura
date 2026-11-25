@@ -206,10 +206,21 @@ async function fetchClimate(profileData) {
 }
 
 /**
+ * @typedef {Record<string, any>} AnalysisProfile
+ * @typedef {Record<string, any> & {
+ *   overall_score?: number;
+ *   scores?: Record<string, number>;
+ *   morning_routine?: Array<Record<string, any>>;
+ *   night_routine?: Array<Record<string, any>>;
+ *   safety_alerts?: Array<{symptom?: string, severity?: string, advice?: string}>;
+ * }} AnalysisResponse
+ * @typedef {{profileData: AnalysisProfile, imageUrl?: string | null, lang?: string}} GenerateAnalysisOptions
+ */
+
+/**
  * Runs the full AI clinical analysis for a user profile.
- * @param {object} profileData - onboarding/intake profile fields
- * @param {string|null} imageUrl - optional uploaded face image url
- * @returns {Promise<{analysis, routine, safetyAlerts, matchedEntries, climateData}>}
+ * @param {GenerateAnalysisOptions} options
+ * @returns {Promise<{analysis: AnalysisResponse, routine: {morning: any[], night: any[]}, safetyAlerts: any[], matchedEntries: any[], climateData: any}>}
  */
 export async function generateAnalysis({ profileData, imageUrl = null, lang = "en" } = {}) {
   const climateData = await fetchClimate(profileData);
@@ -224,6 +235,29 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     climateData?.current || {},
     clinicalEntries
   );
+
+  // A personalized assessment needs at least one reviewed clinical match.
+  // Stop before fetching further context or invoking the language model.
+  if (matchedEntries.length === 0) {
+    throw Object.assign(
+      new Error("No reviewed clinical evidence is available for this selection."),
+      { kind: "insufficient_evidence" }
+    );
+  }
+
+  // Medical-condition records are referral-only. Never generate personal scores,
+  // findings, or cosmetic advice when there is no eligible cosmetic record.
+  const controls = safetyControlsEnabled();
+  const { routineEligible, referralOnly } = controls
+    ? partitionClinicalEntries(matchedEntries)
+    : { routineEligible: matchedEntries, referralOnly: [] };
+
+  if (controls && routineEligible.length === 0 && referralOnly.length > 0) {
+    throw Object.assign(
+      new Error("The selected records require medical referral, not cosmetic assessment."),
+      { kind: "referral_only" }
+    );
+  }
 
   // Bilingual knowledge-base references (status: "Pending scientific review").
   // Retrieved only when a record's topic is actually touched by this profile's
@@ -245,14 +279,6 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     ),
     "en"
   );
-
-  // Phase 0: a record naming a medical disease may not feed routine steps — it
-  // is handed to the prompt as referral-only and produces a deterministic
-  // referral alert instead of actives and herbs.
-  const controls = safetyControlsEnabled();
-  const { routineEligible, referralOnly } = controls
-    ? partitionClinicalEntries(matchedEntries)
-    : { routineEligible: matchedEntries, referralOnly: [] };
 
   // No substitutes: when nothing matches the profile, the prompt is told so
   // explicitly instead of being handed unrelated clinical rows.
@@ -283,6 +309,7 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     ? `UV Index: ${climateData.current?.uv_index}, Humidity: ${climateData.current?.relative_humidity_2m}%, Temp: ${climateData.current?.temperature_2m}°C`
     : "Not available";
 
+  /** @type {AnalysisResponse} */
   let analysis;
   try {
     analysis = await base44.integrations.Core.InvokeLLM({
@@ -291,20 +318,17 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
       response_json_schema: RESPONSE_SCHEMA,
     });
   } catch (e) {
-    const err = new Error(e?.message || "AI analysis request failed");
-    err.kind = classifyAnalysisError(e);
-    throw err;
+    throw Object.assign(
+      new Error(e?.message || "AI analysis request failed"),
+      { kind: classifyAnalysisError(e) }
+    );
   }
 
   if (!analysis || typeof analysis !== "object") {
-    const err = new Error("Empty AI response");
-    err.kind = "invalid_response";
-    throw err;
+    throw Object.assign(new Error("Empty AI response"), { kind: "invalid_response" });
   }
   if (!analysis.scores || typeof analysis.overall_score !== "number") {
-    const err = new Error("AI response missing required fields");
-    err.kind = "schema";
-    throw err;
+    throw Object.assign(new Error("AI response missing required fields"), { kind: "schema" });
   }
 
   // Phase 0: prescription-only medicines are stripped before the routine leaves
