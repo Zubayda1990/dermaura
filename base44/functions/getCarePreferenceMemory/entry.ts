@@ -1,4 +1,11 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+
+function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
+  const headers = new Headers(init.headers);
+  headers.set("Cache-Control", "no-store, private");
+  headers.set("Pragma", "no-cache");
+  return Response.json(body, { ...init, headers });
+}
 import {
   carePreferenceOwnerFilter,
   isCarePreferenceMemoryOperational,
@@ -10,7 +17,7 @@ import {
 
 export default async function(req: Request): Promise<Response> {
   if (req.method !== "POST") {
-    return Response.json({ error: "Method not allowed" }, { status: 405 });
+    return jsonResponse({ error: "Method not allowed" }, { status: 405 });
   }
 
   try {
@@ -23,11 +30,11 @@ export default async function(req: Request): Promise<Response> {
     }
 
     if (!user?.id) {
-      return Response.json({ enabled: false, available: false, reason: "authentication_required" });
+      return jsonResponse({ enabled: false, available: false, reason: "authentication_required" });
     }
 
     if (!isCarePreferenceMemoryOperational()) {
-      return Response.json({ enabled: false, available: false, reason: "privacy_review_pending" });
+      return jsonResponse({ enabled: false, available: false, reason: "privacy_review_pending" });
     }
 
     const profilesResult = await base44.entities.SkinProfile.filter(
@@ -39,11 +46,11 @@ export default async function(req: Request): Promise<Response> {
     );
     const profiles = normalizeEntityRows(profilesResult);
     if (!isEligibleCareProfile(profiles[0])) {
-      return Response.json({ enabled: true, available: false, reason: "eligible_profile_required" });
+      return jsonResponse({ enabled: true, available: false, reason: "eligible_profile_required" });
     }
 
     const ownerFilter = carePreferenceOwnerFilter(user);
-    if (!ownerFilter) return Response.json({ enabled: false, available: false, reason: "authentication_required" }, { status: 401 });
+    if (!ownerFilter) return jsonResponse({ enabled: false, available: false, reason: "authentication_required" }, { status: 401 });
     const result = await base44.asServiceRole.entities.CarePreferenceMemory.filter(
       ownerFilter,
       "-updated_date",
@@ -52,21 +59,21 @@ export default async function(req: Request): Promise<Response> {
     );
     const selection = selectSingleCareMemoryRecord(normalizeEntityRows(result));
     if (!selection.ok) {
-      return Response.json({ enabled: true, available: false, reason: "duplicate_owner_records" }, { status: 409 });
+      return jsonResponse({ enabled: true, available: false, reason: "duplicate_owner_records" }, { status: 409 });
     }
 
     const memory = publicCarePreferenceMemory(selection.record);
     if (memory.consent_status !== "active") {
-      return Response.json({ enabled: true, available: false, reason: "consent_not_active" });
+      return jsonResponse({ enabled: true, available: false, reason: "consent_not_active" });
     }
 
-    return Response.json({
+    return jsonResponse({
       enabled: true,
       available: true,
       preferences: memory.preferences,
       usage: "communication_and_presentation_only",
     });
   } catch {
-    return Response.json({ enabled: false, available: false, reason: "memory_unavailable" }, { status: 500 });
+    return jsonResponse({ enabled: false, available: false, reason: "memory_unavailable" }, { status: 500 });
   }
 }
