@@ -88,6 +88,13 @@
 
 ---
 
+## D-011 — Preference memory stays disabled until privacy gates pass
+
+- **Status:** Accepted
+- **Decision:** The initial preference-memory implementation must remain disabled until the exact consent notice is approved, a retention schedule is approved, and the data-transfer/provider review is completed. Keep the implementation gate closed in both management and agent-retrieval backend paths.
+- **Rationale:** A working interface and database schema do not constitute informed consent or complete privacy governance. Users must not begin persistent storage before the required notice and operational controls are approved.
+- **Consequences:** The current branch sets the feature and approval gates to `false`. GET requests return a disabled status without reading preference records; mutations return an unavailable response. Do not turn the gates on merely to demonstrate the feature. Record the approved consent version and retention terms before changing these gates.
+
 ## Decision maintenance
 
 When adding a decision:
