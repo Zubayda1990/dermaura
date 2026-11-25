@@ -93,6 +93,10 @@ export default async function(req: Request): Promise<Response> {
         enabled: true,
         eligible: true,
         consent_version_required: CARE_PREFERENCE_MEMORY_CONSENT_VERSION,
+        requires_reconsent: Boolean(
+          existing?.consent_status === "active" &&
+          existing?.consent_version !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
+        ),
         memory: publicCarePreferenceMemory(existing),
       });
     }
@@ -133,7 +137,9 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: normalized.error }, { status: 400 });
     }
 
-    const needsConsent = !existing || existing.consent_status !== "active";
+    const needsConsent = !existing ||
+      existing.consent_status !== "active" ||
+      existing.consent_version !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION;
     if (needsConsent && (
       body?.consentAccepted !== true ||
       body?.consentVersion !== CARE_PREFERENCE_MEMORY_CONSENT_VERSION
