@@ -102,6 +102,13 @@
 - **Rationale:** The existing profile field is user-reported and does not establish a verified date of birth or legal capacity.
 - **Consequences:** Before enabling persistent preference memory for production, review and document the product's age-assurance requirements and the lawful consent approach. Do not expand access to minors or infer eligibility from missing/invalid age data.
 
+## D-013 — Jordan privacy notice and processor review are release prerequisites
+
+- **Status:** Accepted
+- **Decision:** Keep preference memory disabled until the controller has completed the applicable Jordan Personal Data Protection Law review, including an approved consent/privacy notice, documented purpose and retention, processor/recipient and storage-location inventory, data-transfer assessment, user-rights mechanisms, security controls, and DPIA/DPO determinations where required.
+- **Rationale:** The feature is account-linked personal data and the clinic's broader product processes health-related sensitive data. A small preference allowlist does not remove controller duties or establish that provider transfers and processing are lawful.
+- **Consequences:** Use `docs/privacy/care-preference-memory-readiness.md` and `docs/privacy/care-preference-memory-consent-draft.md` as review worksheets only. They are not legal approval. Do not invent processor identities, storage regions, retention periods, security guarantees, or transfer bases. Obtain review from the responsible controller/DPO and qualified Jordanian counsel before enabling the gates.
+
 ## Decision maintenance
 
 When adding a decision:
