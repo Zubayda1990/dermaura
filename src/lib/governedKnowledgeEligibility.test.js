@@ -108,6 +108,7 @@ describe("governed knowledge eligibility", () => {
       reviewer_discipline: "cosmetic_scientist",
       reviewer_user_id: "reviewer-1",
       reviewer_credential_id: "credential-1",
+      reviewer_qualification_ref: "LIC-REF-1",
       reviewer_qualification_verified: true,
       decision_committed: true,
       audit_log_committed: true,
@@ -130,13 +131,26 @@ describe("governed knowledge eligibility", () => {
         sufficient_for_complete_claim: true,
       },
     };
-    expect(hasCurrentVerifiedApproval(validClaim, [note])).toBe(true);
-    expect(hasCurrentVerifiedApproval(validClaim, [])).toBe(false);
-    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome_committed: false }])).toBe(false);
-    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, reviewer_qualification_verified: false }])).toBe(false);
-    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, claim_snapshot_en: "Old wording" }])).toBe(false);
-    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome: "partial" }])).toBe(false);
-    expect(hasCurrentVerifiedApproval({ ...validClaim, version: 5 }, [note])).toBe(false);
+    const credential = {
+      id: "credential-1",
+      reviewer_user_id: "reviewer-1",
+      discipline: "cosmetic_scientist",
+      credential_reference: "LIC-REF-1",
+      verification_status: "verified",
+      registered_by_user_id: "registrar-1",
+      verified_by_user_id: "verifier-1",
+      verified_at: "2026-11-24T09:00:00.000Z",
+    };
+    const credentials = [credential];
+    expect(hasCurrentVerifiedApproval(validClaim, [note], credentials)).toBe(true);
+    expect(hasCurrentVerifiedApproval(validClaim, [], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome_committed: false }], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, reviewer_qualification_verified: false }], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, claim_snapshot_en: "Old wording" }], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome: "partial" }], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval({ ...validClaim, version: 5 }, [note], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [note], [{ ...credential, verification_status: "revoked" }])).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [note], [{ ...credential, reviewer_user_id: "another-reviewer" }])).toBe(false);
   });
 
   it("does not let a later partial evidence outcome be overridden by an older direct one", () => {
@@ -144,7 +158,7 @@ describe("governed knowledge eligibility", () => {
       claim_id: validClaim.claim_id, claim_record_id: validClaim.id,
       claim_snapshot_en: validClaim.claim_en, claim_snapshot_ar: validClaim.claim_ar,
       claim_version_at_note: validClaim.version, reviewer_discipline: "cosmetic_scientist",
-      reviewer_user_id: "reviewer-1", reviewer_credential_id: "credential-1",
+      reviewer_user_id: "reviewer-1", reviewer_credential_id: "credential-1", reviewer_qualification_ref: "LIC-REF-1",
       reviewer_qualification_verified: true, decision_committed: true, audit_log_committed: true,
       evidence_outcome_committed: true, evidence_preparation_id: "prep-1",
       evidence_quote_snapshot: validClaim.quoted_evidence, source_id: "SRC-CFSP-2006",
@@ -168,6 +182,7 @@ describe("governed knowledge eligibility", () => {
       claim_snapshot_en: claim.claim_en, claim_snapshot_ar: claim.claim_ar,
       claim_version_at_note: claim.version, reviewer_discipline: discipline,
       reviewer_user_id: userId, reviewer_credential_id: "credential-" + discipline,
+      reviewer_qualification_ref: "LIC-" + discipline,
       reviewer_qualification_verified: true, decision_committed: true, audit_log_committed: true,
       created_date: at,
       note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\\nReviewed.",
@@ -178,6 +193,8 @@ describe("governed knowledge eligibility", () => {
       ...dermatologist,
       id: "evidence",
       reviewer_discipline: "cosmetic_scientist",
+      reviewer_credential_id: "credential-cosmetic_scientist",
+      reviewer_qualification_ref: "LIC-cosmetic_scientist",
       evidence_outcome_committed: true,
       evidence_preparation_id: "prep-1",
       evidence_outcome: "direct",
@@ -190,10 +207,23 @@ describe("governed knowledge eligibility", () => {
         evidence_status: "direct_evidence_found", evidence_strength: "direct", sufficient_for_complete_claim: true,
       },
     };
-    expect(hasCurrentVerifiedApproval(claim, [dermatologist, scientist, evidence])).toBe(false);
+    const dermatologistCredential = {
+      id: "credential-dermatologist", reviewer_user_id: "same-reviewer",
+      discipline: "dermatologist", credential_reference: "LIC-dermatologist",
+      verification_status: "verified", registered_by_user_id: "registrar-1",
+      verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
+    };
+    const scientistCredential = {
+      id: "credential-cosmetic_scientist", reviewer_user_id: "same-reviewer",
+      discipline: "cosmetic_scientist", credential_reference: "LIC-cosmetic_scientist",
+      verification_status: "verified", registered_by_user_id: "registrar-2",
+      verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
+    };
+    expect(hasCurrentVerifiedApproval(claim, [dermatologist, scientist, evidence], [dermatologistCredential, scientistCredential])).toBe(false);
     const separate = { ...scientist, reviewer_user_id: "reviewer-2" };
     const evidenceSeparate = { ...evidence, reviewer_user_id: "reviewer-2" };
-    expect(hasCurrentVerifiedApproval(claim, [dermatologist, separate, evidenceSeparate])).toBe(true);
+    const separateScientistCredential = { ...scientistCredential, reviewer_user_id: "reviewer-2" };
+    expect(hasCurrentVerifiedApproval(claim, [dermatologist, separate, evidenceSeparate], [dermatologistCredential, separateScientistCredential])).toBe(true);
   });
 
 });

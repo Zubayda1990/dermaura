@@ -474,14 +474,27 @@ describe("credential-bound evidence preparation", () => {
   });
   it("requires committed evidence and a current version snapshot", () => {
     const approved = { ...claim, status: "approved", evidence_status: "direct" };
-    expect(hasCurrentEvidenceOutcome(approved, [note()], "direct")).toBe(true);
-    expect(hasVerifiedFinalApproval(approved, [note()])).toBe(true);
-    expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome_committed: false })], "direct")).toBe(false);
-    expect(hasCurrentEvidenceOutcome(approved, [note({ audit_log_committed: false })], "direct")).toBe(false);
-    expect(hasCurrentEvidenceOutcome(approved, [note({ reviewer_qualification_verified: false })], "direct")).toBe(false);
-    expect(hasCurrentEvidenceOutcome(approved, [note({ claim_snapshot_en: "Old wording" })], "direct")).toBe(false);
-    expect(hasCurrentEvidenceOutcome(approved, [note({ claim_version_at_note: 2 })], "direct")).toBe(false);
-    expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome: "partial" })], "direct")).toBe(false);
+    const activeCredential = {
+      id: "credential-cosmetic_scientist",
+      reviewer_user_id: "user-cosmetic_scientist",
+      discipline: "cosmetic_scientist",
+      credential_reference: "ref-cosmetic_scientist",
+      verification_status: "verified",
+      registered_by_user_id: "registrar-1",
+      verified_by_user_id: "independent-verifier-1",
+      verified_at: "2026-11-24T09:00:00.000Z",
+    };
+    const credentials = [activeCredential];
+    expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", credentials)).toBe(true);
+    expect(hasVerifiedFinalApproval(approved, [note()], credentials)).toBe(true);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome_committed: false })], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ audit_log_committed: false })], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ reviewer_qualification_verified: false })], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ claim_snapshot_en: "Old wording" })], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ claim_version_at_note: 2 })], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome: "partial" })], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", [{ ...activeCredential, verification_status: "revoked" }])).toBe(false);
+    expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", [{ ...activeCredential, verified_by_user_id: "registrar-1" }])).toBe(false);
     expect(hasVerifiedFinalApproval(approved, [])).toBe(false);
   });
   it("rejects evidence outcomes recorded before the current reopen round", () => {

@@ -42,8 +42,8 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Type-check protected approval policy with Deno
-        run: deno check --no-config --no-lock base44/functions/record-review-action/policy.ts
+      - name: Type-check protected review and patient retrieval functions with Deno
+        run: deno check --no-config --no-lock base44/functions/record-review-action/policy.ts base44/functions/record-review-action/index.ts base44/functions/getGovernedKnowledge/eligibility.ts base44/functions/getGovernedKnowledge/entry.ts
 
       - name: Run repository-wide TypeScript check (informational)
         continue-on-error: true
