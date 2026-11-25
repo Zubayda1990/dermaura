@@ -51,8 +51,9 @@ Relevant provisions to review:
 - **Article 8:** Requires appropriate security, technical, and organizational measures and safe mechanisms for data-subject rights.
 - **Article 9:** Before processing, requires written/electronic information about the data and commencement date, purpose, processing period, participating processors, security/protection controls, and profiling information.
 - **Article 10:** Addresses erasure/concealment following a request, including where consent is withdrawn, subject to the statutory qualifications.
-- **Article 11:** Requires appointment of a Data Protection Officer in specified cases, including processing sensitive personal data, processing data of persons lacking legal capacity, and transferring databases outside Jordan. The controller for the clinic's wider health-data processing must obtain a specific legal determination and document the required DPO arrangements.
-- **Articles 14–15:** Address transfers/exchanges with recipients and transfers outside Jordan, including recipient/purpose transparency, consent and records, and the required level of protection/conditions for transfers.
+- **Article 11:** Requires a Data Protection Officer where the controller's primary activity is processing personal data; where sensitive personal data, data of persons lacking legal capacity, or financial data are processed; where databases are transferred outside Jordan; or in another case designated by the Council. Assess the clinic's actual activities and document the DPO decision/appointment.
+- **Article 14:** Data transfers/exchanges between the controller and another person/recipient require the data subject's consent and must satisfy the statutory conditions, including legitimate interests and sufficient knowledge of the recipient and purposes. The controller must maintain records of the data transferred, the purpose, and authenticated consent.
+- **Article 15:** Before an international transfer, the controller must verify the protection level provided by the recipient outside Jordan. The Law sets out limited exceptions where the recipient's protection level is insufficient; do not assume a cloud region or vendor contract automatically satisfies this requirement.
 
 Official Ministry information:
 https://www.modee.gov.jo/EN/List/The_law_regulations_and_instructions
@@ -67,7 +68,7 @@ Relevant review items include:
 
 - Article 4: risk-appropriate technical protections, password protection, retention/deletion, backups, encryption/encoding where appropriate, periodic technical vulnerability checks, and role/permission controls.
 - Article 5: data minimization, retaining data only for the period necessary, documentation of processing stages, identity verification for rights requests, and incident procedures.
-- Article 6: a DPIA is required during processing where sensitive personal data are processed or databases are transferred outside Jordan; it identifies data classes, purposes, recipients, measures, retention duration, scope, consultations, probability/impact, and mitigation.
+- Article 6: a DPIA is required before commencing processing in either specified case: processing sensitive personal data or transferring databases outside Jordan; it is also required in any other case designated by the Council. The official Ministry DPIA materials describe documenting data categories, purpose, recipients, safeguards, retention, scope, risk/impact, consultations, and mitigation.
 - Article 7: mechanisms for erasure/concealment at the end of the processing period and erasure of stored copies/backups, with relevant parties notified.
 - Article 8: processor/recipient contracts should specify purpose, duration, scope, retention, access powers, breach communication, deletion/return, and subprocessors.
 
