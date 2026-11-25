@@ -80,6 +80,19 @@ describe("care preference memory policy", () => {
     });
   });
 
+  it("does not expose preferences when the stored consent version is outdated", () => {
+    expect(publicCarePreferenceMemory({
+      consent_status: "active",
+      consent_version: "old-version",
+      preferred_language: "ar",
+      answer_style: "detailed",
+      routine_format: "table",
+    })).toEqual({
+      consent_status: "reconsent_required",
+      preferences: { ...DEFAULT_CARE_PREFERENCES },
+    });
+  });
+
   it("returns only the approved preference allowlist for active consent", () => {
     const result = publicCarePreferenceMemory({
       owner_user_id: "private-owner-id",
