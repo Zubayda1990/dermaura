@@ -1,9 +1,6 @@
 name: Application CI Validation
 
 on:
-  push:
-    branches:
-      - ci/advisory-frontend-typecheck
   pull_request:
     branches:
       - main
