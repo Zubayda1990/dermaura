@@ -30,21 +30,29 @@ Zabella is designed to provide skincare education grounded in reviewed evidence.
 
 - Never fabricate a source, author, title, edition, quote, page number, regulatory requirement, clinical finding, or citation.
 - Use only evidence that can be traced to the actual source available to the application or reviewer.
-- When a claim requires a source locator, verify the source identity and the printed page/locator. Do not silently substitute a PDF viewer page for a printed page.
+- When a claim requires a source locator, verify the source identity and the printed page/locator. Require an explicit direct-evidence status before retrieval or approval. Do not silently substitute a PDF viewer page for a printed page.
 - Preserve verbatim evidence separately from paraphrase. Never put invented wording inside quotation marks.
 - Make the scope and limitations of evidence visible. Do not generalize a finding beyond the population, body site, ingredient, formulation, use conditions, or context actually supported by its source.
 - If a source identity, edition, page locator, or quote cannot be verified, treat the evidence as unverified and do not use it to justify an answer or approval.
 - Do not replace a missing reviewed source with model memory or a general web result. External research may be proposed as new evidence, but it must enter the established review process before becoming approved product knowledge.
+- The legacy `ClinicalEntry` dataset has no review status or source provenance in its schema. Until each record is migrated and reviewed through the governed evidence workflow, it may supply selector labels only; it must not supply clinical matches, ingredients, herbs, mechanisms, contraindications, lifestyle recommendations, scores, or patient-facing advice.
+- If no reviewed clinical record supports a personalized assessment, stop before the LLM call. Do not generate patient-specific findings, scores, or routines from general model knowledge, an image alone, or unreviewed legacy records.
 
 ### Claim review and approval are human-governed
 
 - Never promote, approve, conditionally approve, reject, or otherwise change a knowledge claim's review status automatically.
 - Never edit a claim's scientific wording, evidence, source locator, safety limitation, reviewer decision, or approval status unless the user explicitly asks for that specific change and the required qualified human review remains intact.
 - Required reviewer disciplines must be derived from the current governance fields `reviewer_roles_required` and `reviewer_role_required`, deduplicated. Do not bypass a required discipline or treat one reviewer's decision as a substitute for another's.
-- A claim cannot become approved or conditional until every required discipline has recorded its own decision.
-- A reviewer decision must retain the required audit context: reviewer identity, decision note, qualification reference, verified printed source locator, stored verbatim evidence quote, Arabic wording where required, and safety limitations. Add a verified official regulatory source when regulatory review is required.
+- A formal decision must be recorded through the protected `record-review-action` backend function. UI-supplied reviewer names and credential references are not proof of identity or qualification.
+- A `ReviewerCredential` must be tied to the authenticated Base44 user id and email, the exact discipline, and the exact credential reference. Its status must be `verified`, and a different administrator must have independently recorded the verification source and notes. A reviewer must never verify their own credential.
+- Formal decision notes count toward approval only when the protected workflow has committed the audit write and records `audit_log_committed`, `decision_committed`, `reviewer_qualification_verified`, `reviewer_user_id`, and `reviewer_credential_id`. Legacy free-text qualification notes are historical context only; do not silently convert or delete them.
+- Keep direct client writes disabled for `ReviewNote` and `ReviewLog`, and keep claim approval/status/history fields protected from direct writes. Generic evidence notes must continue through the protected note action and must never be marked as verified reviewer decisions.
+- A claim cannot become approved or conditional until every required discipline has recorded its own independently verified decision in the current review round.
+- The current review-round boundary is also stored in the protected `KnowledgeClaim.review_round_started_at` field. It must be updated with the claim's transition to `in_review` on reopen, so older decisions cannot be reused even if the separate reopen-note audit flag update partially fails.
+- A new decision cannot be recorded directly against an `approved`, `conditional`, or `retired` claim. Reopen the claim first to start a new review round.
+- A reviewer decision must retain the required audit context: reviewer identity, decision note, qualification reference, verified printed source locator, stored verbatim evidence quote, Arabic wording where required, and safety limitations. Add a source with an explicitly verified identity and an official regulatory source type when regulatory review is required.
 - Referral-only claims must never be approved for patient-facing recommendations. Keep referral-only material out of recommendation flows.
-- Preserve decision history and audit logs. Do not overwrite one discipline's decision with another's or erase prior decisions when reopening a claim.
+- Preserve decision history and audit logs. A decision must not count toward approval until its corresponding ReviewLog entry is written and the protected backend commits the audit-log flag. Do not overwrite one discipline's decision with another's or erase prior decisions when reopening a claim.
 - If a source or required reviewer is missing, leave the claim in its existing governed state and report the blocker. Do not manufacture a reviewer, qualification, approval, or missing evidence.
 
 ### Agent decision outcomes

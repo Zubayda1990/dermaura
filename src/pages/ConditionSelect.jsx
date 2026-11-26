@@ -6,7 +6,7 @@ import ConditionCard from "@/components/assessment/ConditionCard";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ensureProfile } from "@/lib/profileSession";
-import { functionEntries } from "@/lib/functionResponse";
+import { functionBody } from "@/lib/functionResponse";
 import { concernKey, climateKey } from "@/lib/clinicalMatcher";
 import { displayLabel } from "@/lib/clinicalDisplayLabels";
 import { goBack } from "@/lib/navBack";
@@ -31,19 +31,12 @@ export default function ConditionSelect() {
     setLoading(true);
     try {
       const evidenceResponse = await base44.functions.invoke("getClinicalEvidence", {});
-      const entries = functionEntries(evidenceResponse);
-      const distinct = (field) => {
-        const set = new Set();
-        for (const e of entries) {
-          const v = e[field];
-          if (v && String(v).trim()) set.add(String(v).trim());
-        }
-        return Array.from(set);
-      };
+      const body = functionBody(evidenceResponse);
+      const metadata = body?.options || {};
       setOptions({
-        concerns: distinct("skin_concern"),
-        climates: distinct("climate_type"),
-        symptoms: distinct("symptoms"),
+        concerns: Array.isArray(metadata.concerns) ? metadata.concerns : [],
+        climates: Array.isArray(metadata.climates) ? metadata.climates : [],
+        symptoms: Array.isArray(metadata.symptoms) ? metadata.symptoms : [],
       });
     } catch {
       // A failed lookup is not an empty list: say so and let the user retry.

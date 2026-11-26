@@ -96,6 +96,26 @@ export default function Settings() {
           </div>
         </section>
 
+        <section>
+          <Link
+            to="/reviewer-workbench"
+            className="flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+          >
+            <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+            <div className="flex-1">
+              <p className="text-base font-heading font-semibold">
+                {lang === "ar" ? "بوابة المراجعين المختصين" : "Reviewer Workbench"}
+              </p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {lang === "ar"
+                  ? "للمراجعين الذين تم توثيق تخصصاتهم بشكل مستقل"
+                  : "For reviewers with independently verified credentials"}
+              </p>
+            </div>
+            <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+          </Link>
+        </section>
+
         {/* Admin — review center entry (admins only) */}
         {isAdmin && (
           <section>

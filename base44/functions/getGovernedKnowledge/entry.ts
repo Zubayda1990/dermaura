@@ -1,5 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
+  hasCurrentVerifiedApproval,
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
@@ -9,6 +10,12 @@ import {
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function listItems(value: unknown): any[] {
+  if (Array.isArray(value)) return value as any[];
+  const items = (value as { items?: unknown } | null)?.items;
+  return Array.isArray(items) ? items as any[] : [];
 }
 
 export default async function(req: Request): Promise<Response> {
@@ -27,20 +34,24 @@ export default async function(req: Request): Promise<Response> {
     const query = text(body?.query);
     const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
 
-    const [entryResult, claimResult, sourceResult] = await Promise.all([
+    const [entryResult, claimResult, sourceResult, noteResult, credentialResult] = await Promise.all([
       base44.asServiceRole.entities.KnowledgeEntry.list("-created_date", 500),
       base44.asServiceRole.entities.KnowledgeClaim.list("-created_date", 500),
       base44.asServiceRole.entities.KnowledgeSource.list("-created_date", 500),
+      base44.asServiceRole.entities.ReviewNote.list("-created_date", 500),
+      base44.asServiceRole.entities.ReviewerCredential.list("-created_date", 500),
     ]);
 
-    const entries = Array.isArray(entryResult) ? entryResult : (entryResult?.items || []);
-    const claims = Array.isArray(claimResult) ? claimResult : (claimResult?.items || []);
-    const sources = Array.isArray(sourceResult) ? sourceResult : (sourceResult?.items || []);
-    const sourceById = new Map(sources.map((source: any) => [text(source?.source_id), source]));
-    const sourceByTitle = new Map(
+    const entries = listItems(entryResult);
+    const claims = listItems(claimResult);
+    const sources = listItems(sourceResult);
+    const reviewNotes = listItems(noteResult);
+    const reviewerCredentials = listItems(credentialResult);
+    const sourceById = new Map<string, any>(sources.map((source: any): [string, any] => [text(source?.source_id), source]));
+    const sourceByTitle = new Map<string, any>(
       sources
         .filter((source: any) => text(source?.title))
-        .map((source: any) => [text(source.title).toLowerCase(), source])
+        .map((source: any): [string, any] => [text(source.title).toLowerCase(), source])
     );
 
     const eligibleEntries = entries
@@ -66,7 +77,9 @@ export default async function(req: Request): Promise<Response> {
       .filter((claim: any) => {
         const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
         const source = sourceById.get(sourceId);
-        return isEligibleStatus(claim?.status) && hasTraceableClaim(claim, source);
+        return isEligibleStatus(claim?.status) &&
+          hasTraceableClaim(claim, source) &&
+          hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials);
       })
       .map((claim: any) => {
         const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");

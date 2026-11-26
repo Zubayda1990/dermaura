@@ -22,6 +22,12 @@
       "type": "string",
       "description": "Verbatim copy of the English claim text at note time, so the note stays readable even if the claim is later amended."
     },
+    "claim_snapshot_ar": { "type": "string", "description": "Verbatim Arabic claim snapshot at decision time." },
+    "evidence_preparation_id": { "type": "string", "description": "Exact EvidencePreparation record inspected by this reviewer." },
+    "evidence_outcome": { "type": "string", "enum": ["direct", "partial", "not_found"], "description": "Credential-bound claim-level evidence outcome." },
+    "evidence_preparation_snapshot": { "type": "object", "additionalProperties": true, "description": "Snapshot of the preparation, source and locator inspected at decision time." },
+    "evidence_quote_snapshot": { "type": "string", "description": "Exact quoted_evidence snapshot at decision time." },
+    "evidence_outcome_committed": { "type": "boolean", "default": false, "description": "True only after the protected workflow commits the audit event and reviewer note." },
     "note_scope": {
       "type": "string",
       "enum": [
@@ -79,7 +85,35 @@
     },
     "reviewer_qualification_ref": {
       "type": "string",
-      "description": "Reference to the reviewer's documented qualification or licence. Without it the judgment cannot support an approval decision."
+      "description": "Credential reference supplied for context. It supports a formal decision only when the protected workflow independently verifies it."
+    },
+    "reviewer_user_id": {
+      "type": "string",
+      "description": "Authenticated Base44 user id that created this note or formal reviewer decision."
+    },
+    "reviewer_credential_id": {
+      "type": "string",
+      "description": "ReviewerCredential record used by the protected decision workflow."
+    },
+    "reviewer_qualification_verified": {
+      "type": "boolean",
+      "default": false,
+      "description": "Set true only by the protected backend after matching the authenticated user, discipline, credential reference, and independent verification record."
+    },
+    "decision_committed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Formal decision note was committed by the protected workflow."
+    },
+    "audit_log_committed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Formal decision may count toward approval only after its corresponding ReviewLog entry has been successfully written and this flag is committed by the protected backend."
+    },
+    "workflow_event_committed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Workflow events such as reopen are considered by the decision ledger only after the backend commits this flag."
     },
     "stop_gate": {
       "type": "boolean",
@@ -100,20 +134,8 @@
         "role": "admin"
       }
     },
-    "create": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
-    "update": {
-      "user_condition": {
-        "role": "admin"
-      }
-    },
-    "delete": {
-      "user_condition": {
-        "role": "admin"
-      }
-    }
+    "create": false,
+    "update": false,
+    "delete": false
   }
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/AuthContext";
 import { canApprove, decisionChecklist } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
 import { DECISIONS, decisionByKey, disciplineOptions, recordBatchDecision } from "@/lib/batchReview";
@@ -31,15 +31,17 @@ const TONE = {
 
 export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecorded, lockedDiscipline }) {
   const options = useMemo(() => disciplineOptions(claim), [claim]);
+  const { user } = useAuth();
+  const reviewerLabel = user?.full_name || user?.email || "";
   // When the claim still needs a specific discipline, that discipline is fixed:
   // the reviewer cannot record another discipline's decision from this form.
   const lock = lockedDiscipline || "";
   const draft = useMemo(() => readDraft(claim.claim_id, lock), [claim.claim_id, lock]);
   const [decisionKey, setDecisionKey] = useState(draft.decisionKey || "");
   const [actorRole, setActorRole] = useState(
-    lock || (options.includes(draft.actorRole) ? draft.actorRole : options[0] || "governance")
+    lock || (options.includes(draft.actorRole) ? draft.actorRole : options[0] || "")
   );
-  const [reviewerName, setReviewerName] = useState(draft.reviewerName || "");
+  const [credentialReference, setCredentialReference] = useState(draft.credentialReference || "");
   const [note, setNote] = useState(draft.note || "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -48,39 +50,30 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
 
   useEffect(() => {
     const key = draftKey(claim.claim_id, lock);
-    if (!decisionKey && !reviewerName && !note) {
+    if (!decisionKey && !credentialReference && !note) {
       sessionStorage.removeItem(key);
       return;
     }
     sessionStorage.setItem(
       key,
-      JSON.stringify({ decisionKey, actorRole, reviewerName, note })
+      JSON.stringify({ decisionKey, actorRole, credentialReference, note })
     );
-  }, [claim.claim_id, lock, decisionKey, actorRole, reviewerName, note]);
+  }, [claim.claim_id, lock, decisionKey, actorRole, credentialReference, note]);
 
-  // The decision itself becomes a qualifying review note, so the gate is
-  // evaluated against it alongside the notes already stored. The discipline
-  // requirement is checked against the discipline selected for this review.
-  const gateItems = useMemo(() => {
-    const pending = decision
-      ? [
-          {
-            claim_id: claim.claim_id,
-            verdict: decision.verdict,
-            reviewer_discipline: actorRole,
-            reviewer_qualification_ref: reviewerName.trim(),
-            stop_gate: false,
-          },
-        ]
-      : [];
-    return decisionChecklist(claim, [...(notes || []), ...pending], sources, {
+  // This is a UI precheck only. The backend independently verifies the
+  // credential reference against the signed-in reviewer account.
+  const gateItems = useMemo(
+    () => decisionChecklist(claim, notes || [], sources, {
       focusDiscipline: actorRole,
-    });
-  }, [claim, notes, sources, decision, actorRole, reviewerName]);
+      credentialReference,
+      note,
+    }),
+    [claim, notes, sources, actorRole, credentialReference, note]
+  );
 
   const gateOk = canApprove(gateItems);
   const blocked = Boolean(decision?.gated) && !gateOk;
-  const complete = Boolean(decisionKey) && reviewerName.trim().length >= 2 && note.trim().length >= 10;
+  const complete = Boolean(decisionKey) && Boolean(user?.id) && options.includes(actorRole) && credentialReference.trim().length >= 2 && note.trim().length >= 10;
 
   const handleSubmit = async () => {
     if (!complete || blocked) return;
@@ -90,16 +83,20 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
       await recordBatchDecision(claim, {
         decisionKey,
         actorRole,
-        reviewerName: reviewerName.trim(),
+        credentialReference: credentialReference.trim(),
         note: note.trim(),
       });
       sessionStorage.removeItem(draftKey(claim.claim_id, lock));
       onRecorded?.();
     } catch (e) {
       setError(
-        isAr
-          ? "تعذّر تسجيل القرار. لم تتغيّر حالة الادعاء ولا صياغته."
-          : "The decision could not be recorded. The claim wording and status are unchanged."
+        e?.partialWrite
+          ? (isAr
+              ? "تعذّر إكمال العملية بالكامل. قد تكون بعض سجلات المراجعة قد حُفظت، لكن حالة الادعاء لم تُحدّث. أعيدي تحميل السجل وتحققي منه قبل إعادة المحاولة."
+              : "The operation did not complete. Some review records may have been saved, but the claim status was not updated. Reload and inspect the record before retrying.")
+          : (isAr
+              ? (e?.message || "تعذّر تسجيل القرار. لم تتغيّر حالة الادعاء ولا صياغته.")
+              : (e?.message || "The decision could not be recorded. The claim wording and status are unchanged."))
       );
     } finally {
       setSaving(false);
@@ -135,10 +132,28 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
         )}
       </div>
 
+      {options.length === 0 && (
+        <p className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-[11px] text-amber-700 dark:text-amber-400">
+          {isAr
+            ? "لا يوجد تخصص مهني مطلوب لهذا الادعاء. سجّلي ملاحظة حوكمة منفصلة، ولا يمكن إصدار قرار اعتماد قبل تحديد المراجعين المطلوبين."
+            : "No required professional discipline is assigned to this claim. Record a separate governance note; a formal approval decision is unavailable until required reviewers are defined."}
+        </p>
+      )}
+
       <div className="grid gap-2 sm:grid-cols-2">
         <div>
           <label className={labelClass}>{isAr ? "هوية المراجع" : "Reviewer identity"}</label>
-          <input value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} className={inputClass} />
+          <input value={reviewerLabel} readOnly disabled className={`${inputClass} bg-muted/60 text-muted-foreground`} />
+        </div>
+        <div>
+          <label className={labelClass}>{isAr ? "مرجع المؤهل المهني" : "Professional credential reference"}</label>
+          <input
+            value={credentialReference}
+            onChange={(e) => setCredentialReference(e.target.value)}
+            className={inputClass}
+            placeholder={isAr ? "مرجع موجود في سجل المؤهلات الموثقة" : "Reference in the verified credential registry"}
+            autoComplete="off"
+          />
         </div>
         <div>
           <label className={labelClass}>{isAr ? "التخصص" : "Discipline"}</label>
@@ -177,7 +192,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
       )}
       {error && <p className="text-[11px] text-destructive">{error}</p>}
 
-      <Button onClick={handleSubmit} disabled={!complete || blocked || saving} size="sm" className="w-full rounded-xl">
+      <button type="button" onClick={handleSubmit} disabled={!complete || blocked || saving} className="inline-flex w-full items-center justify-center rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:pointer-events-none disabled:opacity-50">
         {saving ? (
           <>
             <Loader2 className="w-4 h-4 me-2 animate-spin" />
@@ -188,7 +203,7 @@ export default function BatchDecisionForm({ claim, notes, sources, isAr, onRecor
         ) : (
           "Record decision"
         )}
-      </Button>
+      </button>
     </div>
   );
 }

@@ -14,13 +14,28 @@ export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
 
 export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
 
-const isDecisionNote = (note) => {
+const splitReviewNoteText = (value) =>
+  String(value || "").split(/\r?\n|\\n/);
+const isDecisionMarker = (note) => {
   const text = note?.note_text || "";
   return text.startsWith(DECISION_MARKER) || text.startsWith(SINGLE_DECISION_MARKER);
 };
 
+const isQualifiedDecisionNote = (note) =>
+  isDecisionMarker(note) &&
+  note?.decision_committed === true &&
+  note?.audit_log_committed === true &&
+  note?.reviewer_qualification_verified === true &&
+  Boolean(String(note?.reviewer_user_id || "").trim()) &&
+  Boolean(String(note?.reviewer_credential_id || "").trim());
+
+const newestFirst = (items) =>
+  (items || []).slice().sort((a, b) =>
+    String(b?.created_date || "").localeCompare(String(a?.created_date || ""))
+  );
+
 function parseDecision(note) {
-  const lines = (note.note_text || "").split("\n");
+  const lines = splitReviewNoteText(note.note_text);
   const head = lines[0].startsWith(SINGLE_DECISION_MARKER)
     ? lines[0].slice(SINGLE_DECISION_MARKER.length)
     : lines[0].replace(DECISION_MARKER, "");
@@ -37,7 +52,9 @@ function parseDecision(note) {
 
 /** The single most recent decision note, whatever its discipline. */
 export function recordedDecision(notes) {
-  const note = (notes || []).find(isDecisionNote);
+  // Keep legacy decisions visible in the audit UI, but never use them as
+  // approval evidence unless they pass isQualifiedDecisionNote below.
+  const note = newestFirst(notes).find(isDecisionMarker);
   return note ? parseDecision(note) : null;
 }
 
@@ -48,7 +65,7 @@ export function recordedDecision(notes) {
  */
 export function latestDecisionByDiscipline(notes) {
   const map = new Map();
-  (notes || []).filter(isDecisionNote).forEach((note) => {
+  (notes || []).filter(isQualifiedDecisionNote).forEach((note) => {
     const decision = parseDecision(note);
     const current = map.get(decision.discipline);
     if (!current || String(decision.at || "") > String(current.at || "")) {
@@ -58,28 +75,40 @@ export function latestDecisionByDiscipline(notes) {
   return map;
 }
 
-/** A decision recorded before the latest reopen belongs to the previous round. */
-const countsForCurrentRound = (decision, reopen) =>
-  !reopen || String(decision.at || "") > String(reopen.created_date || "");
+/** Current round boundary survives even if the reopen note's final audit flag write fails. */
+export function reviewRoundStartedAt(claim, notes) {
+  const claimStart = String(claim?.review_round_started_at || "");
+  const reopenStart = String(reopenEvent(notes)?.created_date || "");
+  return claimStart > reopenStart ? claimStart : reopenStart;
+}
+
+/** A decision recorded before the current round boundary belongs to history. */
+const countsForCurrentRound = (decision, roundStartedAt) =>
+  !roundStartedAt || String(decision.at || "") > roundStartedAt;
 
 /** The most recent reopen event for a claim, if any. */
 export function reopenEvent(notes) {
-  return (notes || []).find((item) => (item.note_text || "").startsWith(REOPEN_MARKER)) || null;
+  // A pending new event must not reset a review round before its audit log
+  // succeeds. Legacy reopen markers remain readable for backward compatibility.
+  return newestFirst(notes).find((item) =>
+    (item.note_text || "").startsWith(REOPEN_MARKER) &&
+    item.workflow_event_committed !== false
+  ) || null;
 }
 
 export function reopenReasonFromNotes(notes) {
   const reopen = reopenEvent(notes);
   if (!reopen) return "";
-  return (reopen.note_text || "").split("\n").slice(1).join("\n").trim();
+  return splitReviewNoteText(reopen.note_text).slice(1).join("\n").trim();
 }
 
 /** Required disciplines still waiting for a decision in the current round. */
 export function pendingRoles(claim, notes) {
-  const reopen = reopenEvent(notes);
+  const roundStartedAt = reviewRoundStartedAt(claim, notes);
   const latest = latestDecisionByDiscipline(notes);
   return requiredRoles(claim).filter((role) => {
     const decision = latest.get(role);
-    return !decision || !countsForCurrentRound(decision, reopen);
+    return !decision || !countsForCurrentRound(decision, roundStartedAt);
   });
 }
 
@@ -91,11 +120,12 @@ export function pendingRoles(claim, notes) {
 export function finalStatusFor(claim, notes) {
   const roles = requiredRoles(claim);
   if (roles.length === 0) return null;
-  const reopen = reopenEvent(notes);
+  const roundStartedAt = reviewRoundStartedAt(claim, notes);
   const latest = latestDecisionByDiscipline(notes);
-  const decisions = roles.map((role) => latest.get(role)).filter((item) => item && countsForCurrentRound(item, reopen));
+  const decisions = roles.map((role) => latest.get(role)).filter((item) => item && countsForCurrentRound(item, roundStartedAt));
   if (decisions.length !== roles.length) return null;
-  if (decisions.some((item) => item.decisionKey === "reject" || item.decisionKey === "needs_more_evidence")) return null;
+  if (decisions.some((item) => item.decisionKey === "needs_more_evidence")) return null;
+  if (decisions.some((item) => item.decisionKey === "reject")) return "retired";
   return decisions.some((item) => item.decisionKey === "conditional") ? "conditional" : "approved";
 }
 
@@ -104,10 +134,10 @@ export function finalStatusFor(claim, notes) {
  * exists and no decision has been recorded after it. The earlier decision stays
  * readable as history either way.
  */
-export function isAwaitingReopenDecision(notes) {
-  const reopen = reopenEvent(notes);
-  if (!reopen) return false;
+export function isAwaitingReopenDecision(notes, claim = null) {
+  const roundStartedAt = reviewRoundStartedAt(claim, notes);
+  if (!roundStartedAt) return false;
   const decision = recordedDecision(notes);
   if (!decision) return true;
-  return String(reopen.created_date || "") > String(decision.at || "");
+  return roundStartedAt > String(decision.at || "");
 }

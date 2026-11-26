@@ -1,0 +1,434 @@
+export const DECISION_MARKER = "HUMAN REVIEW BATCH #1 — decision: ";
+export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
+export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
+
+export const REVIEWER_DISCIPLINES = Object.freeze([
+  "dermatologist",
+  "pharmacist",
+  "cosmetic_scientist",
+  "regulatory_specialist",
+]);
+
+export const DECISION_KEYS = Object.freeze([
+  "approve",
+  "conditional",
+  "reject",
+  "needs_more_evidence",
+]);
+
+/** Keep audit metadata and reviewer rationale on distinct, real text lines. */
+export function formatDecisionNote(marker: string, decisionKey: string, verdict: string, rationale: string): string {
+  return `${marker}${decisionKey} · ${verdict}\n${text(rationale)}`;
+}
+
+/** Reopen events use the same newline convention as the client audit reader. */
+export function formatReopenNote(at: string, reason: string): string {
+  return `${REOPEN_MARKER}${at}\n${text(reason)}`;
+}
+
+export function text(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export function asArray<T = any>(value: any): T[] {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.items)) return value.items;
+  return [];
+}
+
+export function requiredRoles(claim: any): string[] {
+  const roles = [
+    ...(Array.isArray(claim?.reviewer_roles_required) ? claim.reviewer_roles_required : []),
+    ...(claim?.reviewer_role_required ? [claim.reviewer_role_required] : []),
+  ];
+  return [...new Set(roles.map((role) => text(role).toLowerCase()).filter(Boolean))];
+}
+
+export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {
+  const detail = text(scopeDetail).toLowerCase();
+  const broadScope = text(scope).toLowerCase();
+  return (
+    detail.includes("referral_only") ||
+    detail.includes("referral-only") ||
+    broadScope === "referral_only" ||
+    broadScope === "referral-only"
+  );
+}
+
+export function credentialMatchesReviewer({
+  credential,
+  user,
+  discipline,
+  credentialReference,
+}: {
+  credential: any;
+  user: any;
+  discipline: string;
+  credentialReference: string;
+}): boolean {
+  const userId = text(user?.id);
+  const email = text(user?.email).toLowerCase();
+  return Boolean(
+    credential &&
+    userId &&
+    credential.verification_status === "verified" &&
+    text(credential.reviewer_user_id) === userId &&
+    text(credential.reviewer_email).toLowerCase() === email &&
+    text(credential.discipline).toLowerCase() === discipline &&
+    text(credential.credential_reference) === credentialReference &&
+    text(credential.verified_by_user_id) &&
+    text(credential.verified_by_user_id) !== userId &&
+    text(credential.verified_at)
+  );
+}
+
+/** The person who registered a credential cannot be its independent verifier. */
+export function canIndependentlyVerifyCredential(credential: any, user: any): boolean {
+  const userId = text(user?.id);
+  return Boolean(
+    userId &&
+    text(credential?.reviewer_user_id) &&
+    text(credential?.reviewer_user_id) !== userId &&
+    text(credential?.registered_by_user_id) &&
+    text(credential?.registered_by_user_id) !== userId
+  );
+}
+
+/** Disciplines are derived only from credentials bound to the signed-in account. */
+export function verifiedReviewerDisciplines(credentials: any[], user: any): string[] {
+  return [...new Set(asArray(credentials)
+    .filter((credential) => {
+      const discipline = text(credential?.discipline).toLowerCase();
+      return REVIEWER_DISCIPLINES.includes(discipline as any) &&
+        credentialMatchesReviewer({
+          credential,
+          user,
+          discipline,
+          credentialReference: text(credential?.credential_reference),
+        });
+    })
+    .map((credential) => text(credential.discipline).toLowerCase()))];
+}
+
+function eventTime(note: any): string {
+  return text(note?.created_date) || text(note?.decided_at);
+}
+
+function newest<T>(items: T[], getTime: (item: T) => string): T | null {
+  return items.reduce<T | null>((latest, item) => {
+    if (!latest || getTime(item) > getTime(latest)) return item;
+    return latest;
+  }, null);
+}
+
+export function latestCommittedReopen(notes: any[]): any | null {
+  // Legacy reopen notes predate the explicit commit flag. Treat them as
+  // committed unless the backend explicitly marked a new event as incomplete;
+  // this fails closed for historical partial writes and matches the client ledger.
+  const reopens = (notes || []).filter((note) =>
+    text(note?.note_text).startsWith(REOPEN_MARKER) &&
+    note?.workflow_event_committed !== false
+  );
+  return newest(reopens, eventTime);
+}
+
+export function parseVerifiedDecision(note: any): {
+  decisionKey: string;
+  discipline: string;
+  reviewerUserId: string;
+  at: string;
+} | null {
+  if (
+    note?.decision_committed !== true ||
+    note?.audit_log_committed !== true ||
+    note?.reviewer_qualification_verified !== true ||
+    !text(note?.reviewer_user_id) ||
+    !text(note?.reviewer_credential_id)
+  ) return null;
+
+  const head = text(note?.note_text).split("\n")[0];
+  const raw = head.startsWith(SINGLE_DECISION_MARKER)
+    ? head.slice(SINGLE_DECISION_MARKER.length)
+    : head.startsWith(DECISION_MARKER)
+      ? head.slice(DECISION_MARKER.length)
+      : "";
+  if (!raw) return null;
+
+  const [decisionKey] = raw.split(" · ").map((part) => text(part));
+  if (!DECISION_KEYS.includes(decisionKey)) return null;
+
+  return {
+    decisionKey,
+    discipline: text(note?.reviewer_discipline).toLowerCase(),
+    reviewerUserId: text(note?.reviewer_user_id),
+    at: eventTime(note),
+  };
+}
+
+export function latestVerifiedDecisionsByDiscipline(notes: any[], credentials?: any[]): Map<string, {
+  decisionKey: string;
+  discipline: string;
+  reviewerUserId: string;
+  at: string;
+}> {
+  const decisions = new Map();
+  (notes || []).forEach((note) => {
+    const decision = parseVerifiedDecision(note);
+    if (!decision || !decision.discipline) return;
+    if (Array.isArray(credentials) && !reviewerCredentialActiveForNote(note, credentials)) return;
+    const current = decisions.get(decision.discipline);
+    if (!current || decision.at > current.at) decisions.set(decision.discipline, decision);
+  });
+  return decisions;
+}
+
+/**
+ * Server-side final approval rule. Old free-text notes and uncommitted writes
+ * cannot count as qualified decisions. Reopen events are ordered by timestamp,
+ * not API result order.
+ */
+export function currentReviewRoundStartedAt(claim: any, notes: any[]): string {
+  const claimRoundStart = text(claim?.review_round_started_at);
+  const reopenRoundStart = eventTime(latestCommittedReopen(notes));
+  return claimRoundStart > reopenRoundStart ? claimRoundStart : reopenRoundStart;
+}
+
+export function pendingVerifiedRoles(claim: any, notes: any[], credentials?: any[]): string[] {
+  const roles = requiredRoles(claim);
+  const roundStartedAt = currentReviewRoundStartedAt(claim, notes);
+  const decisions = latestVerifiedDecisionsByDiscipline(notes, credentials);
+  return roles.filter((role) => {
+    const decision = decisions.get(role);
+    return !decision || Boolean(roundStartedAt && decision.at <= roundStartedAt);
+  });
+}
+
+/** Required review disciplines still waiting for this account's verified credentials. */
+export function pendingReviewerRoles(claim: any, notes: any[], reviewerDisciplines: string[], credentials?: any[]): string[] {
+  const allowed = new Set(asArray(reviewerDisciplines).map((role) => text(role).toLowerCase()));
+  return pendingVerifiedRoles(claim, notes, credentials).filter((role) => allowed.has(role));
+}
+
+/**
+ * A reviewer queue includes only draft/in-review claims which still need one of
+ * this account's verified disciplines. It never returns completed or unrelated
+ * claims, and it honors the current review-round boundary.
+ */
+export function reviewerQueueClaims(claims: any[], notes: any[], reviewerDisciplines: string[], credentials?: any[]): any[] {
+  const notesByClaim = new Map<string, any[]>();
+  asArray(notes).forEach((note) => {
+    const claimId = text(note?.claim_id);
+    if (!claimId) return;
+    const list = notesByClaim.get(claimId) || [];
+    list.push(note);
+    notesByClaim.set(claimId, list);
+  });
+
+  return asArray(claims).filter((claim) => {
+    if (!["draft", "in_review"].includes(text(claim?.status))) return false;
+    return pendingReviewerRoles(claim, notesByClaim.get(text(claim?.claim_id)) || [], reviewerDisciplines, credentials).length > 0;
+  });
+}
+
+export function reviewerHasOtherDisciplineDecision(
+  claim: any,
+  notes: any[],
+  reviewerUserId: string,
+  discipline: string
+): boolean {
+  const userId = text(reviewerUserId);
+  const currentDiscipline = text(discipline).toLowerCase();
+  if (!userId || !currentDiscipline) return false;
+  const roundStartedAt = currentReviewRoundStartedAt(claim, notes);
+  const decisions = latestVerifiedDecisionsByDiscipline(notes);
+  return [...decisions.values()].some((decision) =>
+    decision.reviewerUserId === userId &&
+    decision.discipline !== currentDiscipline &&
+    (!roundStartedAt || decision.at > roundStartedAt)
+  );
+}
+
+export function verifiedFinalStatusFor(claim: any, notes: any[], credentials?: any[]): string | null {
+  const roles = requiredRoles(claim);
+  if (!roles.length || pendingVerifiedRoles(claim, notes, credentials).length) return null;
+
+  const decisions = latestVerifiedDecisionsByDiscipline(notes, credentials);
+  const currentRound: Array<{ decisionKey: string; discipline: string; reviewerUserId: string; at: string }> = [];
+  for (const role of roles) {
+    const decision = decisions.get(role);
+    if (!decision) return null;
+    const latestNote = newest((notes || []).filter((note) =>
+      text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
+    ), eventTime);
+    if (!latestNote ||
+      text(latestNote.claim_record_id) !== text(claim?.id) ||
+      text(latestNote.claim_snapshot_en) !== text(claim?.claim_en) ||
+      text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar) ||
+      Number(latestNote.claim_version_at_note) !== Number(claim?.version)) return null;
+    currentRound.push(decision);
+  }
+
+  // A multidisciplinary review requires different authenticated people for
+  // each required discipline; one account cannot satisfy two review roles.
+  const reviewerIds = new Set(currentRound.map((item) => item.reviewerUserId).filter(Boolean));
+  if (reviewerIds.size !== roles.length) return null;
+
+  if (currentRound.some((item) => item.decisionKey === "needs_more_evidence")) return null;
+  if (currentRound.some((item) => item.decisionKey === "reject")) return "retired";
+
+  return currentRound.some((item) => item.decisionKey === "conditional")
+    ? "conditional"
+    : "approved";
+}
+
+
+function evidenceWords(value: unknown): string[] {
+  return [...new Set(text(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter((word) => word.length > 2))];
+}
+
+export function evidencePreparationOutcome(preparation: any, claim: any, discipline: string): { outcome: "direct" | "partial" | "not_found" | null; blockers: string[] } {
+  const blockers: string[] = [];
+  const primarySourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+  const required = requiredRoles(claim);
+  const prepDisciplines = Array.isArray(preparation?.discipline)
+    ? preparation.discipline.map((role: any) => text(role).toLowerCase())
+    : [text(preparation?.discipline).toLowerCase()];
+  if (!preparation?.id || text(preparation?.claim_id) !== text(claim?.claim_id)) blockers.push("preparation_claim_mismatch");
+  if (!primarySourceId || text(preparation?.source_id) !== primarySourceId) blockers.push("preparation_source_mismatch");
+  if (text(preparation?.claim_wording) !== text(claim?.claim_en)) blockers.push("preparation_claim_wording_stale");
+  if (text(preparation?.recorded_locator) !== text(claim?.source_locator)) blockers.push("preparation_locator_mismatch");
+  if (text(preparation?.scope) !== text(claim?.scope)) blockers.push("preparation_scope_mismatch");
+  if (text(preparation?.scope_detail) !== text(claim?.scope_detail)) blockers.push("preparation_scope_detail_mismatch");
+  if (!required.includes(text(discipline).toLowerCase()) || !prepDisciplines.includes(text(discipline).toLowerCase())) blockers.push("preparation_discipline_mismatch");
+  if (preparation?.locator_check !== "locator_verified") blockers.push("preparation_locator_not_verified");
+  if (preparation?.decision_state_unchanged !== true) blockers.push("preparation_decision_state_not_preserved");
+  if (!text(preparation?.audited_at)) blockers.push("preparation_timestamp_missing");
+  const q = evidenceWords(preparation?.quote);
+  const claimQ = new Set(evidenceWords(claim?.quoted_evidence));
+  const overlap = q.length ? q.filter((word) => claimQ.has(word)).length / q.length : 0;
+  if (q.length < 6 || overlap < 0.6) blockers.push("preparation_quote_not_linked_to_claim_quote");
+  let outcome: "direct" | "partial" | "not_found" | null = null;
+  if (preparation?.evidence_status === "direct_evidence_found" && preparation?.evidence_strength === "direct" && preparation?.sufficient_for_complete_claim === true) outcome = "direct";
+  else if (preparation?.evidence_status === "partial_evidence_found" && preparation?.evidence_strength === "partial" && preparation?.sufficient_for_complete_claim === false) outcome = "partial";
+  else if (preparation?.evidence_status === "not_found_in_current_file" && preparation?.evidence_strength === "not_found" && preparation?.sufficient_for_complete_claim === false) outcome = "not_found";
+  else blockers.push("preparation_outcome_inconsistent");
+  return { outcome: blockers.length ? null : outcome, blockers };
+}
+
+
+export function reviewerCredentialActiveForNote(note: any, credentials: any[]): boolean {
+  const credential = (credentials || []).find((item) => text(item?.id) === text(note?.reviewer_credential_id));
+  const reviewerId = text(note?.reviewer_user_id);
+  const discipline = text(note?.reviewer_discipline).toLowerCase();
+  return Boolean(
+    credential &&
+    credential.verification_status === "verified" &&
+    text(credential.reviewer_user_id) === reviewerId &&
+    text(credential.discipline).toLowerCase() === discipline &&
+    text(credential.credential_reference) === text(note?.reviewer_qualification_ref) &&
+    text(credential.registered_by_user_id) &&
+    text(credential.verified_by_user_id) &&
+    text(credential.verified_by_user_id) !== reviewerId &&
+    text(credential.verified_by_user_id) !== text(credential.registered_by_user_id) &&
+    text(credential.verified_at)
+  );
+}
+
+export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutcome: "direct" | "partial" | "not_found" = "direct", credentials: any[] = []): boolean {
+  const candidates = (notes || []).filter((note) =>
+    text(note?.claim_id) === text(claim?.claim_id) &&
+    text(note?.claim_record_id) === text(claim?.id) &&
+    note?.evidence_outcome_committed === true &&
+    note?.decision_committed === true &&
+    note?.audit_log_committed === true &&
+    note?.reviewer_qualification_verified === true &&
+    text(note?.reviewer_user_id) &&
+    text(note?.reviewer_credential_id) &&
+    reviewerCredentialActiveForNote(note, credentials) &&
+    text(note?.evidence_preparation_id) &&
+    Boolean(parseVerifiedDecision(note))
+  );
+  const latest = newest(candidates, eventTime);
+  if (!latest || text(latest.evidence_outcome) !== expectedOutcome) return false;
+  const required = requiredRoles(claim);
+  const snapshot = latest.evidence_preparation_snapshot || {};
+  const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+  const roundStart = currentReviewRoundStartedAt(claim, notes);
+  if (roundStart && eventTime(latest) <= roundStart) return false;
+  if (Number(latest.claim_version_at_note) !== Number(claim?.version)) return false;
+  if (!required.includes(text(latest.reviewer_discipline).toLowerCase())) return false;
+  if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
+  if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
+  if (text(latest.source_id) !== sourceId || text(snapshot.source_id) !== sourceId) return false;
+  if (text(snapshot.claim_wording) !== text(claim?.claim_en) || text(snapshot.recorded_locator) !== text(claim?.source_locator)) return false;
+  if (text(snapshot.scope) !== text(claim?.scope) || text(snapshot.scope_detail) !== text(claim?.scope_detail) || snapshot.locator_check !== "locator_verified") return false;
+  return text(claim?.evidence_status) === expectedOutcome && claim?.locator_verification_status === "verified";
+}
+
+export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: any[] = []): boolean {
+  if (!hasCurrentEvidenceOutcome(claim, notes, "direct", credentials) || verifiedFinalStatusFor(claim, notes, credentials) !== text(claim?.status)) return false;
+  return requiredRoles(claim).every((role) => {
+    const latestNote = newest((notes || []).filter((note) =>
+      text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
+    ), eventTime);
+    return Boolean(latestNote &&
+      text(latestNote.claim_record_id) === text(claim?.id) &&
+      text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
+      text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
+      Number(latestNote.claim_version_at_note) === Number(claim?.version) &&
+      reviewerCredentialActiveForNote(latestNote, credentials));
+  });
+}
+
+export function approvalBlockers(claim: any, sources: any[], roles: string[], notes?: any[], credentials?: any[]): string[] {
+  const blockers: string[] = [];
+  if (isReferralOnly(claim?.scope_detail, claim?.scope)) blockers.push("referral_only");
+  if (!text(claim?.source_locator)) blockers.push("missing_printed_locator");
+  if (claim?.locator_verification_status !== "verified") blockers.push("locator_unverified");
+  if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
+  if (claim?.evidence_status !== "direct") blockers.push("evidence_not_direct");
+  if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct", credentials || [])) blockers.push("missing_committed_direct_evidence_review_or_active_credential");
+  if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
+
+  const sourceIds = [
+    ...(Array.isArray(claim?.source_ids) ? claim.source_ids : []),
+    ...(claim?.primary_source_id ? [claim.primary_source_id] : []),
+  ].map(text).filter(Boolean);
+  const primarySourceId = text(claim?.primary_source_id) || sourceIds[0] || "";
+  const primarySource = (sources || []).find((source) => text(source?.source_id) === primarySourceId);
+  if (
+    !primarySource ||
+    primarySource.verification_status !== "verified" ||
+    primarySource.identity_verification_status !== "internally_verified" ||
+    !text(primarySource.title)
+  ) {
+    blockers.push("source_identity_unverified");
+  }
+
+  if (
+    text(claim?.scope).toLowerCase() === "safety" &&
+    (!Array.isArray(claim?.limitations) || claim.limitations.length === 0 || !claim.limitations.some((item: any) => text(item)))
+  ) {
+    blockers.push("missing_safety_limitations");
+  }
+
+  if (roles.includes("regulatory_specialist")) {
+    const ids = [
+      ...(Array.isArray(claim?.source_ids) ? claim.source_ids : []),
+      ...(claim?.primary_source_id ? [claim.primary_source_id] : []),
+    ].map(text).filter(Boolean);
+    const regulatoryTypes = new Set(["guideline", "regulation", "official_label", "pharmacopoeia"]);
+    const backed = ids.some((id) => {
+      const source = (sources || []).find((item) => text(item?.source_id) === id);
+      if (
+        !source ||
+        source.verification_status !== "verified" ||
+        source.identity_verification_status !== "internally_verified"
+      ) return false;
+      return regulatoryTypes.has(text(source.source_type));
+    });
+    if (!backed) blockers.push("missing_verified_regulatory_source");
+  }
+
+  return blockers;
+}

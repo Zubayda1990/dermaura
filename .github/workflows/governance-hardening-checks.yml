@@ -1,0 +1,50 @@
+name: Governance hardening checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feat/governance-qualification-gate
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, lint, build, and backend type-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check protected review and patient retrieval functions with Deno
+        run: deno check --no-config --no-lock base44/functions/record-review-action/policy.ts base44/functions/record-review-action/index.ts base44/functions/getGovernedKnowledge/eligibility.ts base44/functions/getGovernedKnowledge/entry.ts
+
+      - name: Run repository-wide TypeScript check (informational)
+        continue-on-error: true
+        run: npm run typecheck

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Loader2, Lock, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { base44 } from "@/api/base44Client";
+import { saveReviewNote } from "@/lib/reviewActions";
 import { useLanguage } from "@/lib/LanguageContext";
 import { DISCIPLINES, NOTE_SCOPES, VERDICTS } from "@/lib/reviewCenter";
 
@@ -54,7 +53,7 @@ export default function ReviewNoteForm({ claim, onSaved }) {
       Object.keys(payload).forEach((key) => {
         if (payload[key] === "") delete payload[key];
       });
-      const created = await base44.entities.ReviewNote.create(payload);
+      const created = await saveReviewNote(payload);
       onSaved?.(created);
       setText("");
       setProposedEn("");
@@ -122,11 +121,11 @@ export default function ReviewNoteForm({ claim, onSaved }) {
           </select>
         </div>
         <div>
-          <label className={labelClass}>{isAr ? "مرجع المؤهل" : "Qualification reference"}</label>
+          <label className={labelClass}>{isAr ? "مرجع المؤهل (للتوثيق السياقي فقط)" : "Qualification reference (context only)"}</label>
           <input
             value={qualification}
             onChange={(e) => setQualification(e.target.value)}
-            placeholder={isAr ? "رقم الترخيص أو مرجع التوثيق" : "Licence or credential reference"}
+            placeholder={isAr ? "لا يُعد هذا الحقل تحققًا من المؤهل" : "This field does not verify a credential"}
             className={inputClass}
           />
         </div>
@@ -209,7 +208,7 @@ export default function ReviewNoteForm({ claim, onSaved }) {
         </p>
       )}
 
-      <Button onClick={handleSave} disabled={!canSave || saving} className="mt-4 w-full py-5 rounded-xl font-medium">
+      <button type="button" onClick={handleSave} disabled={!canSave || saving} className="mt-4 inline-flex w-full items-center justify-center rounded-xl bg-primary px-4 py-5 text-sm font-medium text-primary-foreground disabled:pointer-events-none disabled:opacity-50">
         {saving ? (
           <>
             <Loader2 className="w-4 h-4 me-2 animate-spin" />
@@ -221,7 +220,7 @@ export default function ReviewNoteForm({ claim, onSaved }) {
             {isAr ? "حفظ الملاحظة" : "Save note"}
           </>
         )}
-      </Button>
+      </button>
     </div>
   );
 }

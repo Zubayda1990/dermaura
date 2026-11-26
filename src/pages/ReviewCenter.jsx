@@ -11,6 +11,7 @@ import ClaimRow from "@/components/review/ClaimRow";
 import ClaimDetail from "@/components/review/ClaimDetail";
 import ReviewNoteList from "@/components/review/ReviewNoteList";
 import ReviewNoteForm from "@/components/review/ReviewNoteForm";
+import ReviewerCredentialPanel from "@/components/review/ReviewerCredentialPanel";
 import { claimRisk, sortByRisk } from "@/lib/reviewCenter";
 
 const RISK_FILTERS = [
@@ -139,7 +140,7 @@ export default function ReviewCenter() {
           >
             <BackIcon className="w-5 h-5" />
           </button>
-          <BrandLogo className="h-8 sm:h-10" />
+          <BrandLogo to="/" className="h-8 sm:h-10" />
           <LanguageSwitcher />
         </div>
         <div className="px-6 pt-10 max-w-md mx-auto text-center">
@@ -166,7 +167,7 @@ export default function ReviewCenter() {
         >
           <BackIcon className="w-5 h-5" />
         </button>
-        <BrandLogo className="h-8 sm:h-9" />
+        <BrandLogo to="/" className="h-8 sm:h-9" />
         <LanguageSwitcher />
       </div>
 
@@ -193,6 +194,8 @@ export default function ReviewCenter() {
             </Link>
           </div>
         </div>
+
+        <ReviewerCredentialPanel />
 
         {loadError && (
           <div className="mt-5 rounded-2xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
