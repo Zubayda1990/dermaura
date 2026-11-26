@@ -27,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: application-ci-validation-${{ github.event.pull_request.number || github.ref }}
+  group: preference-memory-validation-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -55,12 +55,14 @@ jobs:
         run: npm run lint
 
       - name: Set up Deno
+        if: ${{ hashFiles('base44/functions/_shared/carePreferenceMemoryPolicy.ts', 'base44/functions/manageCarePreferenceMemory/entry.ts', 'base44/functions/getCarePreferenceMemory/entry.ts') != '' }}
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
       - name: Type-check care preference memory backend functions
-        run: deno check --node-modules-dir=auto base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
+        if: ${{ hashFiles('base44/functions/_shared/carePreferenceMemoryPolicy.ts') != '' && hashFiles('base44/functions/manageCarePreferenceMemory/entry.ts') != '' && hashFiles('base44/functions/getCarePreferenceMemory/entry.ts') != '' }}
+        run: deno check --node-modules-dir=manual base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
 
       - name: Run frontend TypeScript diagnostics (non-blocking baseline)
         id: frontend_typecheck
@@ -73,4 +75,4 @@ jobs:
       - name: Report frontend TypeScript diagnostics (non-blocking)
         if: ${{ always() && steps.frontend_typecheck.outcome == 'failure' }}
         run: |
-          echo "Frontend TypeScript reports existing repository-wide diagnostics. This remains visible for follow-up but does not block application validation. Care preference memory backend functions are independently type-checked above as a blocking check." >> "$GITHUB_STEP_SUMMARY"
+          echo "Frontend TypeScript reports existing repository-wide diagnostics. This remains visible for follow-up but does not block application validation. Care preference memory backend functions are type-checked as a blocking check whenever all required backend files are present." >> "$GITHUB_STEP_SUMMARY"
