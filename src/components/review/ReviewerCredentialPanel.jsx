@@ -57,10 +57,8 @@ export default function ReviewerCredentialPanel() {
       if (user?.id && !accounts.some((item) => item.id === user.id)) accounts.unshift(user);
       setUsers(accounts);
       setCredentials(credentialList || []);
-      if (!reviewerUserId && accounts.length) {
-        const defaultReviewer = accounts.find((item) => item.id === user?.id) || accounts[0];
-        setReviewerUserId(defaultReviewer.id);
-      }
+      // Never preselect the signed-in administrator (or any other account).
+      // The administrator must deliberately choose the real professional account.
     } catch (e) {
       setError(isAr
         ? "تعذّر تحميل حسابات المراجعين وسجل المؤهلات. تحققي من صلاحية مسؤول النظام."
@@ -168,8 +166,8 @@ export default function ReviewerCredentialPanel() {
             </h2>
             <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
               {isAr
-                ? "لا يكفي إدخال اسم أو رقم ترخيص. يجب ربط المؤهل بحساب المراجع والتحقق منه بواسطة مسؤول آخر."
-                : "A typed name or licence number is not enough. The credential must be tied to the reviewer's account and independently verified by another administrator."}
+                ? "سجّلي فقط حساب المختص الحقيقي بعد موافقته. يجب ربط المؤهل بحسابه والتحقق منه بواسطة مسؤول آخر مستقل."
+                : "Register only the actual professional's account after they agree to participate. Their credential must be tied to that account and independently verified by another administrator."}
             </p>
           </div>
         </div>
@@ -187,6 +185,7 @@ export default function ReviewerCredentialPanel() {
                 <label className={labelClass}>{isAr ? "حساب المراجع في العيادة" : "Reviewer account in this app"}</label>
                 {users.length ? (
                   <select value={reviewerUserId} onChange={(e) => setReviewerUserId(e.target.value)} className={inputClass}>
+                    <option value="">{isAr ? "اختاري حساب المختص المقصود" : "Select the intended professional account"}</option>
                     {users.map((item) => (
                       <option key={item.id} value={item.id}>{item.full_name || item.email || item.id} — {item.email || item.id}</option>
                     ))}
