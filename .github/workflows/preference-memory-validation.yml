@@ -1,4 +1,4 @@
-name: Preference Memory Validation
+name: Application CI Validation
 
 on:
   push:
@@ -14,7 +14,6 @@ on:
       - ready_for_review
     paths:
       - "base44/agents/zabella_clinic_advisor.jsonc"
-      - "base44/entities/CarePreferenceMemory.jsonc"
       - "base44/functions/**"
       - "src/components/settings/**"
       - "src/lib/__tests__/**"
@@ -35,7 +34,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Unit tests, lint, typecheck, and build
+    name: Unit tests, lint, frontend diagnostics, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -57,20 +56,10 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Run frontend TypeScript checks (informational baseline)
+      - name: Run frontend TypeScript diagnostics (non-blocking baseline)
         id: frontend_typecheck
         continue-on-error: true
         run: npm run typecheck
-
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Type-check Base44 backend functions
-        id: backend_deno_check
-        continue-on-error: true
-        run: deno check --node-modules-dir=auto base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
 
       - name: Build production bundle
         run: npm run build
@@ -78,10 +67,5 @@ jobs:
       - name: Report frontend TypeScript diagnostics (non-blocking)
         if: ${{ always() && steps.frontend_typecheck.outcome == 'failure' }}
         run: |
-          echo "Frontend TypeScript reports existing repository-wide diagnostics. This remains visible for follow-up but does not block this focused validation workflow." >> "$GITHUB_STEP_SUMMARY"
+          echo "Frontend TypeScript reports existing repository-wide diagnostics. This remains visible for follow-up but does not block application validation. Backend governance functions are type-checked by the separate Governance hardening workflow." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Enforce backend Deno type-check
-        if: ${{ always() && steps.backend_deno_check.outcome == 'failure' }}
-        run: |
-          echo "The Base44 care-preference-memory backend type-check failed." >> "$GITHUB_STEP_SUMMARY"
-          exit 1
