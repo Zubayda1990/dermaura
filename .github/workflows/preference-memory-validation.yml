@@ -62,7 +62,7 @@ jobs:
 
       - name: Type-check care preference memory backend functions
         if: ${{ hashFiles('base44/functions/_shared/carePreferenceMemoryPolicy.ts') != '' && hashFiles('base44/functions/manageCarePreferenceMemory/entry.ts') != '' && hashFiles('base44/functions/getCarePreferenceMemory/entry.ts') != '' }}
-        run: deno check --node-modules-dir=manual base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
+        run: deno check --node-modules-dir=manual --no-config --no-lock base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
 
       - name: Run frontend TypeScript diagnostics (non-blocking baseline)
         id: frontend_typecheck
