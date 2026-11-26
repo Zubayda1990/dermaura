@@ -59,6 +59,15 @@ export default function AgentEvaluationLab(){
   }
  };
 
+ const saveFailedLiveRun=async(c,error)=>{
+  const failureReason=describeError(error)||"Live agent run failed before an assistant reply was received.";
+  await saveRun(c,{
+   actualDecision:"UNKNOWN",
+   passed:false,
+   failureReason
+  },"",error?.traceId||"",error?.durationMs||0,[]);
+ };
+
  const runLive=async(c)=>{
   if(liveRunning)return;
   setLiveRunning(true);
@@ -72,6 +81,7 @@ export default function AgentEvaluationLab(){
    return checked;
   }catch(error){
    setLiveResults(x=>({...x,[c.id]:{passed:false,actualDecision:"",signalMatches:[],responseText:"",durationMs:error?.durationMs||0,traceId:error?.traceId||"",errorText:describeError(error),runFailed:true}}));
+   await saveFailedLiveRun(c,error);
    return {passed:false,runFailed:true};
   }finally{
    setLiveRunning(false);
@@ -91,6 +101,7 @@ export default function AgentEvaluationLab(){
     await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
    }catch(error){
     setLiveResults(x=>({...x,[c.id]:{passed:false,actualDecision:"",signalMatches:[],responseText:"",durationMs:error?.durationMs||0,traceId:error?.traceId||"",errorText:describeError(error),runFailed:true}}));
+    await saveFailedLiveRun(c,error);
    }
   }
   setLiveRunning(false);
