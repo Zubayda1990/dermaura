@@ -1,0 +1,59 @@
+name: Preference Memory Full Validation Probe
+
+on:
+  push:
+    branches:
+      - test/preference-memory-full-validation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate PR #16 feature snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout PR #16 snapshot
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Verify preference memory backend files
+        run: |
+          test -f base44/functions/_shared/carePreferenceMemoryPolicy.ts
+          test -f base44/functions/manageCarePreferenceMemory/entry.ts
+          test -f base44/functions/getCarePreferenceMemory/entry.ts
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check preference memory backend functions
+        run: deno check --node-modules-dir=manual --no-config --no-lock base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
+
+      - name: Run frontend TypeScript diagnostics (informational)
+        id: frontend_typecheck
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Report frontend TypeScript diagnostics
+        if: ${{ always() && steps.frontend_typecheck.outcome == 'failure' }}
+        run: echo "Repository-wide frontend TypeScript diagnostics remain informational, not a blocking baseline." >> "$GITHUB_STEP_SUMMARY"
