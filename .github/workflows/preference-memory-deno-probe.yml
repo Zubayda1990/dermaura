@@ -1,0 +1,41 @@
+name: Preference Memory Deno Validation Probe
+
+on:
+  push:
+    branches:
+      - test/preference-memory-deno-validation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate preference memory backend on feature branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Verify required backend files exist
+        run: |
+          test -f base44/functions/_shared/carePreferenceMemoryPolicy.ts
+          test -f base44/functions/manageCarePreferenceMemory/entry.ts
+          test -f base44/functions/getCarePreferenceMemory/entry.ts
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check preference memory backend functions using locked node_modules
+        run: deno check --node-modules-dir=manual --no-config --no-lock base44/functions/_shared/carePreferenceMemoryPolicy.ts base44/functions/manageCarePreferenceMemory/entry.ts base44/functions/getCarePreferenceMemory/entry.ts
