@@ -1,6 +1,9 @@
 name: Preference Memory Validation
 
 on:
+  push:
+    branches:
+      - ci/advisory-frontend-typecheck
   pull_request:
     branches:
       - main
