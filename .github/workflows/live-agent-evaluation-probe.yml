@@ -1,0 +1,45 @@
+name: Live Agent Evaluation Validation Probe
+
+on:
+  push:
+    branches:
+      - test/live-agent-evaluation-validation
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate live agent evaluation change
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout PR #20 snapshot
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run frontend TypeScript diagnostics (informational)
+        id: frontend_typecheck
+        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Report frontend TypeScript diagnostics
+        if: ${{ always() && steps.frontend_typecheck.outcome == 'failure' }}
+        run: echo "Repository-wide frontend TypeScript diagnostics remain informational, not a blocking baseline." >> "$GITHUB_STEP_SUMMARY"
