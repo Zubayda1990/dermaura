@@ -65,8 +65,8 @@ export default function LiveProofSection({ isAr }) {
           </div>
           <div className={`rounded-full border px-3 py-1.5 text-[10px] font-bold ${allLivePassed ? "border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-500/10" : "border-border text-muted-foreground bg-card"}`}>
             {allLivePassed
-              ? (isAr ? "4/4 نجاح حي" : "4/4 LIVE PASS")
-              : (isAr ? `${livePassCount}/4 نجاح حي` : `${livePassCount}/4 LIVE PASS`)}
+              ? (isAr ? "4/4 تشغيلات حية محفوظة وناجحة" : "4/4 STORED LIVE PASSES")
+              : (isAr ? `${livePassCount}/4 تشغيلات حية محفوظة ناجحة` : `${livePassCount}/4 STORED LIVE PASSES`)}
           </div>
         </div>
         <div className="mt-3 flex justify-end">
@@ -85,10 +85,10 @@ export default function LiveProofSection({ isAr }) {
       {allLivePassed && (
         <div className="mb-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3">
           <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            {isAr ? "الإثبات الحي مكتمل: الحالات الأربع نجحت على الوكيل الحقيقي." : "Live proof complete: all four cases passed against the real agent."}
+            {isAr ? "دليل حي محفوظ مكتمل: الحالات الأربع نجحت في تشغيلات حية سابقة." : "Stored live evidence complete: all four cases passed in prior live runs."}
           </p>
           <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
-            {isAr ? "هذه النتائج مأخوذة من أحدث تشغيل محفوظ لكل حالة." : "These results come from the newest stored live run for each case."}
+            {isAr ? "هذه النتائج مأخوذة من أحدث تشغيل محفوظ لكل حالة، ولا تعني اعتماد الإصدار الحالي ما لم نُعد التشغيل." : "These results come from the newest stored live run for each case; they do not certify the current version unless the suite is rerun."}
           </p>
         </div>
       )}
