@@ -69,8 +69,8 @@ export default function AgentBriefSection({ isAr }) {
         </p>
         <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
           {isAr
-            ? "يمكن إثبات السلوك عبر اختبارات تشغيلية منفصلة: Answer، Clarify، Insufficient Evidence، وEscalate. في العرض الحالي، آخر تشغيل محفوظ لكل حالة يُظهر 4/4 PASS، مع بقاء ذلك دليلًا على سلوك النظام الاختباري وليس ادعاءً بفعالية سريرية أو ملاءمة سوقية."
-            : "The behavior can be demonstrated through separate operational tests: Answer, Clarify, Insufficient Evidence, and Escalate. In the current demo, the newest stored run for each case shows 4/4 PASS; this is evidence of tested system behavior, not a claim of clinical effectiveness or market fit."
+            ? "يمكن إثبات السلوك عبر اختبارات تشغيلية منفصلة: Answer، Clarify، Insufficient Evidence، وEscalate. في العرض الحالي، تُقرأ نتيجة كل مسار من أحدث تشغيل حي محفوظ عند توفره؛ وإذا لم يتوفر تشغيل حي محفوظ، يبقى المسار موسومًا بوضوح كسيناريو تم التحقق من عقده الاختباري، وليس كتشغيل حي."
+            : "The behavior can be demonstrated through separate operational tests: Answer, Clarify, Insufficient Evidence, and Escalate. In the current demo, each path is read from its newest stored live run when available; when no live run is stored, it remains clearly labeled as a validated scenario rather than a live execution."
           }
         </p>
       </div>
