@@ -497,7 +497,7 @@ const translations = {
     "web.contact.subtitle": "We're here to help with your skincare questions.",
     "web.contact.brand": "Zabella Global",
     "web.contact.tagline": "Digital Skin Clinic",
-    "web.contact.message": "For support or inquiries, please reach out through the consultation channel below. Our team will assist you with your skincare questions and platform guidance.",
+    "web.contact.intro": "For support or inquiries, please reach out through the consultation channel below. Our team will assist you with your skincare questions and platform guidance.",
     "web.contact.cta": "Consult on WhatsApp",
     "web.contact.formTitle": "Send us a message",
     "web.contact.formDesc": "Fill out the form below and our team will get back to you.",
@@ -1149,7 +1149,7 @@ const translations = {
     "web.contact.subtitle": "نحن هنا لمساعدتك في أسئلة العناية ببشرتك.",
     "web.contact.brand": "زابيلا جلوبال",
     "web.contact.tagline": "عيادة البشرة الرقمية",
-    "web.contact.message": "للدعم أو الاستفسارات، يرجى التواصل عبر قناة الاستشارة أدناه. سيساعدك فريقنا في أسئلتك حول العناية بالبشرة وإرشاد المنصة.",
+    "web.contact.intro": "للدعم أو الاستفسارات، يرجى التواصل عبر قناة الاستشارة أدناه. سيساعدك فريقنا في أسئلتك حول العناية بالبشرة وإرشاد المنصة.",
     "web.contact.cta": "استشر عبر واتساب",
     "web.contact.formTitle": "أرسل لنا رسالة",
     "web.contact.formDesc": "املأ النموذج أدناه وسيعود إليك فريقنا.",
@@ -1307,7 +1307,11 @@ const translations = {
   },
 };
 
-const LanguageContext = createContext();
+/** @typedef {{lang: string, setLang: (value: string) => void, t: (key: string) => string, dir: "ltr" | "rtl", isRTL: boolean}} LanguageContextValue */
+
+const LanguageContext = createContext(
+  /** @type {LanguageContextValue | null} */ (null)
+);
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(() => {
@@ -1340,5 +1344,9 @@ export function LanguageProvider({ children }) {
 }
 
 export function useLanguage() {
-  return useContext(LanguageContext);
+  const context = useContext(LanguageContext);
+  if (!context) {
+    throw new Error("useLanguage must be used within a LanguageProvider");
+  }
+  return context;
 }
