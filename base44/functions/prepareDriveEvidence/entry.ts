@@ -28,8 +28,35 @@ function score(query: string, value: string): number {
   return q.reduce((total, token) => total + (hay.has(token) ? 1 : 0), 0);
 }
 
-function excerpt(value: string, maxWords = 75): string {
+function excerpt(value: string, query: string, maxWords = 75): string {
+  const sentences = value
+    .split(/(?<=[.!?؟])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+  if (sentences.length > 1) {
+    const ranked = sentences
+      .map((sentence) => ({ sentence, score: score(query, sentence) }))
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    if (ranked[0]) {
+      return ranked[0].sentence.split(/\s+/).slice(0, maxWords).join(" ");
+    }
+  }
+
   const words = value.split(/\s+/).filter(Boolean);
+  const queryTokens = normalizeTokens(query);
+  const normalizedWords = normalizeTokens(value);
+  const targetIndex = queryTokens.length
+    ? normalizedWords.findIndex((token) => queryTokens.includes(token))
+    : -1;
+
+  if (targetIndex >= 0) {
+    const start = Math.max(0, targetIndex - Math.floor(maxWords / 3));
+    return words.slice(start, start + maxWords).join(" ");
+  }
+
   return words.slice(0, maxWords).join(" ");
 }
 
@@ -153,7 +180,7 @@ export default async function(req: Request): Promise<Response> {
       if (best) {
         evidenceStatus = "direct_evidence_found";
         evidenceStrength = "direct";
-        quote = excerpt(best.text);
+        quote = excerpt(best.text, query);
         pdfPage = String(best.page);
         notes += " PDF page is an extraction position only; printed page number was not verified.";
       }
