@@ -69,10 +69,13 @@ export default async function(req: Request): Promise<Response> {
         ? existingResult.items
         : [];
 
-    const duplicate = existing.find((source: any) =>
-      normalize(text(source?.source_id)) === normalize(sourceId) ||
-      normalize(text(source?.url)) === normalize(webViewLink)
-    );
+    const duplicate = existing.find((source: any) => {
+      const sameSourceId = normalize(text(source?.source_id)) === normalize(sourceId);
+      const sameDriveLink = webViewLink
+        ? normalize(text(source?.url)) === normalize(webViewLink)
+        : false;
+      return sameSourceId || sameDriveLink;
+    });
 
     if (duplicate) {
       return Response.json({
