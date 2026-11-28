@@ -1,7 +1,7 @@
 import React from "react";
 import BrandLogo from "@/components/BrandLogo";
 
-export default function AuthLayout({ icon: Icon, title, subtitle, footer, children }) {
+export default function AuthLayout({ icon: Icon, title, subtitle = null, footer = null, children = null }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="w-full max-w-md">
