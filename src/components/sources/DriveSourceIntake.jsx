@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Loader2, Search, ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
@@ -18,6 +18,19 @@ export default function DriveSourceIntake({ isAr, onCreated }) {
   const [loading, setLoading] = useState(false);
   const [importingId, setImportingId] = useState("");
   const [message, setMessage] = useState("");
+  const [claims, setClaims] = useState([]);
+  const [selectedClaimId, setSelectedClaimId] = useState("");
+  const [preparingId, setPreparingId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    base44.entities.KnowledgeClaim.list("-created_date", 200)
+      .then((items) => {
+        if (active) setClaims(Array.isArray(items) ? items.filter((item) => item?.claim_id) : []);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   async function searchDrive(event) {
     event?.preventDefault();
@@ -61,6 +74,43 @@ export default function DriveSourceIntake({ isAr, onCreated }) {
       setMessage(isAr ? "تعذّر إنشاء مرشح المصدر." : "Source candidate creation failed.");
     } finally {
       setImportingId("");
+    }
+  }
+
+  async function prepareEvidence(file) {
+    if (!selectedClaimId) {
+      setMessage(isAr ? "اختاري الادعاء المطلوب قبل تحضير الدليل." : "Select a claim before preparing evidence.");
+      return;
+    }
+    setMessage("");
+    setPreparingId(file.file_id);
+    try {
+      const sourceResponse = await base44.functions.invoke("createDriveSourceCandidate", {
+        file_id: file.file_id,
+        file_name: file.file_name,
+        mime_type: file.mime_type,
+        web_view_link: file.web_view_link,
+        source_type: sourceType,
+      });
+      const source = sourceResponse?.data?.source;
+      if (!source?.source_id) throw new Error("Source candidate was not returned.");
+      onCreated?.(source);
+
+      const response = await base44.functions.invoke("prepareDriveEvidence", {
+        claim_id: selectedClaimId,
+        source_id: source.source_id,
+        file_id: file.file_id,
+      });
+      const prep = response?.data?.preparation;
+      setMessage(
+        prep?.evidence_status === "direct_evidence_found"
+          ? (isAr ? "تم إنشاء تحضير دليل مباشر للمراجعة البشرية. لم تتغير حالة الادعاء." : "Direct evidence preparation created for human review. The claim status was unchanged.")
+          : (isAr ? "لم يُعثر على دليل مباشر في الملف الحالي. لم تتغير حالة الادعاء." : "No direct evidence was found in the current file. The claim status was unchanged.")
+      );
+    } catch {
+      setMessage(isAr ? "تعذّر تحضير الدليل من هذا الملف." : "Evidence preparation failed for this file.");
+    } finally {
+      setPreparingId("");
     }
   }
 
@@ -118,6 +168,29 @@ export default function DriveSourceIntake({ isAr, onCreated }) {
         </div>
       )}
 
+      <div className="mt-4 grid gap-2">
+        <label className="text-xs text-muted-foreground">
+          {isAr ? "الادعاء المراد تحضير دليله" : "Claim for evidence preparation"}
+        </label>
+        <select
+          value={selectedClaimId}
+          onChange={(e) => setSelectedClaimId(e.target.value)}
+          className="rounded-xl border border-border bg-background px-3 py-2.5 text-sm"
+        >
+          <option value="">{isAr ? "اختاري ادعاء..." : "Select a claim..."}</option>
+          {claims.map((claim) => (
+            <option key={claim.id} value={claim.claim_id}>
+              {claim.claim_id} — {(isAr ? claim.claim_ar : claim.claim_en) || claim.claim_en || claim.claim_ar}
+            </option>
+          ))}
+        </select>
+        <p className="text-[11px] text-muted-foreground leading-relaxed">
+          {isAr
+            ? "هذا الإجراء ينشئ EvidencePreparation فقط. لا يحدّث نص الادعاء ولا حالة المراجعة ولا الاعتماد."
+            : "This creates EvidencePreparation only. It does not update claim wording, review status, or approval."}
+        </p>
+      </div>
+
       {results.length > 0 && (
         <div className="mt-4 grid gap-3">
           {results.map((file) => (
@@ -140,15 +213,26 @@ export default function DriveSourceIntake({ isAr, onCreated }) {
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => importSource(file)}
-                  disabled={importingId === file.file_id}
-                  className="shrink-0 rounded-xl border border-primary/30 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/5 disabled:opacity-50 inline-flex items-center gap-2"
-                >
-                  {importingId === file.file_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  {isAr ? "إضافة للمراجعة" : "Add for review"}
-                </button>
+                <div className="shrink-0 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => importSource(file)}
+                    disabled={importingId === file.file_id}
+                    className="rounded-xl border border-primary/30 px-3 py-2 text-xs font-medium text-primary hover:bg-primary/5 disabled:opacity-50 inline-flex items-center gap-2"
+                  >
+                    {importingId === file.file_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                    {isAr ? "إضافة للمراجعة" : "Add for review"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => prepareEvidence(file)}
+                    disabled={preparingId === file.file_id || !selectedClaimId || file.content_type === "metadata_only"}
+                    className="rounded-xl border border-border px-3 py-2 text-xs font-medium hover:bg-accent disabled:opacity-50 inline-flex items-center gap-2"
+                  >
+                    {preparingId === file.file_id ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                    {isAr ? "تحضير الدليل" : "Prepare evidence"}
+                  </button>
+                </div>
               </div>
             </div>
           ))}
