@@ -3,7 +3,7 @@
  * so the UI can show an honest, specific message instead of a generic
  * "limit reached" for every failure.
  *
- * Kinds: "limit" | "network" | "timeout" | "schema" | "invalid_response" | "unknown"
+ * Kinds: "limit" | "network" | "timeout" | "schema" | "invalid_response" | "insufficient_evidence" | "referral_only" | "unknown"
  */
 export function classifyAnalysisError(err) {
   if (err?.kind) return err.kind;
