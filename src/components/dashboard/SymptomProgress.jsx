@@ -91,7 +91,7 @@ export default function SymptomProgress() {
 
   const fmt = (d) => {
     const dt = new Date(d);
-    if (isNaN(dt)) return d;
+    if (Number.isNaN(dt.getTime())) return d;
     return `${dt.getMonth() + 1}/${dt.getDate()}`;
   };
 

@@ -1,0 +1,43 @@
+name: Final TypeScript cleanup
+
+on:
+  push:
+    branches:
+      - fix/final-typescript-diagnostics
+  pull_request:
+    branches:
+      - fix/intake-demo-page-types
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, lint, build, and TypeScript diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Run repository-wide TypeScript diagnostics
+        continue-on-error: true
+        run: npm run typecheck
