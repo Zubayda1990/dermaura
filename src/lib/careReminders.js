@@ -17,6 +17,10 @@ export const DEFAULT_SETTINGS = {
   heat_threshold_c: 32,
 };
 
+/**
+ * @param {Date} [d]
+ * @returns {string}
+ */
 export function dateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -24,11 +28,23 @@ export function dateKey(d = new Date()) {
 const HOUR = 3600000;
 const GRACE = HOUR;
 
+/**
+ * @param {string | null | undefined} lastIso
+ * @param {string | null | undefined} anchorIso
+ * @param {number} hours
+ * @param {Date} [now]
+ * @returns {Date}
+ */
 export function nextIntervalAt(lastIso, anchorIso, hours, now = new Date()) {
   const base = new Date(lastIso || anchorIso || now).getTime();
   return new Date(base + (hours || 4) * HOUR);
 }
 
+/**
+ * @param {string} timeStr
+ * @param {Date} [now]
+ * @returns {Date}
+ */
 export function nextDailyAt(timeStr, now = new Date()) {
   const [h, m] = (timeStr || "21:30").split(":").map(Number);
   const d = new Date(now);
@@ -37,6 +53,11 @@ export function nextDailyAt(timeStr, now = new Date()) {
   return d;
 }
 
+/**
+ * @param {string[]} mealTimes
+ * @param {Date} [now]
+ * @returns {Date | null}
+ */
 export function nextMealAt(mealTimes, now = new Date()) {
   const minutes = (mealTimes || []).map((t) => {
     const [h, m] = t.split(":").map(Number);
@@ -45,14 +66,23 @@ export function nextMealAt(mealTimes, now = new Date()) {
   if (!minutes.length) return null;
   const current = now.getHours() * 60 + now.getMinutes();
   const next = minutes.sort((a, b) => a - b).find((v) => v > current);
-  const target = next != null ? next : minutes[0] + 24 * 60;
+  const wrapsToTomorrow = next == null;
+  const target = wrapsToTomorrow ? minutes[0] : next;
   const d = new Date(now);
-  d.setHours(Math.floor(target / 60) % 24, target % 60, 0, 0);
+  if (wrapsToTomorrow) d.setDate(d.getDate() + 1);
+  d.setHours(Math.floor(target / 60), target % 60, 0, 0);
   return d;
 }
 
 // A once-a-day reminder is due inside a one-hour window after its time and only
 // if it has not already fired today for that same time.
+/**
+ * @param {string} prefix
+ * @param {string} timeStr
+ * @param {Record<string, string | boolean | number | undefined>} fired
+ * @param {Date} now
+ * @returns {string | null}
+ */
 function dailyDue(prefix, timeStr, fired, now) {
   const [h, m] = (timeStr || "").split(":").map(Number);
   if (Number.isNaN(h)) return null;
@@ -63,7 +93,19 @@ function dailyDue(prefix, timeStr, fired, now) {
   return elapsed >= 0 && elapsed <= GRACE && !fired[key] ? key : null;
 }
 
-// Which reminders are due right now.
+/**
+ * @typedef {Record<string, any>} CareReminderSettings
+ * @typedef {Record<string, string | boolean | number | undefined>} FiredReminderState
+ * @typedef {{tempC?: number | null, uvIndex?: number | null, anchor?: string | null, now?: Date}} ReminderContext
+ */
+
+/**
+ * Returns the reminder keys that are due at the supplied local time and conditions.
+ * @param {CareReminderSettings | null | undefined} settings
+ * @param {FiredReminderState | null | undefined} lastFired
+ * @param {ReminderContext} [context]
+ * @returns {string[]}
+ */
 export function dueReminders(settings, lastFired, { tempC, uvIndex, anchor, now = new Date() } = {}) {
   if (!settings) return [];
   const fired = lastFired || {};
@@ -99,6 +141,10 @@ export function dueReminders(settings, lastFired, { tempC, uvIndex, anchor, now 
 }
 
 // Open-Meteo UV scale, used both for the card label and the sunscreen gate.
+/**
+ * @param {number | null | undefined} uv
+ * @returns {{key: string, en: string, ar: string} | null}
+ */
 export function uvStrength(uv) {
   if (typeof uv !== "number") return null;
   if (uv < 3) return { key: "low", en: "Low", ar: "منخفض" };
@@ -108,6 +154,10 @@ export function uvStrength(uv) {
   return { key: "extreme", en: "Extreme", ar: "شديد" };
 }
 
+/**
+ * @param {Date | null | undefined} d
+ * @returns {string}
+ */
 export function formatTime(d) {
   if (!d) return "—";
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
