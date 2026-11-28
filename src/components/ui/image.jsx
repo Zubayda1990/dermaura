@@ -23,6 +23,10 @@ const MAX_DIMENSION = 6000
  * rebuilt. Returns null for other hosts and for SVGs (vectors — a raster
  * transform only downgrades them).
  */
+/**
+ * @param {string} src
+ * @returns {{baseUrl: string, filename: string} | null}
+ */
 function parseWixMediaUrl(src) {
   try {
     const url = new URL(src)
@@ -45,6 +49,11 @@ const clamp01 = (n) => Math.min(1, Math.max(0, n))
  * `<base>/v1/{fill|fit}/w_,h_[,fp_x_y|al_c],q_,usm_…/<name>.webp`
  * GIFs keep their extension (WebP output could drop animation).
  */
+/**
+ * @param {{baseUrl: string, filename: string}} parsed
+ * @param {{width: number, height?: number, crop: boolean, focalPoint?: {x: number, y: number}, quality: number}} options
+ * @returns {string}
+ */
 function buildTransformUrl({ baseUrl, filename }, { width, height, crop, focalPoint, quality }) {
   const params = [`w_${clampDim(width)}`, `h_${clampDim(height || width)}`]
   if (crop) {
@@ -61,6 +70,11 @@ function buildTransformUrl({ baseUrl, filename }, { width, height, crop, focalPo
   return `${baseUrl}/v1/${crop ? "fill" : "fit"}/${params.join(",")}/${outputName}`
 }
 
+/**
+ * @param {{baseUrl: string, filename: string}} parsed
+ * @param {{width: number, height?: number, crop: boolean, focalPoint?: {x: number, y: number}, quality: number}} options
+ * @returns {string}
+ */
 function buildSrcSet(parsed, options) {
   return DEVICE_PIXEL_RATIOS.map(
     (dpr) =>
@@ -72,7 +86,10 @@ function buildSrcSet(parsed, options) {
   ).join(", ")
 }
 
-const ImageWrapper = React.forwardRef(({ aspectRatio, className, style, children }, ref) => (
+/** @typedef {React.HTMLAttributes<HTMLSpanElement> & {aspectRatio?: string}} ImageWrapperProps */
+
+/** @type {React.ForwardRefRenderFunction<HTMLSpanElement, ImageWrapperProps>} */
+const ImageWrapperRender = ({ aspectRatio, className, style, children }, ref) => (
   <span
     ref={ref}
     className={cn("inline-block relative", className)}
@@ -80,11 +97,25 @@ const ImageWrapper = React.forwardRef(({ aspectRatio, className, style, children
   >
     {children}
   </span>
-))
+);
+const ImageWrapper = React.forwardRef(ImageWrapperRender)
 ImageWrapper.displayName = "ImageWrapper"
 
-const ResponsiveImage = React.forwardRef(
-  ({ parsed, fittingType, focalPoint, quality, className, style, aspectRatio, ...props }, parentRef) => {
+/**
+ * @typedef {React.ImgHTMLAttributes<HTMLImageElement> & {
+ *   parsed: {baseUrl: string, filename: string};
+ *   fittingType?: "fill" | "fit" | string;
+ *   focalPoint?: {x: number, y: number};
+ *   quality?: number;
+ *   aspectRatio?: string;
+ * }} ResponsiveImageProps
+ */
+
+/** @type {React.ForwardRefRenderFunction<HTMLImageElement, ResponsiveImageProps>} */
+const ResponsiveImageRender = (
+  { parsed, fittingType = "fill", focalPoint, quality = 90, className, style, aspectRatio, ...props },
+  parentRef
+) => {
     const wrapperRef = React.useRef(null)
     const imgRef = React.useRef(null)
     const size = useSize(wrapperRef)
@@ -115,8 +146,8 @@ const ResponsiveImage = React.forwardRef(
         />
       </ImageWrapper>
     )
-  }
-)
+};
+const ResponsiveImage = React.forwardRef(ResponsiveImageRender)
 ResponsiveImage.displayName = "ResponsiveImage"
 
 /**
@@ -126,20 +157,31 @@ ResponsiveImage.displayName = "ResponsiveImage"
  * server-side, optionally anchored at a focal point. Other URLs render as a
  * plain <img>. Failed loads swap to a fallback image.
  */
-const Image = React.forwardRef(
-  (
-    {
-      src,
-      fittingType = "fill",
-      originWidth,
-      originHeight,
-      focalPointX,
-      focalPointY,
-      quality = 90,
-      ...props
-    },
-    ref
-  ) => {
+/**
+ * @typedef {React.ImgHTMLAttributes<HTMLImageElement> & {
+ *   fittingType?: "fill" | "fit" | string;
+ *   originWidth?: number;
+ *   originHeight?: number;
+ *   focalPointX?: number;
+ *   focalPointY?: number;
+ *   quality?: number;
+ * }} ImageProps
+ */
+
+/** @type {React.ForwardRefRenderFunction<HTMLImageElement, ImageProps>} */
+const ImageRender = (
+  {
+    src,
+    fittingType = "fill",
+    originWidth,
+    originHeight,
+    focalPointX,
+    focalPointY,
+    quality = 90,
+    ...props
+  },
+  ref
+) => {
     const [imgSrc, setImgSrc] = React.useState(src)
 
     React.useEffect(() => {
@@ -190,8 +232,8 @@ const Image = React.forwardRef(
         {...imageProps}
       />
     )
-  }
-)
+};
+const Image = React.forwardRef(ImageRender)
 Image.displayName = "Image"
 
 export { Image }
