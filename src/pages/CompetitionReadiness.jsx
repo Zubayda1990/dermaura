@@ -9,10 +9,10 @@ import BrandLogo from "@/components/BrandLogo";
 
 const stages = [
   { key:"problem", ar:"المشكلة", en:"Problem", status:"partial", detailAr:"فرضية موثقة في W2؛ التحقق مع المستخدمين ما زال مطلوبًا.", detailEn:"Hypothesis documented in W2; user validation is still required." },
-  { key:"evidence", ar:"الأدلة", en:"Evidence", status:"done", detailAr:"مصادر وأدلة وروابط Claim–Evidence وبوابات مراجعة موجودة.", detailEn:"Sources, evidence items, claim-evidence links, and review gates are in place." },
-  { key:"governance", ar:"الحوكمة", en:"Governance", status:"done", detailAr:"المعرفة غير المراجعة محجوبة عن الوكيل، مع مراجعة بشرية متعددة التخصصات.", detailEn:"Unreviewed knowledge is blocked from the agent with multi-discipline human review." },
+  { key:"evidence", ar:"الأدلة", en:"Evidence", status:"partial", detailAr:"بنية المصادر والأدلة وبوابات المراجعة موجودة، لكن التحقق البشري الكامل ما زال مطلوبًا.", detailEn:"Source, evidence, and review-gate infrastructure exists, but full human verification is still required." },
+  { key:"governance", ar:"الحوكمة", en:"Governance", status:"partial", detailAr:"بوابات الحوكمة والحجب موجودة، لكن اعتماد المراجعين والتحقق البشري المكتمل ما زال مطلوبًا.", detailEn:"Governance gates and blocking controls exist, but reviewer qualification and completed human verification remain." },
   { key:"agent", ar:"الوكيل", en:"Agent", status:"done", detailAr:"مسار Understand → Retrieve → Verify → Decide → Respond → Trace.", detailEn:"Understand → Retrieve → Verify → Decide → Respond → Trace." },
-  { key:"evaluation", ar:"تقييم الوكيل", en:"Agent Evaluation", status:"done", detailAr:"6 مسارات قرار أساسية مع اختبارات عقدية محلية.", detailEn:"Six core decision paths with deterministic local contract tests." },
+  { key:"evaluation", ar:"تقييم الوكيل", en:"Agent Evaluation", status:"done", detailAr:"8 حالات تقييم عقدية مع مسارات قرار محددة.", detailEn:"Eight evaluation cases with deterministic local contract tests." },
   { key:"validation", ar:"تحقق المنتج", en:"Product Validation", status:"partial", detailAr:"تم بناء الطبقة؛ لم تُسجل مقابلات واختبارات فعلية بعد.", detailEn:"The layer is built; real interviews and task tests have not yet been recorded." },
   { key:"business", ar:"التحقق التجاري", en:"Business Validation", status:"missing", detailAr:"القيمة والاستعداد للدفع لم يتم إثباتهما بعد.", detailEn:"Value and willingness to pay are not established yet." },
 ];
