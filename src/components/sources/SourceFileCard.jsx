@@ -120,6 +120,17 @@ export default function SourceFileCard({ source, isAr, onUpdated }) {
           </Button>
         )}
 
+        {!hasFile && source.url && (
+          <Button
+            variant="outline"
+            onClick={() => window.open(source.url, "_blank", "noopener,noreferrer")}
+            className="min-h-[44px]"
+          >
+            <ExternalLink className="w-4 h-4 me-2" />
+            {isAr ? "فتح المصدر" : "Open source"}
+          </Button>
+        )}
+
         {hasFile && !confirmReplace && (
           <Button variant="ghost" onClick={() => setConfirmReplace(true)} disabled={uploading} className="min-h-[44px]">
             <Upload className="w-4 h-4 me-2" />

@@ -7,6 +7,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
 import SourceFileCard from "@/components/sources/SourceFileCard";
+import DriveSourceIntake from "@/components/sources/DriveSourceIntake";
 import { goBack } from "@/lib/navBack";
 
 export default function SourceFileManager() {
@@ -54,6 +55,13 @@ export default function SourceFileManager() {
 
   const handleUpdated = (saved) => {
     setSources((prev) => prev.map((s) => (s.id === saved.id ? { ...s, ...saved } : s)));
+  };
+
+  const handleSourceCreated = (source) => {
+    setSources((prev) => {
+      const withoutDuplicate = prev.filter((item) => item.id !== source.id);
+      return [...withoutDuplicate, source].sort((a, b) => (a.source_id > b.source_id ? 1 : -1));
+    });
   };
 
   if (isLoadingAuth || !authChecked) {
@@ -147,6 +155,8 @@ export default function SourceFileManager() {
             {loadError}
           </div>
         )}
+
+        <DriveSourceIntake isAr={isAr} onCreated={handleSourceCreated} />
 
         {loading ? (
           <div className="py-20 flex flex-col items-center gap-3">
