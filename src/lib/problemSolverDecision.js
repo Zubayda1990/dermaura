@@ -11,11 +11,54 @@ function hasText(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function readEvidenceField(evidence, camelCaseKey, snakeCaseKey) {
+  return evidence?.[camelCaseKey] ?? evidence?.[snakeCaseKey];
+}
+
+/**
+ * Evidence input is a normalized projection of a successful governed retrieval.
+ * Do not build it from model-generated claims or Drive discovery results.
+ */
+function hasGovernedEvidence(evidence) {
+  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) {
+    return false;
+  }
+
+  const reviewStatus = readEvidenceField(evidence, "reviewStatus", "status");
+  const evidenceStatus = readEvidenceField(evidence, "evidenceStatus", "evidence_status");
+  const locatorStatus = readEvidenceField(evidence, "locatorStatus", "locator_verification_status");
+  const discoveryOnly = readEvidenceField(evidence, "discoveryOnly", "discovery_only");
+  const sufficient = readEvidenceField(
+    evidence,
+    "sufficientForCompleteClaim",
+    "sufficient_for_complete_claim"
+  );
+  const conditionalConditionsSatisfied = readEvidenceField(
+    evidence,
+    "conditionalConditionsSatisfied",
+    "conditional_conditions_satisfied"
+  );
+
+  const reviewEligible =
+    reviewStatus === "approved" ||
+    (reviewStatus === "conditional" && conditionalConditionsSatisfied === true);
+
+  return (
+    reviewEligible &&
+    evidenceStatus === "direct" &&
+    locatorStatus === "verified" &&
+    discoveryOnly === false &&
+    sufficient === true
+  );
+}
+
 /**
  * Deterministic decision boundary for the Master Agent.
  *
- * This is intentionally a routing contract, not a medical classifier.
- * It does not diagnose, prescribe, infer disease, or invent evidence.
+ * This is a routing contract, not a medical classifier. The safety signal and
+ * missing-context flags must come from the trusted orchestration layer. Evidence
+ * must come from a successful getGovernedKnowledge result, never from model text
+ * or Google Drive discovery.
  */
 export function decideProblemPath({
   question = "",
@@ -32,31 +75,17 @@ export function decideProblemPath({
     };
   }
 
-  if (!hasText(question)) {
+  if (!hasText(question) || requiredContextMissing === true) {
     return {
       decision: AGENT_DECISIONS.CLARIFY,
       reason: DECISION_REASON.MISSING_CONTEXT,
-      explanation: "A usable question is required before retrieval or advice.",
+      explanation: !hasText(question)
+        ? "A usable question is required before retrieval or advice."
+        : "Required context is missing; do not guess a personalized answer.",
     };
   }
 
-  if (requiredContextMissing === true) {
-    return {
-      decision: AGENT_DECISIONS.CLARIFY,
-      reason: DECISION_REASON.MISSING_CONTEXT,
-      explanation: "Required context is missing; do not guess a personalized answer.",
-    };
-  }
-
-  const evidenceReady =
-    evidence &&
-    evidence.reviewStatus === "approved" &&
-    evidence.evidenceStatus === "direct" &&
-    evidence.locatorStatus === "verified" &&
-    evidence.discoveryOnly !== true &&
-    evidence.sufficientForCompleteClaim === true;
-
-  if (!evidenceReady) {
+  if (!hasGovernedEvidence(evidence)) {
     return {
       decision: AGENT_DECISIONS.INSUFFICIENT_EVIDENCE,
       reason: DECISION_REASON.EVIDENCE_INSUFFICIENT,
@@ -72,4 +101,4 @@ export function decideProblemPath({
   };
 }
 
-export { DECISION_REASON };
+export { DECISION_REASON, hasGovernedEvidence };
