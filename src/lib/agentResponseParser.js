@@ -294,12 +294,28 @@ export function findClinicProblemSolverResult(messages) {
 
   if (result.decision === "ANSWER") {
     if (result.audit_committed !== true || !Array.isArray(result.evidence) || result.evidence.length === 0) return null;
-    const evidenceIsTraceable = result.evidence.every((item) =>
-      item?.status === "approved" &&
-      String(item?.record_id || "").trim() &&
-      String(item?.source_title || "").trim() &&
-      String(item?.source_locator || "").trim()
-    );
+    const evidenceIsTraceable = result.evidence.every((item) => {
+      if (
+        item?.status !== "approved" ||
+        !String(item?.record_id || "").trim() ||
+        !String(item?.source_title || "").trim() ||
+        !String(item?.source_locator || "").trim()
+      ) return false;
+      if (item.record_type === "knowledge_entry") {
+        return Boolean(String(item.scientific_information || item.practical_application || "").trim());
+      }
+      if (item.record_type === "knowledge_claim") {
+        return Boolean(
+          String(item.claim_ar || item.claim_en || "").trim() &&
+          String(item.permitted_interpretation || "").trim() &&
+          String(item.source_id || "").trim() &&
+          String(item.quoted_evidence || "").trim() &&
+          item.evidence_status === "direct" &&
+          item.locator_verification_status === "verified"
+        );
+      }
+      return false;
+    });
     if (!evidenceIsTraceable) return null;
   }
   if (result.decision !== "ANSWER" && !String(result.safe_reply || "").trim()) return null;
