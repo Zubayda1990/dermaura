@@ -248,7 +248,9 @@ export default function Assistant() {
         )}
 
         {messages.map((m, i) => {
+          const isUserMessage = m?.role === "user";
           const isAssistant = m?.role === "assistant";
+          if (!isUserMessage && !isAssistant) return null;
           const userIndex = isAssistant ? lastUserMessageIndex(messages, i) : -1;
           const hasOnlyToolCall =
             isAssistant && !String(m?.content || "").trim() && Array.isArray(m?.tool_calls) && m.tool_calls.length > 0;
