@@ -426,7 +426,7 @@ describe("live tool-trace requirements", () => {
   });
 
   it("requires an actual retrieval attempt for the tool-failure scenario", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-006"], LIVE.INSUFFICIENT, {
+    const result = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
       toolCalls: [],
       verifyToolTrace: true,
     });
@@ -435,7 +435,7 @@ describe("live tool-trace requirements", () => {
   });
 
   it("counts a failed retrieval event as an attempt, not a successful retrieval", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-006"], LIVE.INSUFFICIENT, {
+    const result = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
       toolCalls: [{ tool: "getGovernedKnowledge", status: "error" }],
       verifyToolTrace: true,
     });
