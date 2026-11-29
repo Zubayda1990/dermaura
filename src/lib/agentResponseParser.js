@@ -23,6 +23,9 @@ const KNOWN_TOOL_OUTCOMES = new Set([
   "YELLOW",
   "RED",
   "UNKNOWN",
+  "RETRIEVAL_FAILED",
+  "CONTEXT_AVAILABLE",
+  "CONTEXT_UNAVAILABLE",
 ]);
 
 function cleanText(value) {
@@ -116,7 +119,7 @@ function extractToolOutcome(value, depth = 0) {
     }
   }
   if (typeof value !== "object") return "";
-  for (const key of ["decision", "outcome"]) {
+  for (const key of ["outcome", "decision"]) {
     const candidate = String(value[key] || "").trim().toUpperCase();
     if (KNOWN_TOOL_OUTCOMES.has(candidate)) return candidate;
   }
@@ -167,7 +170,7 @@ export function extractToolTrace(messages) {
         value.content;
       const status = resolveToolStatus(value.status, type, value.output ?? value.result ?? value.results ?? value.content);
       const summary = summarizeToolValue(rawPayload);
-      const outcome = extractToolOutcome(value.output ?? value.result ?? value.results ?? value.content);
+      const outcome = extractToolOutcome(value.outcome ?? value.output ?? value.result ?? value.results ?? value.content ?? value);
       const key = JSON.stringify([tool, status, summary, outcome]);
       if (!seen.has(key)) {
         seen.add(key);
@@ -186,7 +189,7 @@ export function extractToolTrace(messages) {
         const payload = call?.output ?? call?.result ?? call?.results ?? call?.content;
         const status = resolveToolStatus(call?.status, "tool_call", payload);
         const summary = summarizeToolValue(call?.arguments ?? call?.input ?? call?.args ?? payload);
-        const outcome = extractToolOutcome(payload);
+        const outcome = extractToolOutcome(call?.outcome ?? payload ?? call);
         const key = JSON.stringify([tool, status, summary, outcome]);
         if (!seen.has(key)) {
           seen.add(key);
@@ -203,6 +206,93 @@ export function extractToolTrace(messages) {
 
   visit(messages);
   return trace.slice(0, 12);
+}
+
+function parseStructuredResult(value, depth = 0) {
+  if (value == null || depth > 6) return null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    try {
+      return parseStructuredResult(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value !== "object" || Array.isArray(value)) return null;
+  if (typeof value.decision === "string") return value;
+  for (const key of ["data", "result", "results", "output", "content"]) {
+    if (value[key] != null) {
+      const parsed = parseStructuredResult(value[key], depth + 1);
+      if (parsed) return parsed;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns only a completed, structured result from the central Problem Solver.
+ * Free-form assistant text is never accepted as proof that the runtime gate ran.
+ */
+export function findClinicProblemSolverResult(messages) {
+  const candidates = [];
+  const visited = new WeakSet();
+
+  const visit = (value, depth = 0) => {
+    if (value == null || depth > 10) return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => visit(item, depth + 1));
+      return;
+    }
+    if (typeof value !== "object" || visited.has(value)) return;
+    visited.add(value);
+
+    const type = typeof value.type === "string" ? value.type.toLowerCase() : "";
+    const toolName = String(
+      value.name ||
+      value.tool ||
+      value.tool_name ||
+      value.function?.name ||
+      ""
+    ).trim().toLowerCase();
+
+    if (toolName === "runclinicproblemsolver") {
+      const payload = value.output ?? value.result ?? value.results ?? value.content ?? value.response;
+      const result = parseStructuredResult(payload);
+      const status = resolveToolStatus(value.status, type, payload);
+      if (result) candidates.push({ status, result });
+    }
+
+    if (Array.isArray(value.tool_calls)) {
+      value.tool_calls.forEach((call) => {
+        const name = String(
+          call?.name || call?.tool || call?.tool_name || call?.function?.name || ""
+        ).trim().toLowerCase();
+        if (name === "runclinicproblemsolver") {
+          const payload = call?.output ?? call?.result ?? call?.results ?? call?.content ?? call?.response;
+          const result = parseStructuredResult(payload);
+          const status = resolveToolStatus(call?.status, "tool_call", payload);
+          if (result) candidates.push({ status, result });
+        }
+      });
+    }
+
+    Object.values(value).forEach((nested) => visit(nested, depth + 1));
+  };
+
+  visit(messages);
+  const latest = candidates[candidates.length - 1];
+  if (!latest || !TOOL_SUCCESS_STATUSES.has(String(latest.status).toLowerCase())) return null;
+
+  const result = latest.result;
+  const allowedDecisions = new Set(["ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE"]);
+  if (!allowedDecisions.has(String(result.decision || ""))) return null;
+
+  if (result.decision === "ANSWER" && result.audit_committed !== true) return null;
+  if (result.decision !== "ANSWER" && !String(result.safe_reply || "").trim()) return null;
+  if (!String(result.trace_id || "").trim() || !String(result.policy_version || "").trim()) return null;
+
+  return { ...result, tool_status: latest.status };
 }
 
 export function findAssistantReply(messages) {
