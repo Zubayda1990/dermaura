@@ -26,6 +26,10 @@ const KNOWN_TOOL_OUTCOMES = new Set([
   "RETRIEVAL_FAILED",
   "CONTEXT_AVAILABLE",
   "CONTEXT_UNAVAILABLE",
+  "ANSWER",
+  "CLARIFY",
+  "INSUFFICIENT_EVIDENCE",
+  "ESCALATE",
 ]);
 
 function cleanText(value) {
