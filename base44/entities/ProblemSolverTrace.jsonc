@@ -23,7 +23,6 @@
     "policy_version",
     "decision",
     "reason_code",
-    "question_fingerprint",
     "tool_trace_json",
     "evidence_record_ids_json",
     "duration_ms",
@@ -32,7 +31,7 @@
   "rls": {
     "read": { "user_condition": { "role": "admin" } },
     "create": { "user_condition": { "role": "admin" } },
-    "update": { "user_condition": { "role": "admin" } },
-    "delete": { "user_condition": { "role": "admin" } }
+    "update": { "user_condition": { "role": "never" } },
+    "delete": { "user_condition": { "role": "never" } }
   }
 }
