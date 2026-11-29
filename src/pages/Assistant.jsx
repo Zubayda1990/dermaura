@@ -250,6 +250,9 @@ export default function Assistant() {
         {messages.map((m, i) => {
           const isAssistant = m?.role === "assistant";
           const userIndex = isAssistant ? lastUserMessageIndex(messages, i) : -1;
+          const hasOnlyToolCall =
+            isAssistant && !String(m?.content || "").trim() && Array.isArray(m?.tool_calls) && m.tool_calls.length > 0;
+          if (hasOnlyToolCall) return null;
           const requireGovernedRoute =
             isAssistant && guardedTurnStart !== null && userIndex >= guardedTurnStart;
           const governedRoute = requireGovernedRoute
