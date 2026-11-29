@@ -160,7 +160,9 @@ export default async function(req: Request): Promise<Response> {
     // ingredient-only GREEN result. Stop before product screening.
     if (needsContext && !contextAvailable) {
       const decision = PROBLEM_SOLVER_DECISIONS.CLARIFY;
-      const reasonCode = "PATIENT_CONTEXT_UNAVAILABLE";
+      const reasonCode = isTemporalPatternRequest(question)
+        ? "TEMPORAL_CONTEXT_UNAVAILABLE"
+        : "PATIENT_CONTEXT_UNAVAILABLE";
       const safeReply = safeProblemSolverReply(decision, language, reasonCode);
       const durationMs = Math.round(performance.now() - started);
       let auditCommitted = false;
@@ -259,6 +261,9 @@ export default async function(req: Request): Promise<Response> {
         query: question,
         language,
       }));
+      if (retrieval?.error || !retrieval || typeof retrieval !== "object") {
+        throw new Error("Governed retrieval returned an invalid result.");
+      }
       const governed = filterApprovedGovernedEvidence(retrieval);
       retrievalDecision = governed.decision;
       retrieval = governed;
@@ -344,6 +349,15 @@ export default async function(req: Request): Promise<Response> {
       context_summary: needsContext
         ? {
             context_available: contextAvailable,
+            patient_context: context?.patient_context
+              ? {
+                  skin_type: text(context.patient_context.skin_type),
+                  concerns: Array.isArray(context.patient_context.concerns) ? context.patient_context.concerns.slice(0, 12) : [],
+                  allergies: Array.isArray(context.patient_context.allergies) ? context.patient_context.allergies.slice(0, 12) : [],
+                  pregnancy_or_breastfeeding_flag: context.patient_context.pregnancy_or_breastfeeding_flag === true,
+                  routine_ingredients: Array.isArray(context.patient_context.routine_ingredients) ? context.patient_context.routine_ingredients.slice(0, 20) : [],
+                }
+              : null,
             ...(isTemporalPatternRequest(question) ? { temporal_context: temporalSummary } : {}),
           }
         : null,
