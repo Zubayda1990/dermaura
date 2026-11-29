@@ -31,6 +31,7 @@ const KNOWN_TOOL_OUTCOMES = new Set([
   "INSUFFICIENT_EVIDENCE",
   "ESCALATE",
 ]);
+const TOOL_SUCCESS_STATUSES = new Set(["completed", "success", "succeeded"]);
 
 function cleanText(value) {
   return String(value ?? "")
@@ -118,7 +119,7 @@ function extractToolOutcome(value, depth = 0) {
     try {
       return extractToolOutcome(JSON.parse(value), depth + 1);
     } catch {
-      const match = value.toUpperCase().match(/REVIEWED_EVIDENCE_AVAILABLE|INSUFFICIENT_REVIEWED_EVIDENCE|GREEN|YELLOW|RED|UNKNOWN/);
+      const match = value.toUpperCase().match(/REVIEWED_EVIDENCE_AVAILABLE|INSUFFICIENT_REVIEWED_EVIDENCE|INSUFFICIENT_EVIDENCE|RETRIEVAL_FAILED|CONTEXT_UNAVAILABLE|CONTEXT_AVAILABLE|GREEN|YELLOW|RED|UNKNOWN|ANSWER|CLARIFY|ESCALATE/);
       return match && KNOWN_TOOL_OUTCOMES.has(match[0]) ? match[0] : "";
     }
   }
