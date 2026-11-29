@@ -116,7 +116,11 @@ export function validateDeclaredIngredients(question: string, value: unknown): s
     const ingredient = text(rawItem);
     if (!ingredient || ingredient.length > 100) return [];
     const normalized = normalizeIngredientText(ingredient);
-    if (normalized.length < 2 || !normalizedQuestion.includes(` ${normalized} `)) return [];
+    const hasExactTokenPhrase = normalizedQuestion.includes(` ${normalized} `);
+    const hasArabicConjunctionPrefix =
+      /^[\\u0600-\\u06FF]/.test(normalized) &&
+      normalizedQuestion.includes(` و${normalized} `);
+    if (normalized.length < 2 || (!hasExactTokenPhrase && !hasArabicConjunctionPrefix)) return [];
     if (seen.has(normalized)) continue;
     seen.add(normalized);
     ingredients.push(ingredient);
