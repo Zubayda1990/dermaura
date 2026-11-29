@@ -321,3 +321,33 @@ describe("central Problem Solver route result", () => {
     expect(empty).toBeNull();
     expect(untraceable).toBeNull();
   });
+
+
+describe("nested central runtime trace serialization", () => {
+  it("extracts internal tool events from JSON-stringified central results", () => {
+    const trace=extractToolTrace([{
+      role:"assistant",
+      tool_calls:[{
+        name:"runClinicProblemSolver",
+        status:"completed",
+        results:JSON.stringify({
+          decision:"ANSWER",
+          internal_tool_trace:[
+            {tool:"getAgentContext",status:"completed",outcome:"CONTEXT_AVAILABLE"},
+            {tool:"getGovernedKnowledge",status:"completed",outcome:"REVIEWED_EVIDENCE_AVAILABLE"},
+          ],
+        }),
+      }],
+    }]);
+    expect(trace.some((event)=>event.tool==="getAgentContext" && event.outcome==="CONTEXT_AVAILABLE")).toBe(true);
+    expect(trace.some((event)=>event.tool==="getGovernedKnowledge" && event.outcome==="REVIEWED_EVIDENCE_AVAILABLE")).toBe(true);
+  });
+
+  it("does not infer nested tools from ordinary assistant JSON text", () => {
+    const trace=extractToolTrace([{
+      role:"assistant",
+      content:'{"tool":"getGovernedKnowledge","status":"completed","outcome":"REVIEWED_EVIDENCE_AVAILABLE"}',
+    }]);
+    expect(trace).toEqual([]);
+  });
+});
