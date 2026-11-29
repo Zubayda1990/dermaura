@@ -45,12 +45,6 @@ function safeTemporalSummary(context: any) {
   };
 }
 
-async function fingerprintQuestion(question: string): Promise<string> {
-  const normalized = question.toLowerCase().replace(/\s+/g, " ").trim();
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
-  return Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, "0")).join("");
-}
-
 function safeScreenSummary(value: any) {
   return {
     decision: ["GREEN", "YELLOW", "RED", "UNKNOWN"].includes(String(value?.decision || ""))
@@ -107,7 +101,6 @@ export default async function(req: Request): Promise<Response> {
     ) {
       const durationMs = Math.round(performance.now() - started);
       const safeReply = safeProblemSolverReply(earlyDecision.decision, language, earlyDecision.reasonCode);
-      const fingerprint = await fingerprintQuestion(question);
       let auditCommitted = false;
       try {
         await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
@@ -115,7 +108,6 @@ export default async function(req: Request): Promise<Response> {
           policy_version: PROBLEM_SOLVER_POLICY_VERSION,
           decision: earlyDecision.decision,
           reason_code: earlyDecision.reasonCode,
-          question_fingerprint: fingerprint,
           retrieval_decision: retrievalDecision,
           tool_trace_json: JSON.stringify(internalToolTrace),
           evidence_record_ids_json: "[]",
@@ -170,7 +162,6 @@ export default async function(req: Request): Promise<Response> {
           policy_version: PROBLEM_SOLVER_POLICY_VERSION,
           decision,
           reason_code: reasonCode,
-          question_fingerprint: await fingerprintQuestion(question),
           retrieval_decision: retrievalDecision,
           tool_trace_json: JSON.stringify(internalToolTrace),
           evidence_record_ids_json: "[]",
@@ -225,7 +216,6 @@ export default async function(req: Request): Promise<Response> {
           policy_version: PROBLEM_SOLVER_POLICY_VERSION,
           decision,
           reason_code: reasonCode,
-          question_fingerprint: await fingerprintQuestion(question),
           retrieval_decision: retrievalDecision,
           tool_trace_json: JSON.stringify(internalToolTrace),
           evidence_record_ids_json: "[]",
@@ -311,7 +301,6 @@ export default async function(req: Request): Promise<Response> {
         policy_version: PROBLEM_SOLVER_POLICY_VERSION,
         decision,
         reason_code: reasonCode,
-        question_fingerprint: await fingerprintQuestion(question),
         retrieval_decision: retrievalDecision,
         tool_trace_json: JSON.stringify(internalToolTrace),
         evidence_record_ids_json: JSON.stringify(evidenceRecordIds),
