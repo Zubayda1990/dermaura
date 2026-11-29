@@ -318,7 +318,22 @@ export function findClinicProblemSolverResult(messages) {
   if (!allowedDecisions.has(String(result.decision || ""))) return null;
 
   if (result.decision === "ANSWER") {
-    if (result.audit_committed !== true || !Array.isArray(result.evidence) || result.evidence.length === 0) return null;
+    if (
+      result.audit_committed !== true ||
+      result.retrieval_decision !== "REVIEWED_EVIDENCE_AVAILABLE" ||
+      !Array.isArray(result.evidence) ||
+      result.evidence.length === 0
+    ) return null;
+    if (result.product_screen) {
+      const screenDecision = String(result.product_screen.decision || "");
+      const screenTrace = Array.isArray(result.internal_tool_trace) ? result.internal_tool_trace : [];
+      const screenWasCompleted = screenTrace.some((event) =>
+        String(event?.tool || "").toLowerCase() === "screentonightproduct" &&
+        TOOL_SUCCESS_STATUSES.has(String(event?.status || "").toLowerCase()) &&
+        String(event?.outcome || "") === screenDecision
+      );
+      if (!["GREEN", "YELLOW"].includes(screenDecision) || !screenWasCompleted) return null;
+    }
     const evidenceIsTraceable = result.evidence.every((item) => {
       if (
         item?.status !== "approved" ||
