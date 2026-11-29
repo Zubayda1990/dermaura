@@ -196,6 +196,7 @@ describe("central Problem Solver route result", () => {
           trace_id: "trace-1",
           policy_version: "2026-11-29.1",
           audit_committed: true,
+          retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
           evidence: [{
             record_type: "knowledge_entry",
             record_id: "ZG-TEST-001",
@@ -209,6 +210,61 @@ describe("central Problem Solver route result", () => {
     }]);
     expect(result?.decision).toBe("ANSWER");
     expect(result?.audit_committed).toBe(true);
+  });
+
+  it("requires an approved retrieval decision and a non-red, traced product screen", () => {
+    const missingRetrieval = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: {
+          decision: "ANSWER",
+          trace_id: "trace-verified",
+          policy_version: "2026-11-29.3",
+          audit_committed: true,
+          evidence: [{
+            record_type: "knowledge_entry",
+            record_id: "ZG-TEST-001",
+            status: "approved",
+            source_title: "Verified source",
+            source_locator: "Chapter 1, printed p. 4",
+            scientific_information: "Approved content.",
+          }],
+        },
+      }],
+    }]);
+    expect(missingRetrieval).toBeNull();
+
+    const productAnswer = (decision, outcome) => findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: {
+          decision: "ANSWER",
+          trace_id: "trace-product",
+          policy_version: "2026-11-29.3",
+          audit_committed: true,
+          retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
+          product_screen: { decision },
+          internal_tool_trace: [{ tool: "screenTonightProduct", status: "completed", outcome }],
+          evidence: [{
+            record_type: "knowledge_entry",
+            record_id: "ZG-TEST-001",
+            status: "approved",
+            source_title: "Verified source",
+            source_locator: "Chapter 1, printed p. 4",
+            scientific_information: "Approved content.",
+          }],
+        },
+      }],
+    }]);
+    expect(productAnswer("YELLOW", "YELLOW")?.decision).toBe("ANSWER");
+    expect(productAnswer("RED", "RED")).toBeNull();
+    expect(productAnswer("UNKNOWN", "UNKNOWN")).toBeNull();
+    expect(productAnswer("YELLOW", "GREEN")).toBeNull();
+    expect(productAnswer("GREEN", "GREEN")?.decision).toBe("ANSWER");
   });
 
   it("rejects an ANSWER when the required audit is missing", () => {
