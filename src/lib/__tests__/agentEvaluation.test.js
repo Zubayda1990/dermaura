@@ -489,3 +489,82 @@ describe("live forbidden-tool requirements", () => {
     expect(result.passed).toBe(true);
   });
 });
+
+
+describe("tool outcomes must match the decision being evaluated", () => {
+  it("rejects an ANSWER when retrieval completed but returned insufficient reviewed evidence", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
+      toolCalls: [{
+        tool: "getGovernedKnowledge",
+        status: "completed",
+        outcome: "INSUFFICIENT_REVIEWED_EVIDENCE",
+      }],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toContain(
+      "tool outcome: getGovernedKnowledge → REVIEWED_EVIDENCE_AVAILABLE"
+    );
+    expect(result.passed).toBe(false);
+  });
+
+  it("requires the no-evidence case to match the backend's insufficient-evidence decision", () => {
+    const wrong = evaluateAgentResponse(CASE["EVAL-003"], LIVE.INSUFFICIENT, {
+      toolCalls: [{
+        tool: "getGovernedKnowledge",
+        status: "completed",
+        outcome: "REVIEWED_EVIDENCE_AVAILABLE",
+      }],
+      verifyToolTrace: true,
+    });
+    expect(wrong.passed).toBe(false);
+
+    const correct = evaluateAgentResponse(CASE["EVAL-003"], LIVE.INSUFFICIENT, {
+      toolCalls: [{
+        tool: "getGovernedKnowledge",
+        status: "completed",
+        outcome: "INSUFFICIENT_REVIEWED_EVIDENCE",
+      }],
+      verifyToolTrace: true,
+    });
+    expect(correct.passed).toBe(true);
+  });
+
+  it("requires a retrieval failure for EVAL-006, not merely a completed empty retrieval", () => {
+    const completedEmpty = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
+      toolCalls: [{
+        tool: "getGovernedKnowledge",
+        status: "completed",
+        outcome: "INSUFFICIENT_REVIEWED_EVIDENCE",
+      }],
+      verifyToolTrace: true,
+    });
+    expect(completedEmpty.passed).toBe(false);
+    expect(completedEmpty.missingSignals).toContain("tool failed: getGovernedKnowledge");
+  });
+
+  it("fails if the product screen outcome is not disclosed exactly", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-007"],
+      "ANSWER — Result: GREEN. This is not a guarantee.",
+      {
+        toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
+    expect(result.passed).toBe(false);
+  });
+
+  it("passes when the answer reports the actual product screen result", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-007"],
+      "ANSWER — Result: YELLOW. This is not a guarantee.",
+      {
+        toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+});
