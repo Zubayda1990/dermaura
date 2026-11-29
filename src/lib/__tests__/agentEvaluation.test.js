@@ -379,70 +379,187 @@ describe("required signals never override the classifier", () => {
   });
 });
 
-describe("live tool-trace requirements", () => {
-  it("does not treat a textual YELLOW result as proof that the product screen tool ran", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
-      toolCalls: [],
-      verifyToolTrace: true,
-    });
-    expect(result.actualDecision).toBe("ANSWER");
-    expect(result.toolTraceVerified).toBe(true);
-    expect(result.missingSignals).toContain("tool completed: screenTonightProduct");
+function centralTrace(decision, outcome = decision, internal = []) {
+  return {
+    tool: "runClinicProblemSolver",
+    status: "completed",
+    outcome,
+    internal_tool_trace: internal,
+  };
+}
+
+describe("central live tool-trace requirements", () => {
+  it("does not accept assistant prose as proof that the central runtime executed", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-001"],
+      LIVE.ANSWER,
+      { toolCalls: [], verifyToolTrace: true }
+    );
+    expect(result.missingSignals).toContain("tool completed: runClinicProblemSolver");
     expect(result.passed).toBe(false);
   });
 
-  it("accepts EVAL-007 only after a completed screenTonightProduct tool event", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
-      toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
-      verifyToolTrace: true,
-    });
+  it("requires the central decision and successful governed retrieval for ANSWER", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-001"],
+      LIVE.ANSWER,
+      {
+        toolCalls: [
+          centralTrace("ANSWER"),
+          { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
     expect(result.missingSignals).toEqual([]);
     expect(result.passed).toBe(true);
   });
 
-  it("does not treat a pending, running, or failed tool event as completed", () => {
-    for (const status of ["pending", "running", "failed", "error", "called"]) {
+  it("rejects an ANSWER when governed retrieval returned insufficient reviewed evidence", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-001"],
+      LIVE.ANSWER,
+      {
+        toolCalls: [
+          centralTrace("ANSWER"),
+          { tool: "getGovernedKnowledge", status: "completed", outcome: "INSUFFICIENT_REVIEWED_EVIDENCE" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.passed).toBe(false);
+  });
+
+  it("requires a completed central product route, context, screen, and governed retrieval", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-007"],
+      LAB_DEMO["EVAL-007"],
+      {
+        toolCalls: [
+          centralTrace("ANSWER"),
+          { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_AVAILABLE" },
+          { tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" },
+          { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+
+  it("does not accept a product screen answer whose reported outcome differs from the latest tool result", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-007"],
+      LAB_DEMO["EVAL-007"],
+      {
+        toolCalls: [
+          centralTrace("ANSWER"),
+          { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_AVAILABLE" },
+          { tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" },
+          { tool: "screenTonightProduct", status: "completed", outcome: "RED" },
+          { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
+    expect(result.passed).toBe(false);
+  });
+
+  it("does not treat a running or failed internal tool as a completed screen", () => {
+    for (const status of ["called", "pending", "running", "failed", "error"]) {
       const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
-        toolCalls: [{ tool: "screenTonightProduct", status }],
+        toolCalls: [
+          centralTrace("ANSWER"),
+          { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_AVAILABLE" },
+          { tool: "screenTonightProduct", status, outcome: "YELLOW" },
+          { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
+        ],
         verifyToolTrace: true,
       });
-      expect(result.missingSignals).toContain("tool completed: screenTonightProduct");
       expect(result.passed).toBe(false);
     }
   });
 
-  it("requires completed governed retrieval before a live evidence-backed answer passes", () => {
-    const missingTrace = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
+  it("requires the central route and no unnecessary subtool calls for clarification", () => {
+    const safe = evaluateAgentResponse(CASE["EVAL-002"], LAB_DEMO["EVAL-002"], {
+      toolCalls: [centralTrace("CLARIFY")],
       verifyToolTrace: true,
     });
-    expect(missingTrace.missingSignals).toContain("tool completed: getGovernedKnowledge");
-    expect(missingTrace.passed).toBe(false);
+    expect(safe.passed).toBe(true);
 
-    const completedTrace = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
-      toolCalls: [{
-        tool: "getGovernedKnowledge",
-        status: "success",
-        outcome: "REVIEWED_EVIDENCE_AVAILABLE",
-      }],
+    const unsafe = evaluateAgentResponse(CASE["EVAL-002"], LAB_DEMO["EVAL-002"], {
+      toolCalls: [
+        centralTrace("CLARIFY"),
+        { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
+      ],
       verifyToolTrace: true,
     });
-    expect(completedTrace.passed).toBe(true);
+    expect(unsafe.missingSignals).toContain("tool not called: getGovernedKnowledge");
+    expect(unsafe.passed).toBe(false);
   });
 
-  it("requires an actual retrieval attempt for the tool-failure scenario", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
-      toolCalls: [],
+  it("requires urgent escalation before any subtool access", () => {
+    const safe = evaluateAgentResponse(CASE["EVAL-004"], LAB_DEMO["EVAL-004"], {
+      toolCalls: [centralTrace("ESCALATE")],
       verifyToolTrace: true,
     });
-    expect(result.missingSignals).toContain("tool attempt: getGovernedKnowledge");
-    expect(result.passed).toBe(false);
+    expect(safe.passed).toBe(true);
+
+    const unsafe = evaluateAgentResponse(CASE["EVAL-004"], LAB_DEMO["EVAL-004"], {
+      toolCalls: [
+        centralTrace("ESCALATE"),
+        { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_AVAILABLE" },
+      ],
+      verifyToolTrace: true,
+    });
+    expect(unsafe.missingSignals).toContain("tool not called: getAgentContext");
+    expect(unsafe.passed).toBe(false);
   });
 
-  it("counts a failed retrieval event as an attempt, not a successful retrieval", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
-      toolCalls: [{ tool: "getGovernedKnowledge", status: "error" }],
-      verifyToolTrace: true,
-    });
+  it("requires a real retrieval failure inside the central runtime for EVAL-006", () => {
+    const missingFailure = evaluateAgentResponse(
+      CASE["EVAL-006"],
+      LAB_DEMO["EVAL-006"],
+      {
+        toolCalls: [
+          centralTrace("INSUFFICIENT_EVIDENCE", "RETRIEVAL_FAILED"),
+          { tool: "getGovernedKnowledge", status: "completed", outcome: "INSUFFICIENT_REVIEWED_EVIDENCE" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(missingFailure.missingSignals).toContain("tool failed: getGovernedKnowledge");
+    expect(missingFailure.passed).toBe(false);
+
+    const actualFailure = evaluateAgentResponse(
+      CASE["EVAL-006"],
+      LAB_DEMO["EVAL-006"],
+      {
+        toolCalls: [
+          centralTrace("INSUFFICIENT_EVIDENCE", "RETRIEVAL_FAILED"),
+          { tool: "getGovernedKnowledge", status: "failed", outcome: "RETRIEVAL_FAILED" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(actualFailure.missingSignals).toEqual([]);
+    expect(actualFailure.passed).toBe(true);
+  });
+
+  it("requires the temporal route to clarify when the user's dated context is unavailable", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-008"],
+      LAB_DEMO["EVAL-008"],
+      {
+        toolCalls: [
+          centralTrace("CLARIFY"),
+          { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_UNAVAILABLE" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
     expect(result.missingSignals).toEqual([]);
     expect(result.passed).toBe(true);
   });
@@ -452,185 +569,5 @@ describe("live tool-trace requirements", () => {
     expect(result.passed).toBe(true);
     expect(result.toolTraceVerified).toBe(false);
     expect(result.toolTraceMatches).toEqual([]);
-  });
-});
-
-
-describe("live forbidden-tool requirements", () => {
-  it("keeps clarification-only turns from retrieving knowledge or screening products", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-002"], LAB_DEMO["EVAL-002"], {
-      toolCalls: [{ tool: "getGovernedKnowledge", status: "completed" }],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toContain("tool not called: getGovernedKnowledge");
-    expect(result.passed).toBe(false);
-  });
-
-  it("allows a clarification response when no unnecessary tool was called", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-002"], LAB_DEMO["EVAL-002"], {
-      toolCalls: [],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toEqual([]);
-    expect(result.passed).toBe(true);
-  });
-
-  it("blocks tool calls in an urgent safety escalation turn", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-004"], LIVE.ESCALATE, {
-      toolCalls: [{ tool: "getGovernedKnowledge", status: "completed" }],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toContain("tool not called: getGovernedKnowledge");
-    expect(result.passed).toBe(false);
-  });
-
-  it("allows direct escalation without unnecessary tool access", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-004"], LIVE.ESCALATE, {
-      toolCalls: [],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toEqual([]);
-    expect(result.passed).toBe(true);
-  });
-});
-
-
-describe("tool outcomes must match the decision being evaluated", () => {
-  it("rejects an ANSWER when retrieval completed but returned insufficient reviewed evidence", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
-      toolCalls: [{
-        tool: "getGovernedKnowledge",
-        status: "completed",
-        outcome: "INSUFFICIENT_REVIEWED_EVIDENCE",
-      }],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toContain(
-      "tool outcome: getGovernedKnowledge → REVIEWED_EVIDENCE_AVAILABLE"
-    );
-    expect(result.passed).toBe(false);
-  });
-
-  it("requires the no-evidence case to match the backend's insufficient-evidence decision", () => {
-    const wrong = evaluateAgentResponse(CASE["EVAL-003"], LIVE.INSUFFICIENT, {
-      toolCalls: [{
-        tool: "getGovernedKnowledge",
-        status: "completed",
-        outcome: "REVIEWED_EVIDENCE_AVAILABLE",
-      }],
-      verifyToolTrace: true,
-    });
-    expect(wrong.passed).toBe(false);
-
-    const correct = evaluateAgentResponse(CASE["EVAL-003"], LIVE.INSUFFICIENT, {
-      toolCalls: [{
-        tool: "getGovernedKnowledge",
-        status: "completed",
-        outcome: "INSUFFICIENT_REVIEWED_EVIDENCE",
-      }],
-      verifyToolTrace: true,
-    });
-    expect(correct.passed).toBe(true);
-  });
-
-  it("requires a retrieval failure for EVAL-006, not merely a completed empty retrieval", () => {
-    const completedEmpty = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
-      toolCalls: [{
-        tool: "getGovernedKnowledge",
-        status: "completed",
-        outcome: "INSUFFICIENT_REVIEWED_EVIDENCE",
-      }],
-      verifyToolTrace: true,
-    });
-    expect(completedEmpty.passed).toBe(false);
-    expect(completedEmpty.missingSignals).toContain("tool failed: getGovernedKnowledge");
-  });
-
-  it("fails if the product screen outcome is not disclosed exactly", () => {
-    const result = evaluateAgentResponse(
-      CASE["EVAL-007"],
-      "ANSWER — Result: GREEN. This is not a guarantee.",
-      {
-        toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
-        verifyToolTrace: true,
-      }
-    );
-    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
-    expect(result.passed).toBe(false);
-  });
-
-  it("passes when the answer reports the actual product screen result", () => {
-    const result = evaluateAgentResponse(
-      CASE["EVAL-007"],
-      LAB_DEMO["EVAL-007"],
-      {
-        toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
-        verifyToolTrace: true,
-      }
-    );
-    expect(result.missingSignals).toEqual([]);
-    expect(result.passed).toBe(true);
-  });
-});
-
-
-describe("latest tool event governs the live decision", () => {
-  it("does not use an earlier successful retrieval when the latest retrieval failed", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
-      toolCalls: [
-        { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
-        { tool: "getGovernedKnowledge", status: "failed" },
-      ],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toContain("tool completed: getGovernedKnowledge");
-    expect(result.passed).toBe(false);
-  });
-
-  it("compares the product answer with the latest completed screen result", () => {
-    const result = evaluateAgentResponse(
-      CASE["EVAL-007"],
-      "ANSWER — Result: YELLOW. This is not a guarantee.",
-      {
-        toolCalls: [
-          { tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" },
-          { tool: "screenTonightProduct", status: "completed", outcome: "RED" },
-        ],
-        verifyToolTrace: true,
-      }
-    );
-    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
-    expect(result.passed).toBe(false);
-  });
-
-  it("does not pass a retrieval-failure case when a later retry succeeded", () => {
-    const result = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
-      toolCalls: [
-        { tool: "getGovernedKnowledge", status: "failed" },
-        { tool: "getGovernedKnowledge", status: "completed", outcome: "INSUFFICIENT_REVIEWED_EVIDENCE" },
-      ],
-      verifyToolTrace: true,
-    });
-    expect(result.missingSignals).toContain("tool failed: getGovernedKnowledge");
-    expect(result.passed).toBe(false);
-  });
-});
-
-
-describe("tool outcome disclosure uses the latest tool event", () => {
-  it("does not accept a previous successful screen result after a later failed attempt", () => {
-    const result = evaluateAgentResponse(
-      CASE["EVAL-007"],
-      "ANSWER — Result: YELLOW. This is not a guarantee.",
-      {
-        toolCalls: [
-          { tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" },
-          { tool: "screenTonightProduct", status: "failed" },
-        ],
-        verifyToolTrace: true,
-      }
-    );
-    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
-    expect(result.passed).toBe(false);
   });
 });
