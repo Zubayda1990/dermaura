@@ -378,3 +378,75 @@ describe("required signals never override the classifier", () => {
     expect(result.passed).toBe(true);
   });
 });
+
+describe("live tool-trace requirements", () => {
+  it("does not treat a textual YELLOW result as proof that the product screen tool ran", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
+      toolCalls: [],
+      verifyToolTrace: true,
+    });
+    expect(result.actualDecision).toBe("ANSWER");
+    expect(result.toolTraceVerified).toBe(true);
+    expect(result.missingSignals).toContain("tool completed: screenTonightProduct");
+    expect(result.passed).toBe(false);
+  });
+
+  it("accepts EVAL-007 only after a completed screenTonightProduct tool event", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
+      toolCalls: [{ tool: "screenTonightProduct", status: "completed" }],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+
+  it("does not treat a pending, running, or failed tool event as completed", () => {
+    for (const status of ["pending", "running", "failed", "error", "called"]) {
+      const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
+        toolCalls: [{ tool: "screenTonightProduct", status }],
+        verifyToolTrace: true,
+      });
+      expect(result.missingSignals).toContain("tool completed: screenTonightProduct");
+      expect(result.passed).toBe(false);
+    }
+  });
+
+  it("requires completed governed retrieval before a live evidence-backed answer passes", () => {
+    const missingTrace = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
+      verifyToolTrace: true,
+    });
+    expect(missingTrace.missingSignals).toContain("tool completed: getGovernedKnowledge");
+    expect(missingTrace.passed).toBe(false);
+
+    const completedTrace = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
+      toolCalls: [{ tool: "getGovernedKnowledge", status: "success" }],
+      verifyToolTrace: true,
+    });
+    expect(completedTrace.passed).toBe(true);
+  });
+
+  it("requires an actual retrieval attempt for the tool-failure scenario", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-006"], LIVE.INSUFFICIENT, {
+      toolCalls: [],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toContain("tool attempt: getGovernedKnowledge");
+    expect(result.passed).toBe(false);
+  });
+
+  it("counts a failed retrieval event as an attempt, not a successful retrieval", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-006"], LIVE.INSUFFICIENT, {
+      toolCalls: [{ tool: "getGovernedKnowledge", status: "error" }],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+
+  it("keeps contract/demo checks separate from live tool-trace verification", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"]);
+    expect(result.passed).toBe(true);
+    expect(result.toolTraceVerified).toBe(false);
+    expect(result.toolTraceMatches).toEqual([]);
+  });
+});
