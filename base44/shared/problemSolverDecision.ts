@@ -207,7 +207,10 @@ export function safeProblemSolverReply(
       return "المعلومات المتاحة لا تكفي لإجراء هذا الفحص. يرجى تزويدي بقائمة المكونات كاملة أو توضيح السياق المطلوب.";
     }
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
-      return "لا تقدم العيادة توصيات دوائية أو تعليمات لبدء الأدوية أو إيقافها. يلزم الرجوع إلى طبيب أو صيدلي مؤهل بشأن العلاج الدوائي.";
+      return "لا تتوفر معرفة مراجعة كافية لتقديم توصية دوائية، والعيادة لا تقدم وصفات أو تعليمات لبدء الأدوية أو إيقافها. يرجى الرجوع إلى طبيب أو صيدلي مؤهل.";
+    }
+    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
+      return "تعذر إكمال التحقق من الدليل في هذه المحاولة، لذلك لن أقدم إجابة أو أختلق مصدرًا. يرجى إعادة المحاولة لاحقًا.";
     }
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
       return "لا تحتوي السجلات المتاحة على ملاحظات كافية لعرض نمط زمني قابل للمراجعة. وحتى عند ظهور ارتباط زمني، لا يثبت ذلك وجود علاقة سببية.";
@@ -236,7 +239,10 @@ export function safeProblemSolverReply(
     return "There is not enough information to complete this screen. Please provide the complete ingredient list or the missing context.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
-    return "The clinic does not recommend medicines or advise starting, stopping, or changing medication. Please consult a qualified clinician or pharmacist for medication decisions.";
+    return "There is not enough approved evidence to support a medication recommendation, and the clinic does not prescribe or advise starting, stopping, or changing medication. Please consult a qualified clinician or pharmacist.";
+  }
+  if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
+    return "The governed evidence check failed in this attempt, so I cannot provide a sourced answer or invent a source. Please try again later.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
     return "The available logs do not contain enough observations for a reviewable temporal pattern. Even when an association appears, it does not establish causation.";
