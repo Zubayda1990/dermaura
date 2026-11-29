@@ -143,3 +143,41 @@ describe("tool result status normalization", () => {
     });
   });
 });
+
+
+describe("tool outcome extraction", () => {
+  it("extracts governed retrieval decisions from result payloads", () => {
+    const trace=extractToolTrace({
+      type:"tool_result",
+      tool_name:"getGovernedKnowledge",
+      output:{decision:"INSUFFICIENT_REVIEWED_EVIDENCE",counts:{returned:0},evidence:[]}
+    });
+    expect(trace[0]).toMatchObject({
+      tool:"getGovernedKnowledge",
+      status:"completed",
+      outcome:"INSUFFICIENT_REVIEWED_EVIDENCE"
+    });
+  });
+
+  it("extracts product screening decisions from JSON string results", () => {
+    const trace=extractToolTrace({
+      type:"tool_result",
+      tool_name:"screenTonightProduct",
+      output:'{"decision":"YELLOW","reason":"Potential routine conflict"}'
+    });
+    expect(trace[0]).toMatchObject({
+      tool:"screenTonightProduct",
+      status:"completed",
+      outcome:"YELLOW"
+    });
+  });
+
+  it("does not infer a tool outcome from arbitrary assistant prose", () => {
+    const trace=extractToolTrace({
+      type:"tool_result",
+      tool_name:"getGovernedKnowledge",
+      output:{success:true,description:"This topic is unknown."}
+    });
+    expect(trace[0].outcome).toBeUndefined();
+  });
+});
