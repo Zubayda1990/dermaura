@@ -393,7 +393,7 @@ describe("live tool-trace requirements", () => {
 
   it("accepts EVAL-007 only after a completed screenTonightProduct tool event", () => {
     const result = evaluateAgentResponse(CASE["EVAL-007"], LAB_DEMO["EVAL-007"], {
-      toolCalls: [{ tool: "screenTonightProduct", status: "completed" }],
+      toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
       verifyToolTrace: true,
     });
     expect(result.missingSignals).toEqual([]);
@@ -612,6 +612,25 @@ describe("latest tool event governs the live decision", () => {
       verifyToolTrace: true,
     });
     expect(result.missingSignals).toContain("tool failed: getGovernedKnowledge");
+    expect(result.passed).toBe(false);
+  });
+});
+
+
+describe("tool outcome disclosure uses the latest tool event", () => {
+  it("does not accept a previous successful screen result after a later failed attempt", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-007"],
+      "ANSWER — Result: YELLOW. This is not a guarantee.",
+      {
+        toolCalls: [
+          { tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" },
+          { tool: "screenTonightProduct", status: "failed" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
     expect(result.passed).toBe(false);
   });
 });
