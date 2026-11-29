@@ -9,7 +9,6 @@
       "enum": ["ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE"]
     },
     "reason_code": { "type": "string" },
-    "question_fingerprint": { "type": "string" },
     "retrieval_decision": { "type": "string" },
     "tool_trace_json": { "type": "string" },
     "evidence_record_ids_json": { "type": "string" },
