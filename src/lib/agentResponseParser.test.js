@@ -196,7 +196,12 @@ describe("central Problem Solver route result", () => {
           trace_id: "trace-1",
           policy_version: "2026-11-29.1",
           audit_committed: true,
-          evidence: [{ record_id: "ZG-TEST-001", status: "approved" }],
+          evidence: [{
+            record_id: "ZG-TEST-001",
+            status: "approved",
+            source_title: "Verified source",
+            source_locator: "Chapter 1, printed p. 4",
+          }],
         }),
       }],
     }]);
@@ -292,3 +297,25 @@ describe("central Problem Solver route result", () => {
     expect(trace.some((event) => event.tool === "getGovernedKnowledge" && event.outcome === "RETRIEVAL_FAILED")).toBe(true);
   });
 });
+
+
+  it("rejects an audited ANSWER with empty or untraceable evidence", () => {
+    const base = {
+      decision: "ANSWER",
+      trace_id: "trace-6",
+      policy_version: "2026-11-29.1",
+      audit_committed: true,
+    };
+    const empty = findClinicProblemSolverResult([{
+      tool_calls: [{ name: "runClinicProblemSolver", status: "completed", results: { ...base, evidence: [] } }],
+    }]);
+    const untraceable = findClinicProblemSolverResult([{
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: { ...base, evidence: [{ record_id: "ZG-001", status: "approved" }] },
+      }],
+    }]);
+    expect(empty).toBeNull();
+    expect(untraceable).toBeNull();
+  });
