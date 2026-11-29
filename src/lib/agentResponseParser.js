@@ -67,6 +67,36 @@ function summarizeToolValue(value) {
   }
 }
 
+function isFailureStatus(status) {
+  return ["failed", "failure", "error"].includes(String(status || "").trim().toLowerCase());
+}
+
+function hasFailurePayload(value, depth = 0) {
+  if (value == null || depth > 3) return false;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    try {
+      return hasFailurePayload(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return /\b(?:error|failed|failure)\b/i.test(trimmed);
+    }
+  }
+  if (typeof value !== "object") return false;
+  if (value.success === false || value.ok === false || isFailureStatus(value.status)) return true;
+  if (value.error != null && value.error !== false && String(value.error).trim() !== "") return true;
+  for (const key of ["output", "result", "results", "content", "details"]) {
+    if (value[key] != null && hasFailurePayload(value[key], depth + 1)) return true;
+  }
+  return false;
+}
+
+function resolveToolStatus(explicitStatus, eventType, payload) {
+  if (isFailureStatus(explicitStatus) || hasFailurePayload(payload)) return "failed";
+  if (typeof explicitStatus === "string" && explicitStatus.trim()) return explicitStatus.trim();
+  return ["tool_result", "tool_response"].includes(eventType) ? "completed" : "called";
+}
+
 /** Extracts a compact, judge-safe trace from tool blocks exposed by the runtime. */
 export function extractToolTrace(messages) {
   const trace = [];
@@ -95,16 +125,15 @@ export function extractToolTrace(messages) {
         value.function?.name ||
         value.action ||
         "tool";
-      const status =
-        value.status ||
-        (type === "tool_result" || type === "tool_response" ? "completed" : "called");
       const rawPayload =
         value.input ??
         value.arguments ??
         value.args ??
         value.output ??
         value.result ??
+        value.results ??
         value.content;
+      const status = resolveToolStatus(value.status, type, value.output ?? value.result ?? value.results ?? value.content);
       const summary = summarizeToolValue(rawPayload);
       const key = JSON.stringify([tool, status, summary]);
       if (!seen.has(key)) {
@@ -121,8 +150,9 @@ export function extractToolTrace(messages) {
           call?.tool_name ||
           call?.function?.name ||
           "tool";
-        const status = call?.status || "called";
-        const summary = summarizeToolValue(call?.arguments ?? call?.input ?? call?.args);
+        const payload = call?.output ?? call?.result ?? call?.results ?? call?.content;
+        const status = resolveToolStatus(call?.status, "tool_call", payload);
+        const summary = summarizeToolValue(call?.arguments ?? call?.input ?? call?.args ?? payload);
         const key = JSON.stringify([tool, status, summary]);
         if (!seen.has(key)) {
           seen.add(key);
