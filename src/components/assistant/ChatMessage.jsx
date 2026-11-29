@@ -6,7 +6,7 @@ import { useLanguage } from "@/lib/LanguageContext";
 const FAILED = ["failed", "error"];
 
 function toolLabel(call, lang) {
-  const name = String(call.name || call.tool || call.tool_name || "").trim().toLowerCase();
+  const name = String(call.name || call.tool || call.tool_name || call.function?.name || "").trim().toLowerCase();
   if (name === "runclinicproblemsolver") {
     return lang === "ar" ? "تم التحقق من مسار القرار" : "Decision route checked";
   }
