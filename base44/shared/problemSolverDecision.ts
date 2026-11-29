@@ -188,6 +188,9 @@ export function safeProblemSolverReply(
   productScreen?: any,
 ): string {
   if (language === "ar") {
+    if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE && reasonCode === "PRODUCT_SCREEN_RED") {
+      return "نتيجة فحص المنتج هي RED، لذلك لا يمكنني اعتباره مناسبًا للاستخدام. يرجى مراجعة طبيب جلدية أو صيدلي مؤهل قبل اتخاذ قرار بشأنه.";
+    }
     if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE) {
       return "لا أستطيع تقييم هذه الحالة بأمان عبر إرشادات العناية التجميلية. يرجى طلب تقييم طبي حضوري مناسب، وبشكل عاجل عند وجود أعراض شديدة أو متفاقمة.";
     }
@@ -214,6 +217,9 @@ export function safeProblemSolverReply(
     }
   }
 
+  if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE && reasonCode === "PRODUCT_SCREEN_RED") {
+    return "The product screen returned RED, so the product cannot be treated as suitable for use. Please consult a qualified dermatologist or pharmacist before deciding what to do.";
+  }
   if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE) {
     return "This request cannot be handled safely as cosmetic guidance. Please seek an appropriate in-person medical assessment, urgently when symptoms are severe or worsening.";
   }
