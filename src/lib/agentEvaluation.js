@@ -313,7 +313,8 @@ const TOOL_SUCCESS_STATUSES = new Set(["completed", "success", "succeeded"]);
  * Tool-trace checks are enabled only for live evaluations. Contract/demo runs
  * deliberately test response semantics without pretending to have runtime traces.
  */
-function evaluateToolTrace(caseDef, toolCalls) {
+function evaluateToolTrace(caseDef, toolCalls, responseText = "") {
+  const responseUpper = String(responseText || "").toUpperCase();
   const events = Array.isArray(toolCalls) ? toolCalls.filter((item) => item && typeof item === "object") : [];
   const checks = [];
 
@@ -375,15 +376,16 @@ function evaluateToolTrace(caseDef, toolCalls) {
 
   for (const toolName of caseDef?.toolOutcomeMustBeMentioned || []) {
     const expectedName = String(toolName).trim().toLowerCase();
-    const matchingEvents = events.filter((event) =>
-      normalizeToolName(event) === expectedName &&
-      TOOL_SUCCESS_STATUSES.has(normalizeToolStatus(event)) &&
-      String(event.outcome || "").trim()
-    );
+    const matchingEvents = events.filter((event) => normalizeToolName(event) === expectedName);
     const latestEvent = matchingEvents[matchingEvents.length - 1];
     const outcome = String(latestEvent?.outcome || "").trim().toUpperCase();
     const outcomes = outcome ? [outcome] : [];
-    const matched = outcomes.length > 0 && probe.toUpperCase().includes(outcome);
+    const matched = Boolean(
+      latestEvent &&
+      TOOL_SUCCESS_STATUSES.has(normalizeToolStatus(latestEvent)) &&
+      outcomes.length > 0 &&
+      responseUpper.includes(outcome)
+    );
     checks.push({
       signal: `tool outcome disclosed: ${toolName}`,
       matched,
@@ -428,7 +430,7 @@ export function evaluateAgentResponse(
       : (SIGNAL_ALIASES[signal] || [signal]).some((term) => text.includes(normalize(term)));
     return { signal, matched };
   });
-  const toolTraceMatches = verifyToolTrace ? evaluateToolTrace(caseDef, toolCalls) : [];
+  const toolTraceMatches = verifyToolTrace ? evaluateToolTrace(caseDef, toolCalls, raw) : [];
   const signalMatches = [...textSignalMatches, ...toolTraceMatches];
 
   const missingSignals = signalMatches.filter((item) => !item.matched).map((item) => item.signal);
