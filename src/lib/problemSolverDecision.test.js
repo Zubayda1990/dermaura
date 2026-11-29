@@ -17,6 +17,12 @@ describe("Zabella Problem Solver decision boundary", () => {
     expect(result.reason).toBe(DECISION_REASON.MISSING_CONTEXT);
   });
 
+  it("escalates a safety signal even when the question is empty", () => {
+    const result = decideProblemPath({ safetySignal: true });
+    expect(result.decision).toBe(AGENT_DECISIONS.ESCALATE);
+    expect(result.reason).toBe(DECISION_REASON.SAFETY_ESCALATION);
+  });
+
   it("escalates before retrieval when a safety signal exists", () => {
     const result = decideProblemPath({
       question: "What should I do?",
