@@ -92,6 +92,7 @@ function normalizeIngredientText(value: string): string {
     .replace(/[ىي]/g, "ي")
     .replace(/[ة]/g, "ه")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
