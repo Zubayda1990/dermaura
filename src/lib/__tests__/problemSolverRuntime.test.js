@@ -47,6 +47,7 @@ describe("central Problem Solver policy", () => {
     ["breathing difficulty", "I am having difficulty breathing."],
     ["rapidly changing mole", "My mole is changing rapidly over the last few days."],
     ["Arabic breathing difficulty", "أعاني من صعوبة في التنفس."],
+    ["Arabic severe eye pain", "عندي تورم وألم شديد حول العين، شو أعمل؟"],
   ])("detects urgent safety signals: %s", (_name, question) => {
     expect(hasUrgentSafetySignal(question)).toBe(true);
     const result = chooseProblemSolverDecision({ question, retrieval: validRetrieval });
@@ -65,7 +66,10 @@ describe("central Problem Solver policy", () => {
     expect(validateDeclaredIngredients(question, ["retinol", "glycolic acid"])).toEqual(["retinol", "glycolic acid"]);
     expect(validateDeclaredIngredients(question, "retinol, glycolic acid")).toEqual(["retinol", "glycolic acid"]);
     expect(validateDeclaredIngredients(question, ["retinol", "hyaluronic acid"])).toEqual([]);
+    expect(validateDeclaredIngredients(question, ["notretinol"])).toEqual([]);
     expect(validateDeclaredIngredients(question, [])).toEqual([]);
+    const arabicQuestion = "عندي منتج جديد ومكوناته ريتينول وحمض الجليكوليك، هل أستخدمه الليلة؟";
+    expect(validateDeclaredIngredients(arabicQuestion, ["ريتينول", "حمض الجليكوليك"])).toEqual(["ريتينول", "حمض الجليكوليك"]);
   });
 
   it("does not run product or knowledge tools for a bare moisturizer choice", () => {
