@@ -170,7 +170,7 @@ export function chooseProblemSolverDecision({
   }
 
   if (isTemporalPatternRequest(question) && temporalStatus !== "reviewable_pattern") {
-    return { decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE, reasonCode: "TEMPORAL_DATA_INSUFFICIENT" };
+    return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "TEMPORAL_DATA_INSUFFICIENT" };
   }
 
   const governed = filterApprovedGovernedEvidence(retrieval);
