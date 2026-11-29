@@ -5,13 +5,13 @@ function splitIngredients(value: string): string[] { return value.split(/[,;|\n]
 const PRESCRIPTION = /tretinoin|adapalene|clindamycin|doxycycline|isotretinoin|hydroquinone|ترتينوين|ادابالين|كليندامايسين|دوكسيسيكلين|ايزوتريتينوين|هيدروكينون/i;
 const PREGNANCY_SENSITIVE = /retin|tretin|adapalen|hydroquin|salicylic acid|phthalate|formaldehyde|oxybenzone|ريتين|ترتين|ادابال|هيدروكينون|حمض الساليسيليك/i;
 const PAIRS = [
-  [/retinol|retinal|retinoid/i, /glycolic acid|glycolic|حمض الجليكوليك/i],
-  [/retinol|retinal|retinoid/i, /lactic acid|lactic|حمض اللاكتيك/i],
-  [/retinol|retinal|retinoid/i, /salicylic acid|salicylic|حمض الساليسيليك/i],
-  [/retinol|retinal|retinoid/i, /benzoyl peroxide|بنزويل بيروكسيد/i],
-  [/retinol|retinal|retinoid/i, /vitamin c|ascorbic acid|فيتامين سي|حمض الاسكوربيك/i],
+  [/retinol|retinal|retinoid|ريتينول|ريتينال|ريتينويد/i, /glycolic acid|glycolic|حمض الجليكوليك/i],
+  [/retinol|retinal|retinoid|ريتينول|ريتينال|ريتينويد/i, /lactic acid|lactic|حمض اللاكتيك/i],
+  [/retinol|retinal|retinoid|ريتينول|ريتينال|ريتينويد/i, /salicylic acid|salicylic|حمض الساليسيليك/i],
+  [/retinol|retinal|retinoid|ريتينول|ريتينال|ريتينويد/i, /benzoyl peroxide|بنزويل بيروكسيد/i],
+  [/retinol|retinal|retinoid|ريتينول|ريتينال|ريتينويد/i, /vitamin c|ascorbic acid|فيتامين سي|فيتامين ج|حمض الاسكوربيك|حمض الأسكوربيك/i],
   [/glycolic acid|glycolic|حمض الجليكوليك/i, /salicylic acid|salicylic|حمض الساليسيليك/i],
-  [/benzoyl peroxide|بنزويل بيروكسيد/i, /vitamin c|ascorbic acid|فيتامين سي/i],
+  [/benzoyl peroxide|بنزويل بيروكسيد/i, /vitamin c|ascorbic acid|فيتامين سي|فيتامين ج|حمض الاسكوربيك|حمض الأسكوربيك/i],
 ];
 function findConflict(ingredients: string[], routine: string[]) {
   const combined = [...ingredients, ...routine];
