@@ -6,20 +6,30 @@ import {
   hasGovernedEvidence,
 } from "./problemSolverDecision";
 
-const approvedEvidence = {
-  reviewStatus: "approved",
-  evidenceStatus: "direct",
-  locatorStatus: "verified",
-  discoveryOnly: false,
-  sufficientForCompleteClaim: true,
+const approvedEntry = {
+  record_type: "knowledge_entry",
+  record_id: "ZG-SKIN-001",
+  status: "approved",
+  source_title: "Verified skincare textbook",
+  source_locator: "Chapter 2, printed p. 14",
 };
 
-const governedApiShape = {
+const approvedClaim = {
+  record_type: "knowledge_claim",
+  record_id: "ZG-CLAIM-001",
   status: "approved",
+  source_id: "SRC-BOOK-001",
+  source_title: "Verified skincare textbook",
+  source_locator: "Chapter 2, printed p. 14",
+  quoted_evidence: "A verbatim source passage.",
   evidence_status: "direct",
   locator_verification_status: "verified",
-  discovery_only: false,
-  sufficient_for_complete_claim: true,
+};
+
+const successfulRetrieval = {
+  decision: "REVIEWED_EVIDENCE_AVAILABLE",
+  counts: { eligible_entries: 1, eligible_claims: 0, returned: 1 },
+  evidence: [approvedEntry],
 };
 
 describe("Zabella Problem Solver decision boundary", () => {
@@ -40,7 +50,7 @@ describe("Zabella Problem Solver decision boundary", () => {
       question: "",
       safetySignal: true,
       requiredContextMissing: true,
-      evidence: approvedEvidence,
+      retrieval: successfulRetrieval,
     });
     expect(result.decision).toBe(AGENT_DECISIONS.ESCALATE);
   });
@@ -49,88 +59,110 @@ describe("Zabella Problem Solver decision boundary", () => {
     const result = decideProblemPath({
       question: "Which moisturizer should I use?",
       requiredContextMissing: true,
-      evidence: approvedEvidence,
+      retrieval: successfulRetrieval,
     });
     expect(result.decision).toBe(AGENT_DECISIONS.CLARIFY);
   });
 
-  it("withholds when evidence is absent, malformed, or not an object", () => {
+  it("withholds when the retrieval result is absent, failed, or empty", () => {
     expect(hasGovernedEvidence(null)).toBe(false);
-    expect(hasGovernedEvidence([])).toBe(false);
-    expect(hasGovernedEvidence("approved")).toBe(false);
-
-    const result = decideProblemPath({
-      question: "What ingredient does this claim support?",
-    });
-    expect(result.decision).toBe(AGENT_DECISIONS.INSUFFICIENT_EVIDENCE);
+    expect(hasGovernedEvidence({ decision: "INSUFFICIENT_REVIEWED_EVIDENCE", evidence: [] })).toBe(false);
+    expect(hasGovernedEvidence({ decision: "REVIEWED_EVIDENCE_AVAILABLE", evidence: [] })).toBe(false);
+    expect(hasGovernedEvidence({ decision: "REVIEWED_EVIDENCE_AVAILABLE", evidence: "not-an-array" })).toBe(false);
+    expect(hasGovernedEvidence({ error: "retrieval failed" })).toBe(false);
   });
 
   it.each([
-    ["unreviewed status", { reviewStatus: "pending" }],
-    ["missing review status", { reviewStatus: undefined }],
-    ["indirect evidence", { evidenceStatus: "partial" }],
-    ["unverified locator", { locatorStatus: "unverified" }],
-    ["missing discovery flag", { discoveryOnly: undefined }],
-    ["discovery-only material", { discoveryOnly: true }],
-    ["incomplete claim evidence", { sufficientForCompleteClaim: false }],
-    ["missing completeness attestation", { sufficientForCompleteClaim: undefined }],
-  ])("withholds when the evidence gate fails: %s", (_label, override) => {
+    ["pending status", { ...approvedEntry, status: "pending" }],
+    ["missing review status", { ...approvedEntry, status: undefined }],
+    ["missing record id", { ...approvedEntry, record_id: "" }],
+    ["missing source title", { ...approvedEntry, source_title: "" }],
+    ["missing source locator", { ...approvedEntry, source_locator: "" }],
+    ["unknown record type", { ...approvedEntry, record_type: "drive_discovery" }],
+  ])("withholds an ineligible record: %s", (_label, record) => {
     const result = decideProblemPath({
-      question: "What does the reviewed source support?",
-      evidence: { ...approvedEvidence, ...override },
-    });
-    expect(result.decision).toBe(AGENT_DECISIONS.INSUFFICIENT_EVIDENCE);
-  });
-
-  it("accepts the snake_case fields returned by the governed backend projection", () => {
-    const result = decideProblemPath({
-      question: "What does the reviewed source support?",
-      evidence: governedApiShape,
-    });
-    expect(result.decision).toBe(AGENT_DECISIONS.ANSWER);
-    expect(result.reason).toBe(DECISION_REASON.EVIDENCE_READY);
-  });
-
-  it("withholds conditional evidence until its conditions are explicitly satisfied", () => {
-    const result = decideProblemPath({
-      question: "What does the conditional source support?",
-      evidence: {
-        ...approvedEvidence,
-        reviewStatus: "conditional",
+      question: "What does this source support?",
+      retrieval: {
+        decision: "REVIEWED_EVIDENCE_AVAILABLE",
+        evidence: [record],
       },
     });
     expect(result.decision).toBe(AGENT_DECISIONS.INSUFFICIENT_EVIDENCE);
   });
 
-  it("accepts conditional evidence only when its conditions are explicitly satisfied", () => {
-    const result = decideProblemPath({
-      question: "What does the conditional source support?",
-      evidence: {
-        ...approvedEvidence,
-        reviewStatus: "conditional",
-        conditionalConditionsSatisfied: true,
-      },
-    });
-    expect(result.decision).toBe(AGENT_DECISIONS.ANSWER);
+  it("requires direct evidence, a verified locator, and a quote for claims", () => {
+    const incompleteClaim = {
+      ...approvedClaim,
+      evidence_status: "partial",
+      locator_verification_status: "unverified",
+      quoted_evidence: "",
+    };
+    expect(hasGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [incompleteClaim],
+    })).toBe(false);
   });
 
-  it("does not treat a Google Drive discovery result as reviewed evidence", () => {
-    const result = decideProblemPath({
-      question: "What does this Drive source say?",
-      evidence: {
-        ...approvedEvidence,
-        discoveryOnly: true,
-      },
-    });
-    expect(result.decision).toBe(AGENT_DECISIONS.INSUFFICIENT_EVIDENCE);
-  });
-
-  it("answers only when every required evidence gate is satisfied", () => {
+  it("accepts the actual governed knowledge-entry response shape", () => {
     const result = decideProblemPath({
       question: "What is supported by this reviewed source?",
-      evidence: approvedEvidence,
+      retrieval: successfulRetrieval,
     });
     expect(result.decision).toBe(AGENT_DECISIONS.ANSWER);
     expect(result.reason).toBe(DECISION_REASON.EVIDENCE_READY);
+  });
+
+  it("accepts a claim only with its traceable direct-evidence fields", () => {
+    expect(hasGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [approvedClaim],
+    })).toBe(true);
+  });
+
+  it("blocks conditional evidence until its recorded conditions are checked", () => {
+    const conditionalClaim = {
+      ...approvedClaim,
+      status: "conditional",
+      applies_only_when: "The stated use conditions are met.",
+    };
+    expect(hasGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [conditionalClaim],
+    })).toBe(false);
+
+    expect(hasGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [conditionalClaim],
+    }, { "ZG-CLAIM-001": true })).toBe(true);
+  });
+
+  it("blocks a conditional entry because it has no recorded applicability condition", () => {
+    const conditionalEntry = { ...approvedEntry, status: "conditional" };
+    expect(hasGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [conditionalEntry],
+    }, { "ZG-SKIN-001": true })).toBe(false);
+  });
+
+  it("does not treat Drive discovery as governed evidence", () => {
+    const result = decideProblemPath({
+      question: "What does this Drive file say?",
+      retrieval: {
+        decision: "REVIEWED_EVIDENCE_AVAILABLE",
+        evidence: [{ ...approvedEntry, record_type: "drive_discovery" }],
+      },
+    });
+    expect(result.decision).toBe(AGENT_DECISIONS.INSUFFICIENT_EVIDENCE);
+  });
+
+  it("requires every returned item to satisfy the governed record contract", () => {
+    const result = decideProblemPath({
+      question: "What is supported by these sources?",
+      retrieval: {
+        decision: "REVIEWED_EVIDENCE_AVAILABLE",
+        evidence: [approvedEntry, { ...approvedEntry, record_id: "ZG-SKIN-002", status: "draft" }],
+      },
+    });
+    expect(result.decision).toBe(AGENT_DECISIONS.INSUFFICIENT_EVIDENCE);
   });
 });
