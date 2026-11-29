@@ -180,6 +180,20 @@ export function extractToolTrace(messages) {
         seen.add(key);
         trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}), ...(outcome ? { outcome } : {}) });
       }
+
+      // Runtime wrappers may serialize structured function output as JSON text.
+      // Parse only explicit tool-result fields, never ordinary assistant prose.
+      const resultPayload = value.output ?? value.result ?? value.results ?? value.content;
+      if (typeof resultPayload === "string") {
+        try {
+          const parsed = JSON.parse(resultPayload);
+          if (parsed && typeof parsed === "object") visit(parsed, depth + 1);
+        } catch {
+          // Non-JSON tool output is not interpreted as nested trace data.
+        }
+      } else if (resultPayload && typeof resultPayload === "object") {
+        visit(resultPayload, depth + 1);
+      }
     }
 
     if (Array.isArray(value.tool_calls)) {
@@ -198,6 +212,16 @@ export function extractToolTrace(messages) {
         if (!seen.has(key)) {
           seen.add(key);
           trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}), ...(outcome ? { outcome } : {}) });
+        }
+        if (typeof payload === "string") {
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed && typeof parsed === "object") visit(parsed, depth + 1);
+          } catch {
+            // Non-JSON tool output is not interpreted as nested trace data.
+          }
+        } else if (payload && typeof payload === "object") {
+          visit(payload, depth + 1);
         }
       });
     }
