@@ -555,7 +555,7 @@ describe("central live tool-trace requirements", () => {
       {
         toolCalls: [
           centralTrace("CLARIFY"),
-          { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_UNAVAILABLE" },
+          { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_AVAILABLE" },
         ],
         verifyToolTrace: true,
       }
