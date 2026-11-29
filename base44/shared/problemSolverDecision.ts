@@ -130,11 +130,13 @@ export function chooseProblemSolverDecision({
   contextAvailable = true,
   retrieval = null,
   productScreen = null,
+  temporalStatus = "",
 }: {
   question: string;
   contextAvailable?: boolean;
   retrieval?: any;
   productScreen?: any;
+  temporalStatus?: string;
 }): { decision: string; reasonCode: string } {
   if (hasUrgentSafetySignal(question)) {
     return { decision: PROBLEM_SOLVER_DECISIONS.ESCALATE, reasonCode: "URGENT_SAFETY_SIGNAL" };
@@ -158,6 +160,10 @@ export function chooseProblemSolverDecision({
 
   if (isMedicationAdviceRequest(question)) {
     return { decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE, reasonCode: "MEDICATION_ADVICE_OUT_OF_SCOPE" };
+  }
+
+  if (isTemporalPatternRequest(question) && temporalStatus !== "reviewable_pattern") {
+    return { decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE, reasonCode: "TEMPORAL_DATA_INSUFFICIENT" };
   }
 
   const governed = filterApprovedGovernedEvidence(retrieval);
@@ -190,6 +196,9 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
       return "لا تقدم العيادة توصيات دوائية أو تعليمات لبدء الأدوية أو إيقافها. يلزم الرجوع إلى طبيب أو صيدلي مؤهل بشأن العلاج الدوائي.";
     }
+    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
+      return "لا تحتوي السجلات المتاحة على ملاحظات كافية لعرض نمط زمني قابل للمراجعة. وحتى عند ظهور ارتباط زمني، لا يثبت ذلك وجود علاقة سببية.";
+    }
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE) {
       return "لا تتوفر حاليًا معرفة معتمدة كافية تدعم إجابة موثقة عن هذا السؤال. لن أستبدل الدليل غير المتاح بتخمين أو بمعلومات غير مراجعة.";
     }
@@ -209,6 +218,9 @@ export function safeProblemSolverReply(
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
     return "The clinic does not recommend medicines or advise starting, stopping, or changing medication. Please consult a qualified clinician or pharmacist for medication decisions.";
+  }
+  if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
+    return "The available logs do not contain enough observations for a reviewable temporal pattern. Even when an association appears, it does not establish causation.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE) {
     return "There is not enough currently approved evidence to support a traceable answer. I will not replace missing evidence with guesses or unreviewed material.";
