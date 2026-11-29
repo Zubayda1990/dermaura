@@ -35,8 +35,8 @@ const TEMPORAL_PATTERNS = [
 ];
 
 const PRODUCT_SCREEN_PATTERNS = [
-  /(?:new product|ingredient list|ingredients|use it tonight|use tonight|current routine|combine with my routine)/i,
-  /(?:منتج جديد|قائمة المكونات|مكونات المنتج|أستخدمه الليلة|استخدمه الليلة|الروتين الحالي|أضيفه للروتين|أخلطه مع الروتين)/i,
+  /(?:new product|ingredient list|use it tonight|use tonight|screen.*(?:routine|tonight)|check.*(?:routine|compatibility)|combine with my routine)/i,
+  /(?:منتج جديد|قائمة المكونات.*(?:الليلة|الروتين)|أستخدمه الليلة|استخدمه الليلة|هل يناسب.*الروتين|الروتين الحالي|أضيفه للروتين|أخلطه مع الروتين)/i,
 ];
 
 const MEDICATION_ADVICE_PATTERNS = [
