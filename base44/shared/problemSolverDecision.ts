@@ -202,7 +202,7 @@ export function chooseProblemSolverDecision({
     return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "PRODUCT_CHOICE_CONTEXT_MISSING" };
   }
 
-  if ((needsPersonalContext(question) || isProductScreenRequest(question)) && !contextAvailable) {
+  if ((needsPersonalContext(question) || isProductScreenRequest(question) || isTemporalPatternRequest(question)) && !contextAvailable) {
     return {
       decision: PROBLEM_SOLVER_DECISIONS.CLARIFY,
       reasonCode: isTemporalPatternRequest(question) ? "TEMPORAL_CONTEXT_UNAVAILABLE" : "PATIENT_CONTEXT_UNAVAILABLE",
