@@ -8,9 +8,20 @@ export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
 });
 
 const URGENT_PATTERNS = [
-  /\b(?:bleeding|bleed|pain|painful|blister(?:ing|s)?|pus|fever|allergic reaction|anaphylaxis|breathing difficulty|shortness of breath|rapidly changing mole|new mole|spreading rash|facial swelling|eye swelling|swelling around (?:the )?eyes?)\b/i,
-  /(?:نزيف|ينزف|ألم|مؤلم|فقاعات|بثور مائية|قيح|صديد|حمى|حمّى|تفاعل تحسسي|حساسية شديدة|صعوبة في التنفس|ضيق التنفس|شامة جديدة|شامة تتغير|تغير الشامة|طفح ينتشر|انتشار الطفح|تورم الوجه|تورم العين|انتفاخ الوجه|انتفاخ العين|تورم حول العين)/i,
-  /(?:severe|severely|urgent|urgently|immediately|emergency|rapid(?:ly)? worsening|vision change|vision loss)/i,
+  /\b(?:difficulty breathing|shortness of breath|throat swelling|tongue swelling|anaphylaxis|fainting|vision loss|sudden vision (?:loss|change))\b/i,
+  /(?:صعوبة في التنفس|ضيق التنفس|تورم الحلق|انتفاخ الحلق|تورم اللسان|انتفاخ اللسان|حساسية مفرطة|صدمة تحسسية|إغماء|فقدان البصر|فقدان الرؤية|تغير مفاجئ في الرؤية)/i,
+  /\b(?:eye|eyelid|facial|throat|tongue) swelling\b|\bswelling around (?:the )?(?:eyes|face|throat)\b/i,
+  /(?:تورم الوجه|انتفاخ الوجه|تورم العين|انتفاخ العين|تورم حول العين|انتفاخ حول العين|تورم الحلق|تورم اللسان)/i,
+  /\b(?:rapidly spreading rash|rash spreading quickly|rapidly worsening rash)\b|\b(?:rash|skin infection).{0,35}\b(?:fever|pus)\b|\b(?:fever|pus).{0,35}\b(?:rash|skin infection)\b/i,
+  /(?:طفح ينتشر بسرعة|طفح سريع الانتشار|طفح يتفاقم بسرعة|طفح|التهاب جلدي).{0,35}(?:حمى|حمّى|قيح|صديد)|(?:حمى|حمّى|قيح|صديد).{0,35}(?:طفح|التهاب جلدي)/i,
+  /\b(?:heavy|uncontrolled|persistent|unexplained|severe) bleeding\b|\bbleeding that (?:will not|won't) stop\b|\bbleeding from (?:a )?mole\b/i,
+  /(?:نزيف شديد|نزيف غزير|نزيف لا يتوقف|نزيف مستمر|نزيف من شامة)/i,
+  /\b(?:severe|intense|unbearable) (?:skin )?pain\b|\bpain (?:is|feels) (?:severe|unbearable)\b/i,
+  /(?:ألم شديد|ألم جلدي شديد|ألم لا يحتمل|ألم غير محتمل)/i,
+  /\b(?:rapidly changing|changing rapidly|changing quickly) (?:mole|spot)\b|\b(?:mole|spot) (?:is )?(?:rapidly changing|changing quickly)\b/i,
+  /(?:شامة|خال).{0,24}(?:تتغير بسرعة|تغير سريع|تتبدل بسرعة)/i,
+  /\b(?:widespread|extensive) blistering\b|\bblisters? (?:inside|around) (?:the )?(?:mouth|eyes|genitals)\b/i,
+  /(?:فقاعات منتشرة|بثور مائية منتشرة|فقاعات داخل الفم|فقاعات حول العين|فقاعات في المنطقة التناسلية)/i,
 ];
 
 const PRODUCT_CHOICE_PATTERNS = [
@@ -70,6 +81,46 @@ export function isTemporalPatternRequest(question: string): boolean {
 
 export function isProductScreenRequest(question: string): boolean {
   return PRODUCT_SCREEN_PATTERNS.some((pattern) => pattern.test(question));
+}
+
+function normalizeIngredientText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[ىي]/g, "ي")
+    .replace(/[ة]/g, "ه")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * Accept ingredient names only when each name is explicitly present in the
+ * user's question. The model may structure the list, but may not invent or
+ * translate ingredients before the compatibility screen sees them.
+ */
+export function validateDeclaredIngredients(question: string, value: unknown): string[] {
+  const raw = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,;|\n]+/)
+      : [];
+  if (raw.length === 0 || raw.length > 20 || raw.some((item) => typeof item !== "string")) return [];
+
+  const normalizedQuestion = normalizeIngredientText(question);
+  const seen = new Set<string>();
+  const ingredients: string[] = [];
+  for (const rawItem of raw) {
+    const ingredient = text(rawItem);
+    if (!ingredient || ingredient.length > 100) return [];
+    const normalized = normalizeIngredientText(ingredient);
+    if (normalized.length < 2 || !normalizedQuestion.includes(normalized)) return [];
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    ingredients.push(ingredient);
+  }
+  return ingredients;
 }
 
 function text(value: unknown): string {
@@ -203,6 +254,9 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PATIENT_CONTEXT_UNAVAILABLE") {
       return "لا تتوفر لديّ معلومات كافية عن ملفك أو روتينك الحالي. ما التفاصيل الأساسية المتعلقة ببشرتك وروتينك التي ترغبين في مشاركتها؟";
     }
+    if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_INGREDIENTS_REQUIRED") {
+      return "لم تصل قائمة المكونات بصورة منفصلة أو لم تطابق الأسماء المذكورة في سؤالك. أرسلي أسماء المكونات كما هي مكتوبة على العبوة، مفصولة بفواصل، حتى لا أفحص مكونات غير مؤكدة.";
+    }
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
       return "المعلومات المتاحة لا تكفي لإجراء هذا الفحص. يرجى تزويدي بقائمة المكونات كاملة أو توضيح السياق المطلوب.";
     }
@@ -234,6 +288,9 @@ export function safeProblemSolverReply(
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PATIENT_CONTEXT_UNAVAILABLE") {
     return "Your saved profile or current routine is not available for this check. Please share the relevant skin and routine context first.";
+  }
+  if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_INGREDIENTS_REQUIRED") {
+    return "The ingredient names did not arrive as a separate, verifiable list. Please resend the names exactly as printed on the package, separated by commas, so the screen does not check unconfirmed ingredients.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
     return "There is not enough information to complete this screen. Please provide the complete ingredient list or the missing context.";
