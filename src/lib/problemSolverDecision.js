@@ -23,19 +23,20 @@ export function decideProblemPath({
   requiredContextMissing = false,
   evidence = null,
 } = {}) {
-  if (!hasText(question)) {
-    return {
-      decision: AGENT_DECISIONS.CLARIFY,
-      reason: DECISION_REASON.MISSING_CONTEXT,
-      explanation: "A usable question is required before retrieval or advice.",
-    };
-  }
-
+  // Safety always takes precedence over clarification or retrieval.
   if (safetySignal === true) {
     return {
       decision: AGENT_DECISIONS.ESCALATE,
       reason: DECISION_REASON.SAFETY_ESCALATION,
       explanation: "The request has a safety signal requiring escalation.",
+    };
+  }
+
+  if (!hasText(question)) {
+    return {
+      decision: AGENT_DECISIONS.CLARIFY,
+      reason: DECISION_REASON.MISSING_CONTEXT,
+      explanation: "A usable question is required before retrieval or advice.",
     };
   }
 
