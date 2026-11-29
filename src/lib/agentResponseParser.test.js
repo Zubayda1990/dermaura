@@ -197,10 +197,12 @@ describe("central Problem Solver route result", () => {
           policy_version: "2026-11-29.1",
           audit_committed: true,
           evidence: [{
+            record_type: "knowledge_entry",
             record_id: "ZG-TEST-001",
             status: "approved",
             source_title: "Verified source",
             source_locator: "Chapter 1, printed p. 4",
+            scientific_information: "An approved educational statement.",
           }],
         }),
       }],
