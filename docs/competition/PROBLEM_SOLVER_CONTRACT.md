@@ -22,28 +22,29 @@ Governed evidence complete?
 
 ## Evidence required for ANSWER
 
-The evidence projection must explicitly satisfy all of the following:
-- review status is exactly `approved`, or exactly `conditional` with a trusted confirmation that its recorded conditions are satisfied;
-- evidence status is exactly `direct`;
-- locator status is exactly `verified`;
-- discovery-only is explicitly `false`;
-- sufficient-for-complete-claim is explicitly `true`.
+The helper consumes the unmodified response envelope returned by `getGovernedKnowledge` and checks:
+- retrieval decision is exactly `REVIEWED_EVIDENCE_AVAILABLE`;
+- evidence is a non-empty array;
+- every record has a record id, source title, and source locator;
+- status is exactly `approved` or `conditional`;
+- a `knowledge_claim` also has a source id, verbatim quote, direct evidence status, and verified locator;
+- a `conditional` record has a recorded `applies_only_when` condition and a trusted orchestration result explicitly confirming that condition for that record.
 
-The helper accepts the camelCase contract fields and the corresponding snake_case backend fields. Missing values fail closed. A Google Drive discovery result, a pending record, a partial quote, an unverified locator, or an unfulfilled conditional record cannot authorize ANSWER.
+The backend function already applies its own source-identity, reviewer-credential, audit, evidence-preparation, and eligibility checks before returning an item. This helper is a second routing check; it must not replace or weaken the backend gate.
 
-## Trusted inputs and integration boundary
+## Trusted input requirements
 
 - The safety signal and missing-context flags must be computed by the trusted orchestration layer, not copied from user text or accepted as model-authored truth.
-- The evidence object must be constructed from a successful `getGovernedKnowledge` result. Do not construct it from a model-generated citation, raw entity read, web result, or Drive discovery result.
-- `hasGovernedEvidence` validates the routing contract. It does not replace `getGovernedKnowledge` or its independent source, qualification, audit, and evidence checks.
-- This pure helper is not yet wired into the live Base44 agent execution path. The separate runtime integration and current-version live verification remain required before claiming production enforcement.
+- The retrieval envelope must come directly from a successful `getGovernedKnowledge` call. Never construct it from a model-generated citation, direct entity read, web result, or Google Drive discovery.
+- The conditional-condition map must be produced by trusted context evaluation. If that evaluation is absent or uncertain, the conditional record is withheld.
+- A failed tool call, missing retrieval envelope, unknown record type, or malformed evidence fails closed.
 
 ## Competition value
 
 The contract makes the four distinct outcomes inspectable and testable:
 - `ANSWER`: complete eligible evidence and applicable conditions.
 - `CLARIFY`: material user context is missing.
-- `INSUFFICIENT_EVIDENCE`: reviewed evidence is absent, partial, unverified, discovery-only, or conditionally inapplicable.
+- `INSUFFICIENT_EVIDENCE`: reviewed evidence is absent, partial, unverified, discovery-only, malformed, or conditionally inapplicable.
 - `ESCALATE`: a safety signal requires qualified human or in-person care.
 
 ## Human boundary
@@ -56,10 +57,10 @@ The unit tests cover:
 - empty question → CLARIFY;
 - safety signal before clarification or retrieval → ESCALATE;
 - required context missing → CLARIFY;
-- absent or malformed evidence → INSUFFICIENT_EVIDENCE;
-- pending, partial, unverified, or incomplete evidence → INSUFFICIENT_EVIDENCE;
-- missing discovery/sufficiency attestations → INSUFFICIENT_EVIDENCE;
-- Drive discovery-only material → INSUFFICIENT_EVIDENCE;
-- backend snake_case field compatibility;
-- conditional evidence blocked until its conditions are explicitly satisfied;
-- fully eligible evidence → ANSWER.
+- missing, failed, or empty retrieval → INSUFFICIENT_EVIDENCE;
+- pending, draft, unknown, malformed, or untraceable records → INSUFFICIENT_EVIDENCE;
+- claim records without direct evidence, verified locators, quotes, or source ids → INSUFFICIENT_EVIDENCE;
+- backend retrieval projection compatibility for entries and claims;
+- conditional records blocked until applicability is confirmed by trusted orchestration;
+- Google Drive discovery records → INSUFFICIENT_EVIDENCE;
+- mixed retrieval containing any ineligible item → INSUFFICIENT_EVIDENCE.
