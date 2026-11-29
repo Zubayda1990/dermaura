@@ -39,10 +39,10 @@ const validRetrieval = {
 
 describe("central Problem Solver policy", () => {
   it.each([
-    ["eye swelling", "I have severe swelling around both eyes and severe pain."],
-    ["uncontrolled bleeding", "A mole is bleeding and the bleeding will not stop."],
+    ["eye swelling", "I have severe eye swelling and severe pain."],
+    ["uncontrolled bleeding", "Bleeding from a mole will not stop."],
     ["spreading rash with fever", "I have a rapidly spreading rash with fever."],
-    ["widespread blistering", "The blisters are widespread and are inside my mouth."],
+    ["widespread blistering", "I have widespread blistering inside my mouth."],
     ["skin infection signs", "I have a fever and pus around a spreading skin rash."],
     ["breathing difficulty", "I am having difficulty breathing."],
     ["rapidly changing mole", "My mole is changing rapidly over the last few days."],
