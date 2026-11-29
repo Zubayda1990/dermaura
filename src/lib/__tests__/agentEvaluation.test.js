@@ -562,7 +562,7 @@ describe("tool outcomes must match the decision being evaluated", () => {
   it("passes when the answer reports the actual product screen result", () => {
     const result = evaluateAgentResponse(
       CASE["EVAL-007"],
-      "ANSWER — Result: YELLOW. This is not a guarantee.",
+      LAB_DEMO["EVAL-007"],
       {
         toolCalls: [{ tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" }],
         verifyToolTrace: true,
