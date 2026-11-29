@@ -22,6 +22,10 @@ export default async function(req: Request): Promise<Response> {
   try {
     if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me().catch((error: any) =>
+      error?.status === 401 ? null : Promise.reject(error)
+    );
+    if (!user?.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
     const body = await req.json().catch(() => ({}));
     const ingredientText = text(body?.ingredients);
     if (ingredientText.length < 3) return Response.json({ decision: "UNKNOWN", reason: "Ingredient data is insufficient for screening.", checked: [] });
@@ -29,8 +33,6 @@ export default async function(req: Request): Promise<Response> {
     if (ingredients.some((item) => PRESCRIPTION.test(item))) return Response.json({
       decision: "RED", reason: "A prescription-related active was identified. Do not turn this screening into a medication recommendation; refer to a qualified professional.", checked: ingredients
     });
-    let user: any = null;
-    try { user = await base44.auth.me(); } catch {}
     let allergies: string[] = [], pregnancy = false, routine: string[] = [];
     if (user?.id) {
       const profiles = await base44.asServiceRole.entities.SkinProfile.filter({ created_by_id: user.id }, "-created_date", 1);
