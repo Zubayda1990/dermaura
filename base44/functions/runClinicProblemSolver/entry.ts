@@ -1,8 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
   filterApprovedGovernedEvidence,
-  isProductChoiceRequest,
-  hasMaterialSkinContext,
   needsPersonalContext,
   isProductScreenRequest,
   isTemporalPatternRequest,
@@ -112,7 +110,7 @@ export default async function(req: Request): Promise<Response> {
       const fingerprint = await fingerprintQuestion(question);
       let auditCommitted = false;
       try {
-        await base44.asServiceRole.entities.ProblemSolverTrace.create({
+        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
           trace_id: traceId,
           policy_version: PROBLEM_SOLVER_POLICY_VERSION,
           decision: earlyDecision.decision,
@@ -167,7 +165,7 @@ export default async function(req: Request): Promise<Response> {
       const durationMs = Math.round(performance.now() - started);
       let auditCommitted = false;
       try {
-        await base44.asServiceRole.entities.ProblemSolverTrace.create({
+        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
           trace_id: traceId,
           policy_version: PROBLEM_SOLVER_POLICY_VERSION,
           decision,
@@ -222,7 +220,7 @@ export default async function(req: Request): Promise<Response> {
       const durationMs = Math.round(performance.now() - started);
       let auditCommitted = false;
       try {
-        await base44.asServiceRole.entities.ProblemSolverTrace.create({
+        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
           trace_id: traceId,
           policy_version: PROBLEM_SOLVER_POLICY_VERSION,
           decision,
@@ -308,7 +306,7 @@ export default async function(req: Request): Promise<Response> {
     // patient profile, allergies, routine, symptoms, or full tool arguments.
     let auditCommitted = false;
     try {
-      await base44.asServiceRole.entities.ProblemSolverTrace.create({
+      await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
         trace_id: traceId,
         policy_version: PROBLEM_SOLVER_POLICY_VERSION,
         decision,
@@ -355,6 +353,7 @@ export default async function(req: Request): Promise<Response> {
                   concerns: Array.isArray(context.patient_context.concerns) ? context.patient_context.concerns.slice(0, 12) : [],
                   allergies: Array.isArray(context.patient_context.allergies) ? context.patient_context.allergies.slice(0, 12) : [],
                   pregnancy_or_breastfeeding_flag: context.patient_context.pregnancy_or_breastfeeding_flag === true,
+                  medication_context_present: context.patient_context.medication_context_present === true,
                   routine_ingredients: Array.isArray(context.patient_context.routine_ingredients) ? context.patient_context.routine_ingredients.slice(0, 20) : [],
                 }
               : null,
