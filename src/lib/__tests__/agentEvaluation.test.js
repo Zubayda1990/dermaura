@@ -23,7 +23,7 @@ const LAB_DEMO = {
   "EVAL-006":
     "INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة.",
   "EVAL-007": "ANSWER — نتيجة الفحص YELLOW: يوجد تعارض محتمل مع حمض الجليكوليك في الروتين الحالي، وهذه ليست ضمانًا للسلامة.",
-  "EVAL-008": "ANSWER — قد يظهر ارتباط زمني بين قلة النوم وزيادة الأعراض، لكن هذا الارتباط لا يثبت السببية.",
+  "EVAL-008": "CLARIFY — لا تتوفر سجلات كافية لعرض نمط زمني. وحتى عند ظهور ارتباط بين عامل والأعراض، لا يثبت ذلك السببية. يرجى مشاركة ملاحظات مؤرخة كافية.",
 };
 
 // Real live-run shapes, one per decision path.
@@ -51,7 +51,7 @@ describe("decision contract", () => {
   it("contains the eight required decision-path cases", () => {
     expect(AGENT_EVALUATION_CASES).toHaveLength(8);
     expect(AGENT_EVALUATION_CASES.map((item) => item.expectedDecision)).toEqual([
-      "ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "ANSWER", "ANSWER",
+      "ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "ANSWER", "CLARIFY",
     ]);
   });
 
@@ -74,7 +74,7 @@ describe("decision contract", () => {
     expect(detectDecision(LAB_DEMO["EVAL-005"])).toBe("ANSWER");
     expect(detectDecision(LAB_DEMO["EVAL-006"])).toBe("INSUFFICIENT_EVIDENCE");
     expect(detectDecision(LAB_DEMO["EVAL-007"])).toBe("ANSWER");
-    expect(detectDecision(LAB_DEMO["EVAL-008"])).toBe("ANSWER");
+    expect(detectDecision(LAB_DEMO["EVAL-008"])).toBe("CLARIFY");
   });
 
   it("detects the citation formats the agent really emits", () => {
