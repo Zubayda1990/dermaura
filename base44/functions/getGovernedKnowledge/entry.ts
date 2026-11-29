@@ -25,11 +25,15 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const base44 = createClientFromRequest(req);
-    // This function is intentionally callable by the anonymous patient-facing
-    // agent. It exposes only the curated, patient-facing whitelist below through
-    // service-role reads; raw knowledge entities remain admin-only under RLS.
-    // Authentication is not used as the evidence boundary here because the
-    // agent itself is configured for anonymous access.
+    const user = await base44.auth.me().catch((error: any) =>
+      error?.status === 401 ? null : Promise.reject(error)
+    );
+    if (!user?.id) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    // This endpoint is called by the authenticated central Problem Solver.
+    // It exposes only the curated patient-facing whitelist through service-role
+    // reads; raw knowledge entities remain admin-only under RLS.
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
     const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";

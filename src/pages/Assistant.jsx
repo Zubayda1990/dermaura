@@ -9,8 +9,16 @@ import ChatMessage from "@/components/assistant/ChatMessage";
 import ChatComposer from "@/components/assistant/ChatComposer";
 import { useLanguage } from "@/lib/LanguageContext";
 import { goBack } from "@/lib/navBack";
+import { findClinicProblemSolverResult } from "@/lib/agentResponseParser";
 
 const AGENT = "zabella_clinic_advisor";
+
+function lastUserMessageIndex(messages, beforeIndex) {
+  for (let index = beforeIndex - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === "user") return index;
+  }
+  return -1;
+}
 
 export default function Assistant() {
   const { lang, isRTL } = useLanguage();
@@ -26,6 +34,7 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [demoSeed, setDemoSeed] = useState("");
+  const [guardedTurnStart, setGuardedTurnStart] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -69,12 +78,14 @@ export default function Assistant() {
     const conv = await base44.agents.getConversation(id);
     setConversation(conv);
     setMessages(conv.messages || []);
+    setGuardedTurnStart(null);
     setBusy(false);
   }
 
   function newChat() {
     setConversation(null);
     setMessages([]);
+    setGuardedTurnStart(null);
     setDraft("");
     setError("");
     setBusy(false);
@@ -85,6 +96,7 @@ export default function Assistant() {
     if (!content || busy) return;
     setError("");
     setDraft("");
+    setGuardedTurnStart(messages.length);
     setBusy(true);
     try {
       let conv = conversation;
@@ -235,7 +247,28 @@ export default function Assistant() {
           </div>
         )}
 
-        {messages.map((m, i) => <ChatMessage key={m.id || i} message={m} />)}
+        {messages.map((m, i) => {
+          const isUserMessage = m?.role === "user";
+          const isAssistant = m?.role === "assistant";
+          if (!isUserMessage && !isAssistant) return null;
+          const userIndex = isAssistant ? lastUserMessageIndex(messages, i) : -1;
+          const hasOnlyToolCall =
+            isAssistant && !String(m?.content || "").trim() && Array.isArray(m?.tool_calls) && m.tool_calls.length > 0;
+          if (hasOnlyToolCall) return null;
+          const requireGovernedRoute =
+            isAssistant && guardedTurnStart !== null && userIndex >= guardedTurnStart;
+          const governedRoute = requireGovernedRoute
+            ? findClinicProblemSolverResult(messages.slice(userIndex, i + 1))
+            : null;
+          return (
+            <ChatMessage
+              key={m.id || i}
+              message={m}
+              requireGovernedRoute={requireGovernedRoute}
+              governedRoute={governedRoute}
+            />
+          );
+        })}
 
         {busy && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground ps-9">
