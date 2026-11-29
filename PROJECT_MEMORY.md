@@ -165,3 +165,58 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+
+
+## 10. Engineering update — 2026-11-29
+
+> This section is the newer verified handoff and supersedes older PR/main snapshots above where they conflict. It does not override `AGENTS.md`.
+
+### Current repository and pull requests
+
+- Verified `main` head: `590875030057f16187b156040771384dbbd5cab9` — `Update base44 packages`.
+- **PR #34** is merged; it corrected competition-readiness wording so evidence and governance are Partial rather than overstated as complete.
+- **PR #33** remains open as Draft on `feat/problem-solver-decision-router`. Latest inspected head: `19d7e269517fcae7b4e63eb01c0dcbc06fa79d5f`.
+- **PR #31** remains open as Draft. Its architecture inventory is internal documentation, not operational telemetry or proof of readiness.
+- **PR #35** (Claude Code GitHub agent setup) is closed and unmerged. Its workflow and setup guide are not on `main`; no Claude GitHub App or token has been enabled.
+- **Issue #36** tracks the remaining live Problem Solver integration and current-version verification: https://github.com/Zubayda1990/dermaura/issues/36.
+- PR #33 is behind current `main` by three commits as of this snapshot. Update/rebase and re-run CI before considering it merge-ready.
+
+### Verified PR #33 change and validation
+
+Changed paths on PR #33:
+- `src/lib/problemSolverDecision.js`
+- `src/lib/problemSolverDecision.test.js`
+- `docs/competition/PROBLEM_SOLVER_CONTRACT.md`
+- `src/components/competition-demo/DecisionLoop.jsx` (existing decision-boundary explanation)
+
+The pure decision helper now:
+- Prioritizes a safety signal over missing question text, clarification, and retrieval.
+- Consumes the actual `getGovernedKnowledge` response envelope rather than invented camelCase-only evidence fields.
+- Requires the exact `REVIEWED_EVIDENCE_AVAILABLE` decision and a non-empty evidence array.
+- Requires every returned record to have a record id, source title, and source locator.
+- Requires KnowledgeClaim records to carry source id, quote, direct evidence status, and a verified locator.
+- Allows `approved` records; allows `conditional` records only with a recorded applicability condition and an explicit trusted orchestration confirmation keyed by record id.
+- Fails closed on failed/empty retrieval, pending/draft/unknown records, unknown record types, missing provenance, and a mixed result containing any ineligible record.
+
+**Critical limitation:** the pure helper remains not wired into the live Base44 `zabella_clinic_advisor` execution path. `src/pages/Assistant.jsx` still uses the Base44 agents SDK directly. Do not describe PR #33 as end-to-end runtime enforcement or live agent certification. The safety and conditional-condition flags must be produced by a trusted orchestration layer; model-authored values must not be treated as trusted.
+
+Latest CI for PR #33:
+- Workflow: Governance hardening checks, run #201.
+- Commit: `19d7e269517fcae7b4e63eb01c0dcbc06fa79d5f`.
+- Result: **success**.
+- Verified steps: `npm test`, `npm run lint`, `npm run build`, Deno type-check of protected review and `getGovernedKnowledge` functions, and informational `npm run typecheck`.
+- Run URL: https://github.com/Zubayda1990/dermaura/actions/runs/46275552589.
+
+### Base44 and governance blockers
+
+- Base44 live message credits are unavailable per the project owner; current-version live agent tests have not been run.
+- Base44 app status was previously confirmed Ready, but no publish/deploy was performed for this work.
+- Base44 data audit observed 32 KnowledgeClaim records (25 draft, 7 marked approved), 71 KnowledgeEntry records pending scientific review, zero ReviewerCredential records, and 48 blocking ReviewRequirement records (35 assignment_pending, 13 required). A claim marked approved is not eligible merely from that status; the existing server-side current-credential, audit, source, and evidence-preparation gates remain mandatory.
+- The latest stored AgentEvaluationRun records are historical, with the latest visible run dated 2026-11-18. They are not evidence for the current code/app version.
+- Do not create reviewers, credentials, approvals, claim changes, or evidence data to make a demo pass.
+
+### Release and next action
+
+- No merge, Base44 publish/deploy, production migration, production-data change, knowledge-status change, reviewer decision, or credential change was performed.
+- Keep PR #33 Draft. Next engineering work is to design and implement a trusted runtime orchestration path that calls the governed retrieval function, derives safety/context signals in trusted code, and applies the deterministic decision contract without relying on model-supplied truth. This runtime integration requires the necessary Base44 backend entitlement and fresh tests.
+- After runtime integration: run new live evaluations against the exact current agent/app version, record trace/run ids, update PR #33, rebase it against current `main`, and seek human review before any merge or publish.
