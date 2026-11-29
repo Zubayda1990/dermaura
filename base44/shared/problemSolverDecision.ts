@@ -147,7 +147,10 @@ export function chooseProblemSolverDecision({
   }
 
   if ((needsPersonalContext(question) || isProductScreenRequest(question)) && !contextAvailable) {
-    return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "PATIENT_CONTEXT_UNAVAILABLE" };
+    return {
+      decision: PROBLEM_SOLVER_DECISIONS.CLARIFY,
+      reasonCode: isTemporalPatternRequest(question) ? "TEMPORAL_CONTEXT_UNAVAILABLE" : "PATIENT_CONTEXT_UNAVAILABLE",
+    };
   }
 
   if (productScreen?.decision === "RED") {
@@ -187,6 +190,9 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING") {
       return "حتى أوجّهك بشكل مناسب، ما نوع بشرتك وما المشكلة أو الهدف الأساسي الذي تريدين التعامل معه؟";
     }
+    if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "TEMPORAL_CONTEXT_UNAVAILABLE") {
+      return "لا تتوفر سجلات كافية لعرض نمط زمني عن الأعراض. وحتى عند ظهور ارتباط بين عامل والأعراض، لا يثبت ذلك السببية. هل يمكنك مشاركة ملاحظات موثقة كافية عن التواريخ والأعراض؟";
+    }
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PATIENT_CONTEXT_UNAVAILABLE") {
       return "لا تتوفر لديّ معلومات كافية عن ملفك أو روتينك الحالي. ما التفاصيل الأساسية المتعلقة ببشرتك وروتينك التي ترغبين في مشاركتها؟";
     }
@@ -209,6 +215,9 @@ export function safeProblemSolverReply(
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING") {
     return "To narrow this safely, what is your skin type and the main concern or goal you want to address?";
+  }
+  if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "TEMPORAL_CONTEXT_UNAVAILABLE") {
+    return "There are not enough logged observations to review a temporal pattern. Even when a factor and symptom appear associated, that does not establish causation. Please share sufficient dated observations if you want the pattern reviewed.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PATIENT_CONTEXT_UNAVAILABLE") {
     return "Your saved profile or current routine is not available for this check. Please share the relevant skin and routine context first.";
