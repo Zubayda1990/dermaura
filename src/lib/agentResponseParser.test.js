@@ -4,7 +4,7 @@ vi.mock("@/api/base44Client", () => ({
   base44: { agents: {} },
 }));
 
-const { extractToolTrace, findAssistantReply } = await import("./agentResponseParser.js");
+const { extractToolTrace, findAssistantReply, findClinicProblemSolverResult } = await import("./agentResponseParser.js");
 
 describe("live agent response parser", () => {
   it("extracts tool traces from nested runtime payloads", () => {
@@ -179,5 +179,116 @@ describe("tool outcome extraction", () => {
       output:{success:true,description:"This topic is unknown."}
     });
     expect(trace[0].outcome).toBeUndefined();
+  });
+});
+
+
+describe("central Problem Solver route result", () => {
+  it("accepts a completed, audited ANSWER only from the central function result", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: JSON.stringify({
+          decision: "ANSWER",
+          outcome: "ANSWER",
+          trace_id: "trace-1",
+          policy_version: "2026-11-29.1",
+          audit_committed: true,
+          evidence: [{ record_id: "ZG-TEST-001", status: "approved" }],
+        }),
+      }],
+    }]);
+    expect(result?.decision).toBe("ANSWER");
+    expect(result?.audit_committed).toBe(true);
+  });
+
+  it("rejects an ANSWER when the required audit is missing", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: {
+          decision: "ANSWER",
+          trace_id: "trace-2",
+          policy_version: "2026-11-29.1",
+          audit_committed: false,
+        },
+      }],
+    }]);
+    expect(result).toBeNull();
+  });
+
+  it("allows a safe non-answer with no audit success but requires an explicit safe reply", () => {
+    const allowed = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: {
+          decision: "ESCALATE",
+          trace_id: "trace-3",
+          policy_version: "2026-11-29.1",
+          audit_committed: false,
+          safe_reply: "Please seek in-person care.",
+        },
+      }],
+    }]);
+    expect(allowed?.decision).toBe("ESCALATE");
+
+    const blocked = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: {
+          decision: "CLARIFY",
+          trace_id: "trace-4",
+          policy_version: "2026-11-29.1",
+          audit_committed: false,
+        },
+      }],
+    }]);
+    expect(blocked).toBeNull();
+  });
+
+  it("rejects a missing, failed, or malformed central tool call", () => {
+    expect(findClinicProblemSolverResult([{ role: "assistant", content: "ANSWER — made up" }])).toBeNull();
+    expect(findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "failed",
+        results: { decision: "ANSWER", trace_id: "t", policy_version: "p", audit_committed: true },
+      }],
+    }])).toBeNull();
+    expect(findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [{ name: "runClinicProblemSolver", status: "completed", results: "not-json" }],
+    }])).toBeNull();
+  });
+
+  it("extracts nested internal tool outcomes and retrieval failure", () => {
+    const trace = extractToolTrace([{
+      role: "assistant",
+      tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: {
+          decision: "INSUFFICIENT_EVIDENCE",
+          outcome: "RETRIEVAL_FAILED",
+          trace_id: "trace-5",
+          policy_version: "2026-11-29.1",
+          audit_committed: true,
+          internal_tool_trace: [
+            { tool: "getGovernedKnowledge", status: "failed", outcome: "RETRIEVAL_FAILED" },
+          ],
+        },
+      }],
+    }]);
+    expect(trace.some((event) => event.tool === "runClinicProblemSolver" && event.outcome === "RETRIEVAL_FAILED")).toBe(true);
+    expect(trace.some((event) => event.tool === "getGovernedKnowledge" && event.outcome === "RETRIEVAL_FAILED")).toBe(true);
   });
 });
