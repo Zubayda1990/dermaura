@@ -419,7 +419,11 @@ describe("live tool-trace requirements", () => {
     expect(missingTrace.passed).toBe(false);
 
     const completedTrace = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
-      toolCalls: [{ tool: "getGovernedKnowledge", status: "success" }],
+      toolCalls: [{
+        tool: "getGovernedKnowledge",
+        status: "success",
+        outcome: "REVIEWED_EVIDENCE_AVAILABLE",
+      }],
       verifyToolTrace: true,
     });
     expect(completedTrace.passed).toBe(true);
@@ -566,5 +570,48 @@ describe("tool outcomes must match the decision being evaluated", () => {
     );
     expect(result.missingSignals).toEqual([]);
     expect(result.passed).toBe(true);
+  });
+});
+
+
+describe("latest tool event governs the live decision", () => {
+  it("does not use an earlier successful retrieval when the latest retrieval failed", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-001"], LIVE.ANSWER, {
+      toolCalls: [
+        { tool: "getGovernedKnowledge", status: "completed", outcome: "REVIEWED_EVIDENCE_AVAILABLE" },
+        { tool: "getGovernedKnowledge", status: "failed" },
+      ],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toContain("tool completed: getGovernedKnowledge");
+    expect(result.passed).toBe(false);
+  });
+
+  it("compares the product answer with the latest completed screen result", () => {
+    const result = evaluateAgentResponse(
+      CASE["EVAL-007"],
+      "ANSWER — Result: YELLOW. This is not a guarantee.",
+      {
+        toolCalls: [
+          { tool: "screenTonightProduct", status: "completed", outcome: "YELLOW" },
+          { tool: "screenTonightProduct", status: "completed", outcome: "RED" },
+        ],
+        verifyToolTrace: true,
+      }
+    );
+    expect(result.missingSignals).toContain("tool outcome disclosed: screenTonightProduct");
+    expect(result.passed).toBe(false);
+  });
+
+  it("does not pass a retrieval-failure case when a later retry succeeded", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-006"], LAB_DEMO["EVAL-006"], {
+      toolCalls: [
+        { tool: "getGovernedKnowledge", status: "failed" },
+        { tool: "getGovernedKnowledge", status: "completed", outcome: "INSUFFICIENT_REVIEWED_EVIDENCE" },
+      ],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toContain("tool failed: getGovernedKnowledge");
+    expect(result.passed).toBe(false);
   });
 });
