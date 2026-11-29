@@ -85,9 +85,13 @@ function isTraceableApprovedRecord(record: any): boolean {
     !text(record.source_locator)
   ) return false;
 
-  if (record.record_type === "knowledge_entry") return true;
+  if (record.record_type === "knowledge_entry") {
+    return Boolean(text(record.scientific_information) || text(record.practical_application));
+  }
   if (record.record_type === "knowledge_claim") {
     return Boolean(
+      (text(record.claim_ar) || text(record.claim_en)) &&
+      text(record.permitted_interpretation) &&
       text(record.source_id) &&
       text(record.quoted_evidence) &&
       record.evidence_status === "direct" &&
