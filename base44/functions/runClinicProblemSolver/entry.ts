@@ -1,6 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
   filterApprovedGovernedEvidence,
+  validateDeclaredIngredients,
   needsPersonalContext,
   isProductScreenRequest,
   isTemporalPatternRequest,
@@ -72,6 +73,8 @@ export default async function(req: Request): Promise<Response> {
     const body = await req.json().catch(() => ({}));
     const question = text(body?.question);
     const language = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
+    const productScreenRequested = isProductScreenRequest(question);
+    const declaredIngredients = validateDeclaredIngredients(question, body?.ingredients);
     if (!question || question.length > 2500) {
       return Response.json({ error: "A question between 1 and 2500 characters is required." }, { status: 400 });
     }
@@ -131,9 +134,46 @@ export default async function(req: Request): Promise<Response> {
       });
     }
 
+    // Product screening must receive an exact structured list, not the user's
+    // entire natural-language question. Missing or ungrounded names stop here.
+    if (productScreenRequested && declaredIngredients.length === 0) {
+      const decision = PROBLEM_SOLVER_DECISIONS.CLARIFY;
+      const reasonCode = "PRODUCT_INGREDIENTS_REQUIRED";
+      const safeReply = safeProblemSolverReply(decision, language, reasonCode);
+      const durationMs = Math.round(performance.now() - started);
+      let auditCommitted = false;
+      try {
+        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
+          trace_id: traceId,
+          policy_version: PROBLEM_SOLVER_POLICY_VERSION,
+          decision,
+          reason_code: reasonCode,
+          retrieval_decision: retrievalDecision,
+          tool_trace_json: JSON.stringify(internalToolTrace),
+          evidence_record_ids_json: "[]",
+          duration_ms: durationMs,
+          audit_commit_status: "committed",
+        });
+        auditCommitted = true;
+      } catch {
+        auditCommitted = false;
+      }
+      return Response.json({
+        decision,
+        outcome: decision,
+        reason_code: reasonCode,
+        trace_id: traceId,
+        policy_version: PROBLEM_SOLVER_POLICY_VERSION,
+        audit_committed: auditCommitted,
+        safe_reply: safeReply,
+        evidence: [],
+        internal_tool_trace: internalToolTrace,
+      });
+    }
+
     // 2. Only personalized or product-screening requests may access the
     // authenticated user's own profile and logs.
-    const needsContext = needsPersonalContext(question) || isProductScreenRequest(question) || isTemporalPatternRequest(question);
+    const needsContext = needsPersonalContext(question) || productScreenRequested || isTemporalPatternRequest(question);
     if (needsContext) {
       try {
         context = unwrap(await base44.functions.invoke("getAgentContext", {}));
@@ -188,9 +228,11 @@ export default async function(req: Request): Promise<Response> {
 
     // 3. A product compatibility screen is performed only when the user asks
     // about a product/current routine and authenticated context is available.
-    if (isProductScreenRequest(question)) {
+    if (productScreenRequested) {
       try {
-        const response = unwrap(await base44.functions.invoke("screenTonightProduct", { ingredients: question }));
+        const response = unwrap(await base44.functions.invoke("screenTonightProduct", {
+          ingredients: declaredIngredients.join(", "),
+        }));
         productScreen = safeScreenSummary(response);
         addTrace(internalToolTrace, "screenTonightProduct", "completed", productScreen.decision);
       } catch {
