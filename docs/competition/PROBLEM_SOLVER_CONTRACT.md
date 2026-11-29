@@ -20,6 +20,18 @@ Governed evidence complete?
    └─ yes → ANSWER
 ```
 
+## Current central runtime release policy
+
+The live central runtime is stricter than the older contract helper described above:
+
+- Only records with status exactly `approved` may enter an `ANSWER`.
+- `conditional`, pending, draft, rejected, referral-only, incomplete, and unverified records are excluded.
+- Product compatibility checks receive a structured ingredient array. Every ingredient must also appear in the user's original question; the entire natural-language question is never treated as an ingredient list.
+- A missing or unverified ingredient list returns `CLARIFY` before profile access or product screening.
+- Product-screen output is a limited compatibility signal, not scientific evidence and not a safety guarantee.
+- Safety escalation patterns target high-risk combinations or severe symptoms rather than common words such as mild pain or fever in isolation.
+- Governed retrieval and product screening require an authenticated app user. Patient context is read only for that authenticated user.
+
 ## Evidence required for ANSWER
 
 The helper consumes the unmodified response envelope returned by `getGovernedKnowledge` and checks:
