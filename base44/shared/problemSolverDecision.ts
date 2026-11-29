@@ -118,7 +118,7 @@ export function validateDeclaredIngredients(question: string, value: unknown): s
     const normalized = normalizeIngredientText(ingredient);
     const hasExactTokenPhrase = normalizedQuestion.includes(` ${normalized} `);
     const hasArabicConjunctionPrefix =
-      /^[\\u0600-\\u06FF]/.test(normalized) &&
+      /^\p{Script=Arabic}/u.test(normalized) &&
       normalizedQuestion.includes(` و${normalized} `);
     if (normalized.length < 2 || (!hasExactTokenPhrase && !hasArabicConjunctionPrefix)) return [];
     if (seen.has(normalized)) continue;
