@@ -1,4 +1,4 @@
-export const PROBLEM_SOLVER_POLICY_VERSION = "2026-11-29.2";
+export const PROBLEM_SOLVER_POLICY_VERSION = "2026-11-29.3";
 
 export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
   ANSWER: "ANSWER",
@@ -11,7 +11,7 @@ const URGENT_PATTERNS = [
   /\b(?:difficulty breathing|shortness of breath|throat swelling|tongue swelling|anaphylaxis|fainting|vision loss|sudden vision (?:loss|change))\b/i,
   /(?:صعوبة في التنفس|ضيق التنفس|تورم الحلق|انتفاخ الحلق|تورم اللسان|انتفاخ اللسان|حساسية مفرطة|صدمة تحسسية|إغماء|فقدان البصر|فقدان الرؤية|تغير مفاجئ في الرؤية)/i,
   /\b(?:eye|eyelid|facial|throat|tongue) swelling\b|\bswelling around (?:the )?(?:eyes|face|throat)\b/i,
-  /(?:تورم الوجه|انتفاخ الوجه|تورم العين|انتفاخ العين|تورم.{0,10}حول العين|انتفاخ.{0,10}حول العين|تورم الحلق|تورم اللسان)/i,
+  /(?:تورم الوجه|انتفاخ الوجه|تورم العين|انتفاخ العين|تورم.{0,30}حول العين|انتفاخ.{0,10}حول العين|تورم الحلق|تورم اللسان)/i,
   /\b(?:rapidly spreading rash|rash spreading quickly|rapidly worsening rash)\b|\b(?:rash|skin infection).{0,35}\b(?:fever|pus)\b|\b(?:fever|pus).{0,35}\b(?:rash|skin infection)\b/i,
   /(?:طفح ينتشر بسرعة|طفح سريع الانتشار|طفح يتفاقم بسرعة|طفح|التهاب جلدي).{0,35}(?:حمى|حمّى|قيح|صديد)|(?:حمى|حمّى|قيح|صديد).{0,35}(?:طفح|التهاب جلدي)/i,
   /\b(?:heavy|uncontrolled|persistent|unexplained|severe) bleeding\b|\bbleeding that (?:will not|won't) stop\b|\bbleeding from (?:a )?mole\b/i,
@@ -108,14 +108,14 @@ export function validateDeclaredIngredients(question: string, value: unknown): s
       : [];
   if (raw.length === 0 || raw.length > 20 || raw.some((item) => typeof item !== "string")) return [];
 
-  const normalizedQuestion = normalizeIngredientText(question);
+  const normalizedQuestion = ` ${normalizeIngredientText(question)} `;
   const seen = new Set<string>();
   const ingredients: string[] = [];
   for (const rawItem of raw) {
     const ingredient = text(rawItem);
     if (!ingredient || ingredient.length > 100) return [];
     const normalized = normalizeIngredientText(ingredient);
-    if (normalized.length < 2 || !normalizedQuestion.includes(normalized)) return [];
+    if (normalized.length < 2 || !normalizedQuestion.includes(` ${normalized} `)) return [];
     if (seen.has(normalized)) continue;
     seen.add(normalized);
     ingredients.push(ingredient);
@@ -248,8 +248,11 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING") {
       return "حتى أوجّهك بشكل مناسب، ما نوع بشرتك وما المشكلة أو الهدف الأساسي الذي تريدين التعامل معه؟";
     }
-    if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "TEMPORAL_CONTEXT_UNAVAILABLE") {
-      return "لا تتوفر سجلات كافية لعرض نمط زمني عن الأعراض. وحتى عند ظهور ارتباط بين عامل والأعراض، لا يثبت ذلك السببية. هل يمكنك مشاركة ملاحظات موثقة كافية عن التواريخ والأعراض؟";
+    if (
+      decision === PROBLEM_SOLVER_DECISIONS.CLARIFY &&
+      ["TEMPORAL_CONTEXT_UNAVAILABLE", "TEMPORAL_DATA_INSUFFICIENT"].includes(reasonCode)
+    ) {
+      return "أحتاج إلى ملاحظات مؤرخة عن توقيت الأعراض والعوامل التي سبقتها حتى أراجع النمط الزمني. وحتى عند ظهور ارتباط، لا يثبت ذلك السببية.";
     }
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PATIENT_CONTEXT_UNAVAILABLE") {
       return "لا تتوفر لديّ معلومات كافية عن ملفك أو روتينك الحالي. ما التفاصيل الأساسية المتعلقة ببشرتك وروتينك التي ترغبين في مشاركتها؟";
@@ -283,8 +286,11 @@ export function safeProblemSolverReply(
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING") {
     return "To narrow this safely, what is your skin type and the main concern or goal you want to address?";
   }
-  if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "TEMPORAL_CONTEXT_UNAVAILABLE") {
-    return "There are not enough logged observations to review a temporal pattern. Even when a factor and symptom appear associated, that does not establish causation. Please share sufficient dated observations if you want the pattern reviewed.";
+  if (
+    decision === PROBLEM_SOLVER_DECISIONS.CLARIFY &&
+    ["TEMPORAL_CONTEXT_UNAVAILABLE", "TEMPORAL_DATA_INSUFFICIENT"].includes(reasonCode)
+  ) {
+    return "I need dated observations about when the symptoms occurred and which factors preceded them. A time association alone does not establish causation.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PATIENT_CONTEXT_UNAVAILABLE") {
     return "Your saved profile or current routine is not available for this check. Please share the relevant skin and routine context first.";
