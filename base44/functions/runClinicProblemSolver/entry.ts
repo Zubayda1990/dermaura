@@ -226,6 +226,47 @@ export default async function(req: Request): Promise<Response> {
       });
     }
 
+    // Temporal questions with too few dated observations stop after the
+    // authenticated context read. Do not retrieve unrelated scientific records.
+    if (isTemporalPatternRequest(question) && temporalStatus !== "reviewable_pattern") {
+      const decision = PROBLEM_SOLVER_DECISIONS.CLARIFY;
+      const reasonCode = "TEMPORAL_DATA_INSUFFICIENT";
+      const safeReply = safeProblemSolverReply(decision, language, reasonCode);
+      const durationMs = Math.round(performance.now() - started);
+      let auditCommitted = false;
+      try {
+        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
+          trace_id: traceId,
+          policy_version: PROBLEM_SOLVER_POLICY_VERSION,
+          decision,
+          reason_code: reasonCode,
+          retrieval_decision: retrievalDecision,
+          tool_trace_json: JSON.stringify(internalToolTrace),
+          evidence_record_ids_json: "[]",
+          duration_ms: durationMs,
+          audit_commit_status: "committed",
+        });
+        auditCommitted = true;
+      } catch {
+        auditCommitted = false;
+      }
+      return Response.json({
+        decision,
+        outcome: decision,
+        reason_code: reasonCode,
+        trace_id: traceId,
+        policy_version: PROBLEM_SOLVER_POLICY_VERSION,
+        audit_committed: auditCommitted,
+        safe_reply: safeReply,
+        evidence: [],
+        context_summary: {
+          context_available: true,
+          temporal_status: temporalStatus,
+        },
+        internal_tool_trace: internalToolTrace,
+      });
+    }
+
     // 3. A product compatibility screen is performed only when the user asks
     // about a product/current routine and authenticated context is available.
     if (productScreenRequested) {
