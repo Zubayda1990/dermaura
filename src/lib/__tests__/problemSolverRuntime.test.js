@@ -160,7 +160,7 @@ describe("central Problem Solver policy", () => {
       ],
     });
     expect(retrieval.decision).toBe("REVIEWED_EVIDENCE_AVAILABLE");
-    expect(retrieval.evidence.map((item: any) => item.record_id)).toEqual(["ZG-SKIN-TEST-001"]);
+    expect(retrieval.evidence.map((item) => item.record_id)).toEqual(["ZG-SKIN-TEST-001"]);
     expect(retrieval.counts.returned).toBe(1);
   });
 
