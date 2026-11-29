@@ -175,3 +175,17 @@ describe("central Problem Solver policy", () => {
     expect(reviewable.decision).toBe(PROBLEM_SOLVER_DECISIONS.ANSWER);
   });
 });
+
+
+describe("temporal context release boundary", () => {
+  it("asks for dated observations when personal temporal context is unavailable", () => {
+    const result = chooseProblemSolverDecision({
+      question: "I noticed symptoms increase after poor sleep. Does that prove poor sleep is the cause?",
+      contextAvailable: false,
+      temporalStatus: "insufficient_data",
+      retrieval: validRetrieval,
+    });
+    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
+    expect(result.reasonCode).toBe("TEMPORAL_CONTEXT_UNAVAILABLE");
+  });
+});
