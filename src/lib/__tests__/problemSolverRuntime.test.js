@@ -163,7 +163,7 @@ describe("central Problem Solver policy", () => {
       temporalStatus: "insufficient_data",
       retrieval: validRetrieval,
     });
-    expect(insufficient.decision).toBe(PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE);
+    expect(insufficient.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
     expect(insufficient.reasonCode).toBe("TEMPORAL_DATA_INSUFFICIENT");
 
     const reviewable = chooseProblemSolverDecision({
