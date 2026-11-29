@@ -292,7 +292,16 @@ export function findClinicProblemSolverResult(messages) {
   const allowedDecisions = new Set(["ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE"]);
   if (!allowedDecisions.has(String(result.decision || ""))) return null;
 
-  if (result.decision === "ANSWER" && result.audit_committed !== true) return null;
+  if (result.decision === "ANSWER") {
+    if (result.audit_committed !== true || !Array.isArray(result.evidence) || result.evidence.length === 0) return null;
+    const evidenceIsTraceable = result.evidence.every((item) =>
+      item?.status === "approved" &&
+      String(item?.record_id || "").trim() &&
+      String(item?.source_title || "").trim() &&
+      String(item?.source_locator || "").trim()
+    );
+    if (!evidenceIsTraceable) return null;
+  }
   if (result.decision !== "ANSWER" && !String(result.safe_reply || "").trim()) return null;
   if (!String(result.trace_id || "").trim() || !String(result.policy_version || "").trim()) return null;
 
