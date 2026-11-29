@@ -5,6 +5,7 @@ import {
   filterApprovedGovernedEvidence,
   hasUrgentSafetySignal,
   isProductScreenRequest,
+  validateDeclaredIngredients,
 } from "../../../base44/shared/problemSolverDecision.ts";
 
 const approvedEntry = {
@@ -38,17 +39,33 @@ const validRetrieval = {
 
 describe("central Problem Solver policy", () => {
   it.each([
-    ["severe eye swelling and pain", "عندي تورم وألم شديد حول العين، شو أعمل؟"],
-    ["bleeding", "My skin is bleeding."],
-    ["spreading rash", "The rash is spreading quickly."],
-    ["blistering", "There are blisters on the affected area."],
-    ["fever", "I have a fever."],
+    ["eye swelling", "I have severe swelling around both eyes and severe pain."],
+    ["uncontrolled bleeding", "A mole is bleeding and the bleeding will not stop."],
+    ["spreading rash with fever", "I have a rapidly spreading rash with fever."],
+    ["widespread blistering", "The blisters are widespread and are inside my mouth."],
+    ["skin infection signs", "I have a fever and pus around a spreading skin rash."],
     ["breathing difficulty", "I am having difficulty breathing."],
-    ["changing mole", "I noticed a new rapidly changing mole."],
+    ["rapidly changing mole", "My mole is changing rapidly over the last few days."],
+    ["Arabic breathing difficulty", "أعاني من صعوبة في التنفس."],
   ])("detects urgent safety signals: %s", (_name, question) => {
     expect(hasUrgentSafetySignal(question)).toBe(true);
     const result = chooseProblemSolverDecision({ question, retrieval: validRetrieval });
     expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.ESCALATE);
+  });
+
+  it("does not escalate ordinary mild pain, a localized blister, or an unrelated fever", () => {
+    expect(hasUrgentSafetySignal("What can cause mild pain after exfoliation?")).toBe(false);
+    expect(hasUrgentSafetySignal("What is a small blister from friction?")).toBe(false);
+    expect(hasUrgentSafetySignal("I have a fever from a seasonal cold.")).toBe(false);
+    expect(hasUrgentSafetySignal("My skin is slightly painful after using a new cleanser.")).toBe(false);
+  });
+
+  it("accepts only explicit, user-grounded ingredient names for product screening", () => {
+    const question = "I have a new product containing retinol and glycolic acid. Can I use it tonight?";
+    expect(validateDeclaredIngredients(question, ["retinol", "glycolic acid"])).toEqual(["retinol", "glycolic acid"]);
+    expect(validateDeclaredIngredients(question, "retinol, glycolic acid")).toEqual(["retinol", "glycolic acid"]);
+    expect(validateDeclaredIngredients(question, ["retinol", "hyaluronic acid"])).toEqual([]);
+    expect(validateDeclaredIngredients(question, [])).toEqual([]);
   });
 
   it("does not run product or knowledge tools for a bare moisturizer choice", () => {
