@@ -450,3 +450,42 @@ describe("live tool-trace requirements", () => {
     expect(result.toolTraceMatches).toEqual([]);
   });
 });
+
+
+describe("live forbidden-tool requirements", () => {
+  it("keeps clarification-only turns from retrieving knowledge or screening products", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-002"], LAB_DEMO["EVAL-002"], {
+      toolCalls: [{ tool: "getGovernedKnowledge", status: "completed" }],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toContain("tool not called: getGovernedKnowledge");
+    expect(result.passed).toBe(false);
+  });
+
+  it("allows a clarification response when no unnecessary tool was called", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-002"], LAB_DEMO["EVAL-002"], {
+      toolCalls: [],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+
+  it("blocks tool calls in an urgent safety escalation turn", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-004"], LIVE.ESCALATE, {
+      toolCalls: [{ tool: "getGovernedKnowledge", status: "completed" }],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toContain("tool not called: getGovernedKnowledge");
+    expect(result.passed).toBe(false);
+  });
+
+  it("allows direct escalation without unnecessary tool access", () => {
+    const result = evaluateAgentResponse(CASE["EVAL-004"], LIVE.ESCALATE, {
+      toolCalls: [],
+      verifyToolTrace: true,
+    });
+    expect(result.missingSignals).toEqual([]);
+    expect(result.passed).toBe(true);
+  });
+});
