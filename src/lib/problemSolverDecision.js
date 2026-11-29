@@ -11,60 +11,82 @@ function hasText(value) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function readEvidenceField(evidence, camelCaseKey, snakeCaseKey) {
-  return evidence?.[camelCaseKey] ?? evidence?.[snakeCaseKey];
+function hasTraceableRecord(record) {
+  return (
+    hasText(record?.record_id) &&
+    hasText(record?.source_title) &&
+    hasText(record?.source_locator)
+  );
 }
 
 /**
- * Evidence input is a normalized projection of a successful governed retrieval.
- * Do not build it from model-generated claims or Drive discovery results.
+ * Validates the actual public projection returned by getGovernedKnowledge.
+ * The backend has already applied source identity, current reviewer credential,
+ * audit, evidence sufficiency, and discovery-only gates before returning items.
+ *
+ * conditionalConditionsSatisfiedByRecordId must be produced by trusted
+ * orchestration after checking the recorded applies_only_when condition.
  */
-function hasGovernedEvidence(evidence) {
-  if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) {
+export function hasGovernedEvidence(
+  retrieval,
+  conditionalConditionsSatisfiedByRecordId = {}
+) {
+  if (
+    !retrieval ||
+    retrieval.decision !== "REVIEWED_EVIDENCE_AVAILABLE" ||
+    !Array.isArray(retrieval.evidence) ||
+    retrieval.evidence.length === 0
+  ) {
     return false;
   }
 
-  const reviewStatus = readEvidenceField(evidence, "reviewStatus", "status");
-  const evidenceStatus = readEvidenceField(evidence, "evidenceStatus", "evidence_status");
-  const locatorStatus = readEvidenceField(evidence, "locatorStatus", "locator_verification_status");
-  const discoveryOnly = readEvidenceField(evidence, "discoveryOnly", "discovery_only");
-  const sufficient = readEvidenceField(
-    evidence,
-    "sufficientForCompleteClaim",
-    "sufficient_for_complete_claim"
-  );
-  const conditionalConditionsSatisfied = readEvidenceField(
-    evidence,
-    "conditionalConditionsSatisfied",
-    "conditional_conditions_satisfied"
-  );
+  return retrieval.evidence.every((record) => {
+    if (!hasTraceableRecord(record)) return false;
 
-  const reviewEligible =
-    reviewStatus === "approved" ||
-    (reviewStatus === "conditional" && conditionalConditionsSatisfied === true);
+    const status = record.status;
+    if (status !== "approved" && status !== "conditional") return false;
 
-  return (
-    reviewEligible &&
-    evidenceStatus === "direct" &&
-    locatorStatus === "verified" &&
-    discoveryOnly === false &&
-    sufficient === true
-  );
+    if (status === "conditional") {
+      if (
+        !hasText(record.applies_only_when) ||
+        conditionalConditionsSatisfiedByRecordId?.[record.record_id] !== true
+      ) {
+        return false;
+      }
+    }
+
+    if (record.record_type === "knowledge_entry") {
+      return true;
+    }
+
+    if (record.record_type === "knowledge_claim") {
+      return (
+        hasText(record.source_id) &&
+        hasText(record.quoted_evidence) &&
+        record.evidence_status === "direct" &&
+        record.locator_verification_status === "verified"
+      );
+    }
+
+    // Unknown record types fail closed.
+    return false;
+  });
 }
 
 /**
  * Deterministic decision boundary for the Master Agent.
  *
  * This is a routing contract, not a medical classifier. The safety signal and
- * missing-context flags must come from the trusted orchestration layer. Evidence
- * must come from a successful getGovernedKnowledge result, never from model text
- * or Google Drive discovery.
+ * missing-context flags must come from the trusted orchestration layer.
+ * Retrieval must be the unmodified result of getGovernedKnowledge, never model
+ * text, a direct entity read, a web result, or Google Drive discovery.
  */
 export function decideProblemPath({
   question = "",
   safetySignal = false,
   requiredContextMissing = false,
-  evidence = null,
+  retrieval = null,
+  conditionalConditionsSatisfiedByRecordId = {},
 } = {}) {
   // Safety always takes precedence over clarification or retrieval.
   if (safetySignal === true) {
@@ -85,7 +107,7 @@ export function decideProblemPath({
     };
   }
 
-  if (!hasGovernedEvidence(evidence)) {
+  if (!hasGovernedEvidence(retrieval, conditionalConditionsSatisfiedByRecordId)) {
     return {
       decision: AGENT_DECISIONS.INSUFFICIENT_EVIDENCE,
       reason: DECISION_REASON.EVIDENCE_INSUFFICIENT,
@@ -101,4 +123,4 @@ export function decideProblemPath({
   };
 }
 
-export { DECISION_REASON, hasGovernedEvidence };
+export { DECISION_REASON };
