@@ -1,6 +1,6 @@
 # Zabella Global — Problem Solver Contract
 
-The Problem Solver is a deterministic boundary inside the Master Agent. It does not diagnose, prescribe, or decide that a scientific claim is true.
+The Problem Solver is a deterministic routing contract for the Master Agent. It does not diagnose, prescribe, decide that a scientific claim is true, or replace the server-side governed retrieval function.
 
 ## Decision order
 
@@ -22,29 +22,44 @@ Governed evidence complete?
 
 ## Evidence required for ANSWER
 
-The evidence object must satisfy all of the following:
-- review status = approved
-- evidence status = direct
-- locator status = verified
-- discovery-only = false
-- sufficient for complete claim = true
+The evidence projection must explicitly satisfy all of the following:
+- review status is exactly `approved`, or exactly `conditional` with a trusted confirmation that its recorded conditions are satisfied;
+- evidence status is exactly `direct`;
+- locator status is exactly `verified`;
+- discovery-only is explicitly `false`;
+- sufficient-for-complete-claim is explicitly `true`.
 
-A Google Drive discovery result does not satisfy this gate by itself.
+The helper accepts the camelCase contract fields and the corresponding snake_case backend fields. Missing values fail closed. A Google Drive discovery result, a pending record, a partial quote, an unverified locator, or an unfulfilled conditional record cannot authorize ANSWER.
 
-## Why this matters for the competition
+## Trusted inputs and integration boundary
 
-The judge can observe a repeatable decision boundary rather than a generic chatbot response. The same question class can produce different outcomes when safety, missing context, or evidence state changes.
+- The safety signal and missing-context flags must be computed by the trusted orchestration layer, not copied from user text or accepted as model-authored truth.
+- The evidence object must be constructed from a successful `getGovernedKnowledge` result. Do not construct it from a model-generated citation, raw entity read, web result, or Drive discovery result.
+- `hasGovernedEvidence` validates the routing contract. It does not replace `getGovernedKnowledge` or its independent source, qualification, audit, and evidence checks.
+- This pure helper is not yet wired into the live Base44 agent execution path. The separate runtime integration and current-version live verification remain required before claiming production enforcement.
+
+## Competition value
+
+The contract makes the four distinct outcomes inspectable and testable:
+- `ANSWER`: complete eligible evidence and applicable conditions.
+- `CLARIFY`: material user context is missing.
+- `INSUFFICIENT_EVIDENCE`: reviewed evidence is absent, partial, unverified, discovery-only, or conditionally inapplicable.
+- `ESCALATE`: a safety signal requires qualified human or in-person care.
 
 ## Human boundary
 
-The function is a routing contract. Scientific approval, printed-page verification, reviewer credentials, clinical judgment, and any action outside the permitted scope remain human/governance responsibilities.
+Scientific approval, printed-page verification, reviewer credentials, clinical judgment, and every action outside the permitted scope remain human/governance responsibilities.
 
 ## Test coverage
 
-The accompanying unit test covers:
-- empty question → CLARIFY
-- safety signal → ESCALATE
-- missing context → CLARIFY
-- unverified evidence → INSUFFICIENT_EVIDENCE
-- Drive discovery-only material → INSUFFICIENT_EVIDENCE
-- fully governed evidence → ANSWER
+The unit tests cover:
+- empty question → CLARIFY;
+- safety signal before clarification or retrieval → ESCALATE;
+- required context missing → CLARIFY;
+- absent or malformed evidence → INSUFFICIENT_EVIDENCE;
+- pending, partial, unverified, or incomplete evidence → INSUFFICIENT_EVIDENCE;
+- missing discovery/sufficiency attestations → INSUFFICIENT_EVIDENCE;
+- Drive discovery-only material → INSUFFICIENT_EVIDENCE;
+- backend snake_case field compatibility;
+- conditional evidence blocked until its conditions are explicitly satisfied;
+- fully eligible evidence → ANSWER.
