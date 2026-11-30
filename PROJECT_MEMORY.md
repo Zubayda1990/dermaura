@@ -228,3 +228,43 @@ For head `619e68af97dcb1e70f25f330baf5cfc2ac672518`:
 - No Base44 publish or backend-function deployment occurred.
 - No patient data, scientific claim, evidence record, reviewer decision, reviewer credential, or production configuration was changed.
 - Keep PR #33 and PR #37 in Draft pending human review and the remaining runtime integration.
+
+## 11. Central Problem Solver runtime hardening — 2026-11-30
+
+This section supersedes the 2026-11-29 runtime-integration status above where it conflicts. It records the current **PR branch** state only; it does not claim that these changes are deployed to the live Base44 app.
+
+### Repository and PR state
+
+- PR #37 remains open as Draft and unmerged: `fix/live-evaluation-tool-trace-gates`, head `9abe18260980b22d22152a1c816488ad1a7e419b`.
+- PR #38 remains open as Draft and unmerged: `feat/central-runtime-on-live-agent`, based on `main` and incorporating the PR #37 work in its ancestry. Review the dependency and merge order before any merge.
+- Latest code head before this memory update: `24ef2c0efc4978792c0ea38cc4c72c886ea25a62`.
+- At that head, Governance hardening checks #238 (`46470051771`) and Application CI Validation #81 (`46470051876`) both completed successfully. These covered unit tests, ESLint, production build, protected Deno type-check and informational repository TypeScript check; the application job also ran frontend TypeScript diagnostics.
+- Documentation changes in this commit trigger a new branch-head CI run; refresh the final head and run IDs before reporting completion.
+
+### Verified PR #38 runtime changes
+
+- The authenticated `runClinicProblemSolver` function now owns the deterministic decision path and is the only configured patient-facing tool in the PR branch's `zabella_clinic_advisor` config.
+- Patient-facing answers require traceable `approved` evidence, successful governed retrieval, and a committed audit trace. Conditional, pending, draft, rejected, referral-only, incomplete, and unverified records are excluded.
+- Product screening requires an explicit structured ingredient array; every ingredient must appear in the user's original question. Missing/unverified ingredient names return CLARIFY before profile access or screening.
+- Medication-advice requests are stopped before governed retrieval.
+- Personal context is read only inside authenticated backend functions. The central result returned to the model contains only context availability and bounded temporal aggregates; raw profile fields such as allergies, routine ingredients, medication context, and pregnancy flags are not returned.
+- The central invocation is tied to the user's actual question: the frontend release gate requires one central invocation and verifies that its question argument matches text extracted from the current user message, including structured text/media message content.
+- The UI rejects output for turns that include a non-central function/tool/search event, and builds the visible factual answer from validated evidence fields rather than free-form model prose. For claims it renders only `permitted_interpretation` plus recorded limitations.
+- Source identity is now resolved by stable `KnowledgeSource.source_id` where available. Legacy title-only entries are eligible only when exactly one verified source has that exact title; ambiguous or missing source identity fails closed. `KnowledgeEntry.source_id` was added for new/updated entries. No live data migration or automatic title mapping was performed.
+- Added regression coverage for patient-context minimization, source identity, evidence-bound rendering, claim interpretation limits, external tool rejection, and question provenance.
+
+### Live Base44 and governance findings — read-only audit
+
+- The Base44 app is Ready, uses Vite SPA/current backend runtime, and has backend-functions entitlement. The workspace does not have Workflows entitlement. The app's only listed Base44 branch is `main`.
+- The live Base44 `main` file tree does not contain `runClinicProblemSolver`, `ProblemSolverTrace`, or the shared central policy. The live managed-agent config remains the older configuration with anonymous access enabled and multiple patient-facing tools. The PR #38 branch config sets anonymous access false and routes through the central function, but it has not been synchronized/deployed to Base44.
+- External coding-agent sandbox tools are unavailable under the current workspace plan. Direct source reads through the Base44 platform API are possible; no live code, function, entity schema, or production setting was modified.
+- A read-only live data audit found 71 KnowledgeEntry records, all with `Pending scientific review`; 32 KnowledgeClaim records (25 draft, 7 with status field approved); zero ReviewerCredential records; and 101 ReviewNote records missing the `decision_committed` and `reviewer_qualification_verified` fields. Therefore no claim currently satisfies the full verified reviewer/evidence-release chain.
+- Six KnowledgeSource records exist with mixed verification states. None of the 71 current KnowledgeEntry records has a `source_id`; only some have an exact title match. The new resolver intentionally withholds unmatched or ambiguous entries. No entry, claim, source, credential, review note, or patient record was changed.
+- Base44 managed agents include a platform-provided `web_search` capability. The PR agent instructions prohibit its use, and the frontend parser withholds turns if a non-central tool/search event appears. This is a post-execution display gate and does **not** prove that the managed-agent platform prevents the external search request itself. A code-owned tool loop or a verified platform-native disable control is still needed to eliminate that side effect.
+
+### Release controls and remaining work
+
+- No PR merge, Base44 publish/deploy, entity push, backend-function redeploy, production data migration, reviewer credential creation, claim approval, or change to patient data occurred.
+- Do not fabricate reviewer credentials or update evidence statuses to make the competition demo return ANSWER.
+- Before live activation: resolve the managed-agent external-search side-effect, review PR #37/#38 ancestry and human approval, synchronize the approved function/entity/agent changes to an appropriate Base44 branch, then run a current-version authenticated Base44 test and inspect function logs.
+- Current scientific-evidence release remains correctly blocked until the human reviewer-credential and evidence workflow is completed.
