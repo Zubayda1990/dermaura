@@ -2,6 +2,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, User, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { formatClinicProblemSolverReply } from "@/lib/agentResponseParser";
 
 const FAILED = ["failed", "error"];
 
@@ -28,9 +29,7 @@ export default function ChatMessage({ message, requireGovernedRoute = false, gov
       ? (lang === "ar"
           ? "تم حجب الرد لأن التحقق المركزي لم يكتمل أو لم يُسجّل بنجاح."
           : "The response was withheld because central verification did not complete successfully.")
-      : nonAnswerDecision
-        ? governedRoute.safe_reply
-        : message.content
+      : formatClinicProblemSolverReply(governedRoute, lang)
     : message.content;
 
   return (
