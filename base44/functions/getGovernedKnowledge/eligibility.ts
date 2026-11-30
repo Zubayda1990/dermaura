@@ -158,3 +158,36 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials
 export function retrievalDecision(count: number): string {
   return count > 0 ? "REVIEWED_EVIDENCE_AVAILABLE" : "INSUFFICIENT_REVIEWED_EVIDENCE";
 }
+
+
+/**
+ * Resolve an entry to exactly one verified source. Prefer the immutable
+ * source_id; legacy title-only records are accepted only on a unique exact
+ * title match. Ambiguous or missing identity always fails closed.
+ */
+export function findUniqueSourceById(sources: any[], sourceId: unknown): any | null {
+  const id = String(sourceId || "").trim();
+  if (!id) return null;
+  const matches = (Array.isArray(sources) ? sources : []).filter(
+    (source) => String(source?.source_id || "").trim() === id
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+export function resolveVerifiedEntrySource(entry: any, sources: any[]): any | null {
+  if (!entry || !Array.isArray(sources)) return null;
+
+  const sourceId = String(entry?.source_id || "").trim();
+  if (sourceId) {
+    const source = findUniqueSourceById(sources, sourceId);
+    return isVerifiedSource(source) ? source : null;
+  }
+
+  const title = String(entry?.source_title_en || entry?.source_title_ar || "").trim().toLowerCase();
+  if (!title) return null;
+  const matches = sources.filter(
+    (source) => String(source?.title || "").trim().toLowerCase() === title
+  );
+  if (matches.length !== 1 || !isVerifiedSource(matches[0])) return null;
+  return matches[0];
+}
