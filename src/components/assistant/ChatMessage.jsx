@@ -23,7 +23,6 @@ export default function ChatMessage({ message, requireGovernedRoute = false, gov
   const { lang } = useLanguage();
   const isUser = message.role === "user";
   const failed = (message.tool_calls || []).some((c) => FAILED.includes(c.status));
-  const nonAnswerDecision = ["CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE"].includes(governedRoute?.decision);
   const responseText = requireGovernedRoute
     ? !governedRoute
       ? (lang === "ar"
