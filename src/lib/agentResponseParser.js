@@ -260,6 +260,65 @@ function parseStructuredResult(value, depth = 0) {
 }
 
 
+
+function parseToolArguments(call) {
+  const raw = call?.arguments_string ?? call?.arguments ?? call?.input ?? call?.args ?? call?.function?.arguments;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function findSingleCentralInvocation(messages) {
+  const rows = Array.isArray(messages) ? messages : [];
+  const invocations = [];
+
+  for (const message of rows) {
+    if (!message || typeof message !== "object") continue;
+
+    if (Array.isArray(message.tool_calls)) {
+      for (const call of message.tool_calls) {
+        const name = String(
+          call?.name || call?.tool || call?.tool_name || call?.function?.name || ""
+        ).trim().toLowerCase();
+        if (name === "runclinicproblemsolver") invocations.push(call);
+      }
+      continue;
+    }
+
+    if (Array.isArray(message.content)) {
+      for (const block of message.content) {
+        const type = String(block?.type || "").toLowerCase();
+        const name = String(
+          block?.name || block?.tool || block?.tool_name || block?.function?.name || ""
+        ).trim().toLowerCase();
+        if (["tool_use", "tool_call"].includes(type) && name === "runclinicproblemsolver") {
+          invocations.push(block);
+        }
+      }
+    }
+  }
+
+  if (invocations.length !== 1) return null;
+  return parseToolArguments(invocations[0]);
+}
+
+function findLastUserQuestion(messages) {
+  if (!Array.isArray(messages)) return "";
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    const role = String(message?.role || message?.author || "").toLowerCase();
+    if (role === "user") {
+      return cleanText(message.content ?? message.text ?? "");
+    }
+  }
+  return "";
+}
+
 function hasUnexpectedTopLevelToolCall(messages) {
   const rows = Array.isArray(messages) ? messages : [messages];
   const allowed = "runclinicproblemsolver";
@@ -311,6 +370,18 @@ export function findClinicProblemSolverResult(messages) {
   // The central function is the only permitted model-invoked tool. Platform
   // built-ins such as web_search or any other function call invalidate the turn.
   if (hasUnexpectedTopLevelToolCall(messages)) return null;
+
+  // Never trust a model-authored rewrite of the user's question. The exact
+  // user text must be the question passed to the deterministic backend route.
+  const userQuestion = findLastUserQuestion(messages);
+  const invocation = findSingleCentralInvocation(messages);
+  if (
+    !userQuestion ||
+    !invocation ||
+    typeof invocation.question !== "string" ||
+    cleanText(invocation.question) !== userQuestion
+  ) return null;
+
   const candidates = [];
   const visited = new WeakSet();
 
