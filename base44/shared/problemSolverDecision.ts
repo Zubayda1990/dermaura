@@ -323,3 +323,36 @@ export function safeProblemSolverReply(
   }
   return "The decision could not be completed safely.";
 }
+
+
+/**
+ * Minimize what the orchestration model receives from a user's private profile.
+ * Raw patient_context is used inside trusted functions only; the agent receives
+ * a context-availability flag and bounded temporal aggregates when requested.
+ */
+export function buildSafeContextSummary(
+  contextAvailable: boolean,
+  temporalSummary: any,
+  includeTemporal: boolean,
+): any {
+  const summary: any = { context_available: contextAvailable === true };
+  if (!includeTemporal) return summary;
+
+  const insights = Array.isArray(temporalSummary?.insights)
+    ? temporalSummary.insights.slice(0, 6).map((item: any) => ({
+        factor: text(item?.factor),
+        lag_days: Number(item?.lag_days) || 0,
+        confidence: item?.confidence === "moderate" ? "moderate" : "low",
+        interpretation: "association_only",
+        exposed_observations: Number(item?.exposed_observations) || 0,
+        baseline_observations: Number(item?.baseline_observations) || 0,
+        average_difference: Number(item?.average_difference) || 0,
+      }))
+    : [];
+
+  summary.temporal_context = {
+    status: text(temporalSummary?.status) || "insufficient_data",
+    insights,
+  };
+  return summary;
+}
