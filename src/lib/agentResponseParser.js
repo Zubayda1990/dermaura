@@ -313,7 +313,9 @@ function findLastUserQuestion(messages) {
     const message = messages[index];
     const role = String(message?.role || message?.author || "").toLowerCase();
     if (role === "user") {
-      return cleanText(message.content ?? message.text ?? "");
+      // User content can be plain text or a sequence of text/media blocks.
+      // Extract only readable text so the gate compares the actual prompt.
+      return extractMessageText(message.content ?? message.text ?? "");
     }
   }
   return "";
