@@ -2,9 +2,9 @@
 
 > **Purpose:** A durable, non-sensitive engineering handoff for coding sessions.
 > **Authority:** `AGENTS.md` remains the single source of truth for project rules. This file records verified project state; it does not override governance or code.
-> **Snapshot date:** 2026-11-25
-> **Snapshot baseline:** default branch `main`, commit `aed301d3b87ddc3a9d247322389913a6a6db4139`
-> **Current documentation branch:** `docs/project-memory` (this memory change is not merged into `main`).
+> **Snapshot date:** 2026-11-30
+> **Current Base44 source snapshot:** app status `Ready`; version metadata `ead985e19268dbab751f0a9a59ee8f23375dcf30` on 2026-11-30. This is source-version metadata, not independent proof of deployed backend-function runtime.
+> **Project-memory documentation:** PR #15 is merged into `main`; this file is now maintained on the feature branch while PR #39 is under review.
 
 ## 1. Project identity
 
@@ -141,27 +141,46 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ### Known pull requests and blockers at the snapshot
 
-- **PR #2 — governance qualification hardening:** open, Draft, and unmerged at the last inspected state. Its stated scope includes reviewer credentials, independent verification, multidisciplinary decisions, audit commitment, and strict evidence eligibility. The review report supplied in the current work session states that the inspected portions did not establish a confirmed vulnerability, but the full `record-review-action` authentication path was not verified because the reviewer could not inspect the entire file. Treat that handler's security status as **unverified**, not safe or vulnerable.
-- **Issue #3 — legacy evidence reconciliation:** tracks seven legacy approved claims whose claim-level `evidence_status` and source `identity_verification_status` were missing in the recorded live audit. Do not automatically backfill, revoke, or change claims. Qualified human source/claim review is required before activating the strict gate for those records.
-- **PR #14 — final TypeScript cleanup:** open Draft and unmerged in the last inspected metadata. Its PR description reports 119 tests across 13 files, lint, build, and zero repository-wide TypeScript diagnostics on its stacked head. This is PR-reported CI evidence, not a test run on `main`; the branch chain is not already in `main` or proof of the deployed app's state.
-- PRs #13 and #12 are preceding stacked type-cleanup changes. Verify the live PR chain before rebasing, merging, or changing branch relationships.
-- **PR #15 — project memory documentation:** open Draft, from `docs/project-memory` to `main`, with three documentation files changed. The PR description records that no tests were run because this is a Markdown-only change. It remains unmerged and must be reviewed manually.
-- Other governance/security/type cleanup branches may exist. Query GitHub rather than relying on this list.
+- **PR #2 — governance qualification hardening:** merged into `main` on 2026-11-26 (merge commit `0608cf12763f3f95df0b6341fcd9da988da92784`). Its code adds credential-bound reviewer decisions, independent verification, least-privilege reviewer workbench access, multidisciplinary separation, audited evidence preparation, and fail-closed patient-facing retrieval.
+- **PR #15 — project memory documentation:** merged into `main`. The documentation handoff is no longer an open draft.
+- **PR #39 — claim-version consistency:** open Draft from `fix/review-status-version-consistency-2026-11-30` to `main`. It preserves `KnowledgeClaim.version` across status-only transitions while retaining a version increment for a new review round. CI and human review are pending; do not merge automatically.
+- **Issue #3 — legacy evidence reconciliation:** remains open after PR #2 merged. Its historical description still contains pre-merge wording, but the seven legacy `KnowledgeClaim` records remain a human-governed evidence/provenance prerequisite. Do not backfill evidence status, source identity, reviewer decisions, or claim status automatically.
+- **PR #37 — live evaluation tool-trace gates:** open Draft to `main`. It requires actual tool traces and real retrieval outcomes for live agent evaluations; it does not by itself replace the managed patient-facing agent.
+- **PR #38 — code-owned clinic agent gateway:** open Draft and stacked on PR #37's branch `fix/live-evaluation-tool-trace-gates`. Review/merge PR #37 first, then retarget PR #38 to `main` and revalidate. This branch is not deployed.
+- **PR #33 — governed problem-solver decision boundary:** open Draft to `main`; its PR description says the deterministic decision policy is not yet wired into the live managed-agent runtime.
+- **PR #16 — consent-gated preference memory:** open Draft to `main`; its feature and privacy/legal release gates remain OFF. Do not enable or deploy it without the stated privacy, consent, and legal reviews.
+
+### Current live-data and runtime snapshot (2026-11-30)
+
+- Base44 app status: `Ready`; source version metadata matches the current GitHub `main` source snapshot `ead985e19268dbab751f0a9a59ee8f23375dcf30`. The deployed backend-function runtime version was not independently confirmed; do not equate editor/source alignment with runtime deployment.
+- Live schema inspection confirms `KnowledgeClaim.status`, `evidence_status`, and `locator_verification_status` are field-locked from direct writes. `ReviewerCredential`, `ReviewNote`, and `ReviewLog` have entity-level client create/update/delete disabled.
+- `ReviewerCredential` has **0 records**. Do not create sample or fabricated reviewer credentials; real reviewer accounts and independently verified credentials are required.
+- Legacy `KnowledgeClaim`: **32 records** — 25 draft and 7 marked approved. The 7 legacy approved claims still need the exact source/claim evidence reconciliation tracked by Issue #3 before they can pass the strict current retrieval gate.
+- `KnowledgeEntry`: **71 records**, all Pending scientific review.
+- Newer `HealthClaim`: **37 records**, all draft/awaiting reviewer. `ReviewRequirement`: **48 blocking requirements** (13 required and 35 assignment pending); these are not approvals.
+- Agent evaluation records: **29 total**, 18 passed and 11 failed in the inspected snapshot. The failed scenarios included clarification-only routing, medication-advice outcome classification, urgent escalation classification, and evidence-answer consistency. Recheck after PR #37 and current runtime synchronization.
+- These are read-only inspection results. No claim, source, review decision, credential, patient, or production record was changed during the 2026-11-30 inspection.
 
 ### Release controls
 
-- No merge, Base44 publish, deployment, production migration, or production-record change was performed as part of creating this memory.
+- PR #2 and PR #15 are merged; PR #39, #37, #38, #33, and #16 remain open Draft at the inspected state.
+- No Base44 publish/deployment or production-data migration was performed as part of the 2026-11-30 review and PR #39 work.
 - Do not merge or deploy based solely on green CI where separate evidence, reviewer, privacy, or runtime prerequisites remain.
 - GitHub pushes can affect the connected Base44 Builder. Keep changes on a clearly named branch and open a reviewable pull request.
+- A current source tree and locked entity schemas do not prove that all deployed backend functions have the same implementation; validate the supported Base44 runtime explicitly before release.
 
 ## 8. Next actions
 
-1. Review Draft PR #15 and its complete three-file diff; decide whether to merge it manually. Do not merge automatically.
-2. Continue the independent PR #2 security review by obtaining and inspecting the complete `record-review-action` implementation and its tests. Do not declare its authentication path safe until verified.
-3. Keep Issue #3 as a human-governed evidence reconciliation prerequisite.
-4. After PR #15 is reviewed and, if approved, merged by an authorized human, verify the docs are on `main`.
-5. Design and implement the user preference-memory feature in a separate feature branch, beginning with a data-flow/privacy review and tests.
+1. Review PR #39's complete diff and exact CI runs. Confirm the new version helper is used only for the intended status-only and reopen transitions; merge only after human review.
+2. Review and merge PR #37 before retargeting PR #38. Validate the live code-owned agent gateway and actual tool traces on the current Base44 runtime; neither PR's CI alone certifies production behavior.
+3. Keep Issue #3 open until all seven legacy claims and source provenance are independently checked by qualified humans. Register only real, independently verified reviewer credentials; the live registry is currently empty.
+4. Re-run the four-case acceptance suite and investigate the 11 failed evaluation records after the live runtime and evaluation trace gates are synchronized.
+5. Keep PR #33 under review until its deterministic problem-solver contract is wired to the actual patient-facing runtime.
+6. Keep PR #16 preference-memory and privacy/legal gates OFF until the responsible controller, qualified Jordanian counsel, retention, transfer, consent, age-assurance, and processor reviews are complete.
+7. Do not publish or deploy based on source alignment or green CI alone; obtain a current-version runtime validation and human release decision.
 
 ## 9. Change log
+
+- 2026-11-30 — PR #2 and PR #15 verified merged; Base44 live schemas inspected (reviewer-credential registry empty); Issue #3 and active Draft PRs refreshed. Identified a claim-version invalidation bug in status-only transitions and opened Draft PR #39 with a typed version-transition helper, regression test, and AGENTS.md invariant. No tests were run locally, no claims/credentials/patient records were edited, and no Base44 deployment was performed.
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
