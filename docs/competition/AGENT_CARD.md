@@ -4,36 +4,37 @@
 Process a user's skincare-related question through an evidence-governed decision path and return one of four bounded outcomes: ANSWER, CLARIFY, INSUFFICIENT_EVIDENCE, or ESCALATE.
 
 ## 2. Trigger
-A user submits a skincare/skin-health education question to the Zabella agent.
+An authenticated user submits a skincare or skin-health education question in the Zabella assistant or a restricted live-evaluation screen.
 
 ## 3. Workflow
-1. Receive the user's question and available context.
-2. Apply safety and scope checks.
-3. Determine whether the request is answerable, ambiguous, evidence-dependent, or escalation-worthy.
-4. Retrieve only eligible governed knowledge.
-5. Check evidence status, source provenance, locator status, and review state.
-6. Select the bounded decision path.
-7. Compose a response within the permitted evidence and safety scope.
-8. Preserve the appropriate audit/evaluation trace where the workflow supports it.
+1. Receive the original user question and selected language.
+2. Authenticate the app user at the backend boundary.
+3. Run the code-owned AI Gateway tool loop with one model-callable tool only.
+4. Invoke the deterministic central Problem Solver exactly once.
+5. Apply safety, user-context, product-input, evidence-eligibility, source-identity, and audit gates inside trusted backend functions.
+6. Return the structured central result.
+7. Render patient-facing content through the evidence-bound formatter; never display model-authored prose as a factual answer.
+8. Preserve a minimized decision and internal-tool trace for evaluation and audit.
 
 ## 4. Tools and integrations
-- Zabella Global web application.
-- Base44 backend functions and governed knowledge entities.
-- Google Drive read-only source discovery/intake.
-- Evidence preparation and provenance tooling.
+- Base44 AI Gateway, through the code-owned `runClinicProblemSolverAgent` backend function.
+- The only model-callable tool: `runClinicProblemSolver`.
+- Internal backend functions invoked by the central runtime: governed knowledge retrieval, authenticated profile context, and ingredient-level product screening when required.
+- Google Drive discovery remains an admin-only evidence-intake capability and is not available to patient-facing orchestration.
 - Agent Evaluation Lab and stored evaluation runs.
-- Existing review/audit controls.
+
+No web-search, Drive-search, or direct entity tools are registered in the code-owned patient-facing tool loop.
 
 ## 5. Data sources
 - Governed KnowledgeClaim / KnowledgeEntry records.
-- Verified or reviewable source records.
-- EvidencePreparation records.
-- Connected Google Drive corpus as a discovery/intake source only until human verification and governance requirements are satisfied.
+- Verified KnowledgeSource records.
+- Credential-bound ReviewNote, ReviewLog, and evidence-preparation records.
+- Authenticated user's own profile/log context, only when the central policy requires it.
 
 Google Drive content is not automatically approved evidence.
 
 ## 6. Shape
-One primary Master Agent (zabella_clinic_advisor) orchestrating bounded modules and tools. The product is intentionally not represented as ten independent autonomous agents.
+One code-owned Master Agent (`runClinicProblemSolverAgent`) invokes one deterministic decision gateway (`runClinicProblemSolver`). The design is intentionally not represented as ten independent autonomous agents or a platform-managed agent with general-purpose tools.
 
 ## 7. Human approval points
 - Scientific/source verification.
@@ -46,23 +47,28 @@ One primary Master Agent (zabella_clinic_advisor) orchestrating bounded modules 
 - Missing/insufficient evidence → INSUFFICIENT_EVIDENCE.
 - Missing information needed for a useful answer → CLARIFY.
 - Safety concern or need for in-person clinical assessment → ESCALATE.
-- Technical failure → do not fabricate an answer or evidence; surface the limitation through the appropriate failure path.
+- Tool, gateway, authentication, or audit failure → no substantive answer is released.
 
 ## 9. Data handling
 - Existing authentication and RLS controls remain in force.
-- Google Drive access is read-only.
+- Patient profile data is read only inside authenticated backend functions and is minimized before any model-facing return.
+- The model receives only a minimal tool-completion receipt, not the evidence text or profile details.
+- The patient-facing chat keeps messages in page memory only; cloud conversation history is not saved in this implementation.
+- Google Drive access is read-only and admin-only.
 - No patient/private-health data is stored in GitHub fixtures, prompts, or demo evidence.
 - Patient Memory is not active.
-- The agent does not use ungoverned legacy clinical records as patient-facing scientific evidence.
+- Ungoverned legacy clinical records are not used as patient-facing scientific evidence.
 
 ## 10. Cost per task
-To be measured. Do not present a cost estimate as a tested result until model/tool/hosting usage is measured from the actual implementation.
+To be measured from actual AI Gateway and backend usage. Do not present an estimate as a tested result.
 
 ## 11. Built and planned
 ### Built / partially built
-- Core agent.
+- Central Problem Solver and evidence-release contract.
+- Code-owned AI Gateway orchestration route with a single model-callable tool.
+- Authenticated patient-facing UI and shared live-evaluation runner using the code-owned route.
 - Intake/profile/routine/result surfaces.
-- Governed knowledge and review architecture.
+- Governed knowledge and multidisciplinary review architecture.
 - Google Drive discovery and source intake.
 - Evidence preparation.
 - Evaluation Lab and judge-proof projection.
@@ -70,16 +76,17 @@ To be measured. Do not present a cost estimate as a tested result until model/to
 
 ### Planned / incomplete
 - Full production evidence-review completion with qualified reviewer credentials.
-- Current-version live verification when the Base44 message quota permits it.
-- Patient Memory, pending privacy/consent/isolation/deletion review.
+- Synchronization of this PR branch to a supported Base44 development branch and authenticated live verification.
+- Persistent patient chat history, pending privacy/consent/isolation/retention/deletion design.
 - Additional operational orchestration and follow-up hardening.
 
 ## 12. Limitations
-- The agent is not a medical diagnosis or prescribing system.
+- This agent is not a medical diagnosis or prescribing system.
+- The code-owned route is implemented on the GitHub feature branch and has not yet been deployed to the live Base44 app.
 - Historical live evaluation passes do not certify the current version.
 - Google Drive retrieval does not equal approved evidence.
 - Some knowledge records still require human review/verification.
-- Live testing of the current version is currently constrained by the Base44 monthly message cap.
+- Patient chat history is session-only in this implementation.
 
 ## 13. Links
 - Working prototype: https://exuberant-derm-aura-glow.base44.app

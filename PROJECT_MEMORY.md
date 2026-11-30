@@ -268,3 +268,17 @@ This section supersedes the 2026-11-29 runtime-integration status above where it
 - Do not fabricate reviewer credentials or update evidence statuses to make the competition demo return ANSWER.
 - Before live activation: resolve the managed-agent external-search side-effect, review PR #37/#38 ancestry and human approval, synchronize the approved function/entity/agent changes to an appropriate Base44 branch, then run a current-version authenticated Base44 test and inspect function logs.
 - Current scientific-evidence release remains correctly blocked until the human reviewer-credential and evidence workflow is completed.
+
+
+## 12. Code-owned patient-facing orchestration — 2026-11-30
+
+- The feature branch adds `base44/functions/runClinicProblemSolverAgent/entry.ts`, a code-owned Base44 AI Gateway tool loop. It authenticates the app user and exposes exactly one model-callable tool: `runClinicProblemSolver`.
+- The model tool schema accepts only a candidate ingredient array. The exact question and language are closed over from the authenticated request and are not model-rewritable. The central runtime validates every ingredient against the original question.
+- The loop stops after the single central tool invocation. Its tool result to the model is a minimal completion receipt; retrieved evidence and patient context are not fed back into the model. The endpoint returns only a validated structured central result.
+- The patient-facing UI and shared live-evaluation runner call `runClinicProblemSolverAgent`, not `base44.agents.addMessage` or managed-agent conversation APIs. Patient copy is formatted from the central result; model-generated prose is never displayed.
+- The legacy `base44/agents/zabella_clinic_advisor.jsonc` managed-agent config is removed on this PR branch. This is a branch-only change; the live Base44 app remains on its old main configuration until a separately reviewed synchronization/deployment.
+- The chat UI keeps messages in page memory only. It does not create cloud conversation history. Persistent chat history is deferred until there is a documented privacy, retention, and deletion design.
+- Live evaluation traces are projected from the central result's internal tool trace. EVAL-003 now matches the safety contract: medication advice is stopped before profile access or governed skincare retrieval.
+- Added tests for request validation, result release gates, product-screen trace integrity, and the frontend's use of the code-owned endpoint. Added the new backend route to the protected Deno type-check workflow.
+- The branch also incorporates the current `@base44/vite-plugin@1.0.56` lockfile update already present on main.
+- No merge, Base44 publish/deploy, production schema migration, data migration, reviewer credential creation, or claim status change is performed by this work.
