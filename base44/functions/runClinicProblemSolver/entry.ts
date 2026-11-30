@@ -9,6 +9,7 @@ import {
   safeProblemSolverReply,
   PROBLEM_SOLVER_DECISIONS,
   PROBLEM_SOLVER_POLICY_VERSION,
+  buildSafeContextSummary,
 } from "../../shared/problemSolverDecision.ts";
 
 function text(value: unknown): string {
@@ -100,7 +101,8 @@ export default async function(req: Request): Promise<Response> {
     });
     if (
       earlyDecision.reasonCode === "URGENT_SAFETY_SIGNAL" ||
-      earlyDecision.reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING"
+      earlyDecision.reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING" ||
+      earlyDecision.reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE"
     ) {
       const durationMs = Math.round(performance.now() - started);
       const safeReply = safeProblemSolverReply(earlyDecision.decision, language, earlyDecision.reasonCode);
@@ -416,21 +418,14 @@ export default async function(req: Request): Promise<Response> {
       evidence_count: evidence.length,
       retrieval_decision: retrievalDecision,
       product_screen: productScreen,
+      // Only the minimized context summary is returned to the orchestration
+      // model. Profile details stay inside trusted backend functions.
       context_summary: needsContext
-        ? {
-            context_available: contextAvailable,
-            patient_context: context?.patient_context
-              ? {
-                  skin_type: text(context.patient_context.skin_type),
-                  concerns: Array.isArray(context.patient_context.concerns) ? context.patient_context.concerns.slice(0, 12) : [],
-                  allergies: Array.isArray(context.patient_context.allergies) ? context.patient_context.allergies.slice(0, 12) : [],
-                  pregnancy_or_breastfeeding_flag: context.patient_context.pregnancy_or_breastfeeding_flag === true,
-                  medication_context_present: context.patient_context.medication_context_present === true,
-                  routine_ingredients: Array.isArray(context.patient_context.routine_ingredients) ? context.patient_context.routine_ingredients.slice(0, 20) : [],
-                }
-              : null,
-            ...(isTemporalPatternRequest(question) ? { temporal_context: temporalSummary } : {}),
-          }
+        ? buildSafeContextSummary(
+            contextAvailable,
+            temporalSummary,
+            isTemporalPatternRequest(question),
+          )
         : null,
       internal_tool_trace: internalToolTrace,
     });
