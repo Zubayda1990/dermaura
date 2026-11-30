@@ -687,6 +687,34 @@ describe("central question provenance", () => {
     expect(malformed).toBeNull();
   });
 
+  it("binds structured user content to the corresponding central invocation", () => {
+    const question = "Please explain the role of moisturizers for dry skin.";
+    const result = rawFindClinicProblemSolverResult([
+      {
+        role: "user",
+        content: [
+          { type: "text", text: question },
+          { type: "image", url: "https://example.invalid/image.png" },
+        ],
+      },
+      {
+        role: "assistant",
+        tool_calls: [{
+          name: "runClinicProblemSolver",
+          status: "completed",
+          arguments_string: JSON.stringify({ question, language: "en" }),
+          results: {
+            decision: "CLARIFY",
+            trace_id: "trace-structured-question",
+            policy_version: "2026-11-30.2",
+            safe_reply: "Please share your skin concern.",
+          },
+        }],
+      },
+    ]);
+    expect(result?.decision).toBe("CLARIFY");
+  });
+
   it("accepts the central result only when the invocation repeats the exact user question", () => {
     const question = "I have dry skin. What does the reviewed evidence say about moisturizers?";
     const result = rawFindClinicProblemSolverResult([
