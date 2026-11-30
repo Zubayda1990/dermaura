@@ -4,8 +4,9 @@ import {
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
-  isVerifiedSource,
   retrievalDecision,
+  findUniqueSourceById,
+  resolveVerifiedEntrySource,
 } from "./eligibility.ts";
 
 function text(value: unknown): string {
@@ -51,20 +52,17 @@ export default async function(req: Request): Promise<Response> {
     const sources = listItems(sourceResult);
     const reviewNotes = listItems(noteResult);
     const reviewerCredentials = listItems(credentialResult);
-    const sourceById = new Map<string, any>(sources.map((source: any): [string, any] => [text(source?.source_id), source]));
-    const sourceByTitle = new Map<string, any>(
-      sources
-        .filter((source: any) => text(source?.title))
-        .map((source: any): [string, any] => [text(source.title).toLowerCase(), source])
-    );
-
     const eligibleEntries = entries
-      .filter((entry: any) => {
-        if (!isEligibleStatus(entry?.review_status) || !hasTraceableEntry(entry)) return false;
-        const title = (text(entry?.source_title_en) || text(entry?.source_title_ar)).toLowerCase();
-        return isVerifiedSource(sourceByTitle.get(title));
-      })
       .map((entry: any) => ({
+        entry,
+        source: resolveVerifiedEntrySource(entry, sources),
+      }))
+      .filter(({ entry, source }: any) =>
+        isEligibleStatus(entry?.review_status) &&
+        hasTraceableEntry(entry) &&
+        Boolean(source)
+      )
+      .map(({ entry, source }: any) => ({
         record_type: "knowledge_entry",
         record_id: text(entry.knowledge_id),
         status: entry.review_status,
@@ -73,21 +71,21 @@ export default async function(req: Request): Promise<Response> {
         scientific_information: lang === "ar" ? text(entry.scientific_information_ar) : text(entry.scientific_information_en),
         practical_application: lang === "ar" ? text(entry.practical_application_ar) : text(entry.practical_application_en),
         safety_warnings: lang === "ar" ? text(entry.safety_warnings_ar) : text(entry.safety_warnings_en),
-        source_title: lang === "ar" ? (text(entry.source_title_ar) || text(entry.source_title_en)) : (text(entry.source_title_en) || text(entry.source_title_ar)),
+        source_title: text(source?.title),
         source_locator: text(entry.source_page),
       }));
 
     const eligibleClaims = claims
       .filter((claim: any) => {
         const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
-        const source = sourceById.get(sourceId);
+        const source = findUniqueSourceById(sources, sourceId);
         return isEligibleStatus(claim?.status) &&
           hasTraceableClaim(claim, source) &&
           hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials);
       })
       .map((claim: any) => {
         const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
-        const source = sourceById.get(sourceId);
+        const source = findUniqueSourceById(sources, sourceId);
         return ({
         record_type: "knowledge_claim",
         record_id: text(claim.claim_id),
