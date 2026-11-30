@@ -8,6 +8,7 @@ import {
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
+  nextClaimVersion,
   pendingReviewerRoles,
   pendingVerifiedRoles,
   reviewerHasOtherDisciplineDecision,
@@ -15,6 +16,16 @@ import {
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
 } from "../../../base44/functions/record-review-action/policy.ts";
+
+
+describe("claim version semantics", () => {
+  it("preserves the reviewed snapshot across status-only transitions and advances on reopen", () => {
+    expect(nextClaimVersion({ version: 4 }, "status_only")).toBe(4);
+    expect(nextClaimVersion({ version: 4 }, "new_review_round")).toBe(5);
+    expect(nextClaimVersion({ version: 0 }, "status_only")).toBe(1);
+    expect(nextClaimVersion({}, "new_review_round")).toBe(2);
+  });
+});
 
 const user = {
   id: "user-reviewer-1",
