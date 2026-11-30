@@ -259,11 +259,57 @@ function parseStructuredResult(value, depth = 0) {
   return null;
 }
 
+
+function hasUnexpectedTopLevelToolCall(messages) {
+  const rows = Array.isArray(messages) ? messages : [messages];
+  const allowed = "runclinicproblemsolver";
+
+  const toolName = (call) => String(
+    call?.name ||
+    call?.tool ||
+    call?.tool_name ||
+    call?.function?.name ||
+    ""
+  ).trim().toLowerCase();
+
+  for (const message of rows) {
+    if (!message || typeof message !== "object") continue;
+
+    if (Array.isArray(message.tool_calls)) {
+      if (message.tool_calls.some((call) => toolName(call) !== allowed)) return true;
+    }
+
+    const role = String(message.role || "").toLowerCase();
+    const type = String(message.type || "").toLowerCase();
+    if (
+      ["tool", "tool_result", "tool_response"].includes(role) ||
+      ["tool_use", "tool_call", "tool_result", "tool_response"].includes(type)
+    ) {
+      const name = toolName(message);
+      if (name && name !== allowed) return true;
+    }
+
+    // Some managed-agent versions expose calls as content blocks.
+    if (Array.isArray(message.content)) {
+      for (const block of message.content) {
+        const blockType = String(block?.type || "").toLowerCase();
+        if (["tool_use", "tool_call"].includes(blockType) && toolName(block) !== allowed) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * Returns only a completed, structured result from the central Problem Solver.
  * Free-form assistant text is never accepted as proof that the runtime gate ran.
  */
 export function findClinicProblemSolverResult(messages) {
+  // The central function is the only permitted model-invoked tool. Platform
+  // built-ins such as web_search or any other function call invalidate the turn.
+  if (hasUnexpectedTopLevelToolCall(messages)) return null;
   const candidates = [];
   const visited = new WeakSet();
 
