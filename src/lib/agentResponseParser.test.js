@@ -586,6 +586,17 @@ describe("central agent tool allowlist", () => {
     expect(result).toBeNull();
   });
 
+  it("rejects provider-specific web-search event types", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      content: [
+        { type: "server_tool_use", name: "web_search", input: { query: "private question" } },
+      ],
+      tool_calls: [centralCall],
+    }]);
+    expect(result).toBeNull();
+  });
+
   it("still accepts a central-only tool call", () => {
     const result = findClinicProblemSolverResult([{
       role: "assistant",
