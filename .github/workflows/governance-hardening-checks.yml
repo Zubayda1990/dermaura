@@ -2,7 +2,7 @@ name: Governance hardening checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/live-evaluation-tool-trace-gates]
   push:
     branches:
       - feat/governance-qualification-gate
