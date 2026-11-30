@@ -30,6 +30,19 @@ export function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+
+/**
+ * Claim versions identify the scientific/evidence snapshot reviewed by humans.
+ * Status-only transitions must preserve that snapshot; reopening starts a new round.
+ */
+export type ClaimVersionTransition = "status_only" | "new_review_round";
+
+export function nextClaimVersion(claim: any, transition: ClaimVersionTransition): number {
+  const current = Number(claim?.version);
+  const safeCurrent = Number.isInteger(current) && current > 0 ? current : 1;
+  return transition === "new_review_round" ? safeCurrent + 1 : safeCurrent;
+}
+
 export function asArray<T = any>(value: any): T[] {
   if (Array.isArray(value)) return value;
   if (Array.isArray(value?.items)) return value.items;
