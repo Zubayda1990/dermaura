@@ -83,7 +83,6 @@ export default function Assistant() {
   function newChat() {
     setConversation(null);
     setMessages([]);
-    setGuardedTurnStart(null);
     setDraft("");
     setError("");
     setBusy(false);
