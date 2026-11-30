@@ -497,6 +497,32 @@ describe("source-bound clinic answer formatting", () => {
     expect(reply).toContain("do not establish causation");
   });
 
+
+
+  it("renders only a claim's permitted interpretation, never the broader claim text", () => {
+    const claimResult = {
+      ...approvedResult,
+      evidence: [{
+        record_type: "knowledge_claim",
+        record_id: "ZG-CLAIM-LIMIT-001",
+        status: "approved",
+        claim_en: "The broad stored claim must not be shown.",
+        claim_ar: "يجب ألا يظهر نص الادعاء الأوسع.",
+        permitted_interpretation: "Only this narrow permitted interpretation may be displayed.",
+        limitations: ["This is not a diagnosis."],
+        source_id: "SRC-001",
+        quoted_evidence: "A stored verbatim passage.",
+        evidence_status: "direct",
+        locator_verification_status: "verified",
+        source_title: "Verified source",
+        source_locator: "Chapter 3, printed p. 22",
+      }],
+    };
+    const reply = formatClinicProblemSolverReply(claimResult, "en");
+    expect(reply).toContain("Only this narrow permitted interpretation may be displayed.");
+    expect(reply).not.toContain("The broad stored claim must not be shown.");
+  });
+
   it("does not render unknown evidence types or unsupported product outcomes", () => {
     const unknownEvidence = formatClinicProblemSolverReply({
       ...approvedResult,
