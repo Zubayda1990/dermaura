@@ -364,6 +364,110 @@ export function findClinicProblemSolverResult(messages) {
   return { ...result, tool_status: latest.status };
 }
 
+/**
+ * Render the clinic reply only from the verified central result.
+ * Free-form model prose is deliberately not an input to this function.
+ */
+export function formatClinicProblemSolverReply(result, language = "en") {
+  const ar = String(language || "").toLowerCase().startsWith("ar");
+  const withheld = ar
+    ? "تم حجب الرد لأن نتيجة التحقق لا تحتوي على دليل معتمد وقابل للتتبع."
+    : "The response was withheld because the verification result does not contain approved, traceable evidence.";
+
+  if (!result || !["ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE"].includes(result.decision)) {
+    return withheld;
+  }
+  if (result.decision !== "ANSWER") {
+    return cleanText(result.safe_reply) || withheld;
+  }
+  if (
+    result.audit_committed !== true ||
+    result.retrieval_decision !== "REVIEWED_EVIDENCE_AVAILABLE" ||
+    !String(result.trace_id || "").trim() ||
+    !String(result.policy_version || "").trim() ||
+    !Array.isArray(result.evidence) ||
+    result.evidence.length === 0
+  ) return withheld;
+
+  const blocks = result.evidence.slice(0, 6).map((item) => {
+    if (
+      item?.status !== "approved" ||
+      !cleanText(item.record_id) ||
+      !cleanText(item.source_title) ||
+      !cleanText(item.source_locator)
+    ) return null;
+
+    let statement = "";
+    const details = [];
+
+    if (item.record_type === "knowledge_entry") {
+      statement = cleanText(item.scientific_information || item.practical_application);
+      const topic = cleanText(item.topic);
+      if (topic && statement) statement = `**${topic}:** ${statement}`;
+      const warning = cleanText(item.safety_warnings);
+      if (warning) details.push(ar ? `تنبيه مسجل: ${warning}` : `Recorded safety note: ${warning}`);
+    } else if (item.record_type === "knowledge_claim") {
+      statement = cleanText(ar ? (item.claim_ar || item.claim_en) : (item.claim_en || item.claim_ar));
+      const permitted = cleanText(item.permitted_interpretation);
+      if (permitted && permitted !== statement) {
+        details.push(ar ? `حدود التفسير المسجل: ${permitted}` : `Recorded interpretation limit: ${permitted}`);
+      }
+      const limitations = Array.isArray(item.limitations)
+        ? item.limitations.map(cleanText).filter(Boolean)
+        : [];
+      if (limitations.length) {
+        details.push(ar
+          ? `القيود المسجلة: ${limitations.join("؛ ")}`
+          : `Recorded limitations: ${limitations.join("; ")}`);
+      }
+    }
+
+    if (!statement) return null;
+    const citation = ar
+      ? `المصدر: ${cleanText(item.record_id)} — ${cleanText(item.source_title)}، ${cleanText(item.source_locator)} (الحالة: approved)`
+      : `Source: ${cleanText(item.record_id)} — ${cleanText(item.source_title)}, ${cleanText(item.source_locator)} (status: approved)`;
+    return [statement, ...details, citation].join("\n\n");
+  });
+
+  if (!blocks.length || blocks.some((block) => !block)) return withheld;
+
+  const output = [
+    ar ? "المعلومات التالية مستندة إلى السجلات المعتمدة المتاحة:" : "The following information is based on the available approved records:",
+    ...blocks,
+  ];
+
+  if (result.product_screen) {
+    const decision = String(result.product_screen.decision || "");
+    if (!["GREEN", "YELLOW"].includes(decision)) return withheld;
+    const reason = cleanText(result.product_screen.reason);
+    output.push(ar
+      ? `نتيجة فحص المكونات: **${decision}**.${reason ? ` ${reason}` : ""} هذا فحص محدود للمكونات ولا يضمن ملاءمة المنتج لكل شخص.`
+      : `Ingredient screen: **${decision}**.${reason ? ` ${reason}` : ""} This is a limited ingredient-level check and does not guarantee that the product is suitable for every person.`);
+  }
+
+  const temporal = result.context_summary?.temporal_context;
+  if (temporal?.status === "reviewable_pattern" && Array.isArray(temporal.insights) && temporal.insights.length) {
+    const insights = temporal.insights.slice(0, 4).map((item) => {
+      const factor = cleanText(item?.factor);
+      const lag = Number(item?.lag_days);
+      if (!factor) return "";
+      return Number.isFinite(lag) && lag > 0
+        ? (ar ? `${factor} (فاصل زمني ${lag} يومًا)` : `${factor} (time lag: ${lag} days)`)
+        : factor;
+    }).filter(Boolean);
+    if (insights.length) {
+      output.push(ar
+        ? `ملاحظات زمنية مرتبطة: ${insights.join("؛ ")}. هذا ارتباط وصفي فقط ولا يثبت السببية.`
+        : `Observed temporal associations: ${insights.join("; ")}. These are descriptive associations only and do not establish causation.`);
+    }
+  }
+
+  output.push(ar
+    ? "هذه معلومات تثقيفية عامة وليست تشخيصًا أو خطة علاج."
+    : "This is general educational information, not a diagnosis or treatment plan.");
+  return output.join("\n\n");
+}
+
 export function findAssistantReply(messages) {
   if (!Array.isArray(messages)) return null;
   const toolTrace = extractToolTrace(messages);
