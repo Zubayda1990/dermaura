@@ -20,9 +20,9 @@ Governed evidence complete?
    └─ yes → ANSWER
 ```
 
-## Current central runtime release policy
+## Central runtime release policy in this PR branch
 
-The live central runtime is stricter than the older contract helper described above:
+The central runtime implemented on this PR branch is stricter than the older contract helper described above. It has not yet been synchronized to or verified on the live Base44 app:
 
 - The retrieval function may return traceable records with status `approved` or `conditional`, but the central Problem Solver release gate currently permits only records whose status is exactly `approved`.
 - `conditional`, pending, draft, rejected, referral-only, incomplete, and unverified records are excluded from an `ANSWER` until a trusted record-specific applicability evaluator is implemented and reviewed.
