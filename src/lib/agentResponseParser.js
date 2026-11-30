@@ -407,11 +407,9 @@ export function formatClinicProblemSolverReply(result, language = "en") {
       const warning = cleanText(item.safety_warnings);
       if (warning) details.push(ar ? `تنبيه مسجل: ${warning}` : `Recorded safety note: ${warning}`);
     } else if (item.record_type === "knowledge_claim") {
-      statement = cleanText(ar ? (item.claim_ar || item.claim_en) : (item.claim_en || item.claim_ar));
-      const permitted = cleanText(item.permitted_interpretation);
-      if (permitted && permitted !== statement) {
-        details.push(ar ? `حدود التفسير المسجل: ${permitted}` : `Recorded interpretation limit: ${permitted}`);
-      }
+      // The permitted interpretation is the hard release boundary. Do not
+      // display the broader claim text where it could exceed that boundary.
+      statement = cleanText(item.permitted_interpretation);
       const limitations = Array.isArray(item.limitations)
         ? item.limitations.map(cleanText).filter(Boolean)
         : [];
