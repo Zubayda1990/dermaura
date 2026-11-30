@@ -539,3 +539,58 @@ describe("source-bound clinic answer formatting", () => {
     expect(unsafeScreen).toContain("withheld");
   });
 });
+
+
+describe("central agent tool allowlist", () => {
+  const centralCall = {
+    name: "runClinicProblemSolver",
+    status: "completed",
+    results: {
+      decision: "CLARIFY",
+      trace_id: "trace-allowlist-1",
+      policy_version: "2026-11-30.1",
+      safe_reply: "Please share the missing context.",
+    },
+  };
+
+  it("rejects a turn that calls web search beside the central function", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [
+        centralCall,
+        { name: "web_search", status: "completed", results: { content: "external result" } },
+      ],
+    }]);
+    expect(result).toBeNull();
+  });
+
+  it("rejects another backend function beside the central function", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [
+        centralCall,
+        { name: "searchDriveKnowledge", status: "completed", results: { text: "discovery text" } },
+      ],
+    }]);
+    expect(result).toBeNull();
+  });
+
+  it("rejects web search exposed as a tool-use content block", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      content: [
+        { type: "tool_use", name: "web_search", input: { query: "private question" } },
+      ],
+      tool_calls: [centralCall],
+    }]);
+    expect(result).toBeNull();
+  });
+
+  it("still accepts a central-only tool call", () => {
+    const result = findClinicProblemSolverResult([{
+      role: "assistant",
+      tool_calls: [centralCall],
+    }]);
+    expect(result?.decision).toBe("CLARIFY");
+  });
+});
