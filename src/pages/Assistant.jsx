@@ -34,7 +34,6 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [demoSeed, setDemoSeed] = useState("");
-  const [guardedTurnStart, setGuardedTurnStart] = useState(null);
   const bottomRef = useRef(null);
 
   useEffect(() => {
@@ -78,7 +77,6 @@ export default function Assistant() {
     const conv = await base44.agents.getConversation(id);
     setConversation(conv);
     setMessages(conv.messages || []);
-    setGuardedTurnStart(null);
     setBusy(false);
   }
 
@@ -96,7 +94,6 @@ export default function Assistant() {
     if (!content || busy) return;
     setError("");
     setDraft("");
-    setGuardedTurnStart(messages.length);
     setBusy(true);
     try {
       let conv = conversation;
@@ -255,9 +252,10 @@ export default function Assistant() {
           const hasOnlyToolCall =
             isAssistant && !String(m?.content || "").trim() && Array.isArray(m?.tool_calls) && m.tool_calls.length > 0;
           if (hasOnlyToolCall) return null;
-          const requireGovernedRoute =
-            isAssistant && guardedTurnStart !== null && userIndex >= guardedTurnStart;
-          const governedRoute = requireGovernedRoute
+          // Persisted assistant turns must stay gated after reload or when a
+          // conversation is reopened. No in-memory "new turn" flag is trusted.
+          const requireGovernedRoute = isAssistant;
+          const governedRoute = requireGovernedRoute && userIndex >= 0
             ? findClinicProblemSolverResult(messages.slice(userIndex, i + 1))
             : null;
           return (
