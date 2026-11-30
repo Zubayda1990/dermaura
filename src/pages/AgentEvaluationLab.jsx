@@ -8,7 +8,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
 import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
 import { base44 } from "@/api/base44Client";
-import { runLiveAgent } from "@/lib/agentLiveRun";
+import { runLiveAgent, ZABELLA_AGENT_NAME } from "@/lib/agentLiveRun";
 import { describeError } from "@/lib/agentResponseParser";
 
 const demoResponses={
@@ -58,7 +58,7 @@ export default function AgentEvaluationLab(){
 
  const saveRun=async(c,checked,text,traceId,durationMs,toolCalls)=>{
   try{
-   await base44.entities.AgentEvaluationRun.create({evaluation_id:c.id,agent_name:"zabella_clinic_advisor",user_message:c.userMessage,expected_decision:c.expectedDecision,actual_decision:checked.actualDecision,response_text:text,passed:checked.passed,trace_id:traceId,source_trace:JSON.stringify(toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:durationMs});
+   await base44.entities.AgentEvaluationRun.create({evaluation_id:c.id,agent_name:ZABELLA_AGENT_NAME,user_message:c.userMessage,expected_decision:c.expectedDecision,actual_decision:checked.actualDecision,response_text:text,passed:checked.passed,trace_id:traceId,source_trace:JSON.stringify(toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:durationMs});
    setSaveErrors(x=>({...x,[c.id]:""}));
    setHistoryTick(t=>t+1);
   }catch(error){
