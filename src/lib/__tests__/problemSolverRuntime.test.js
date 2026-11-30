@@ -6,6 +6,7 @@ import {
   hasUrgentSafetySignal,
   isProductScreenRequest,
   validateDeclaredIngredients,
+  buildSafeContextSummary,
 } from "../../../base44/shared/problemSolverDecision.ts";
 
 const approvedEntry = {
@@ -208,5 +209,57 @@ describe("temporal context release boundary", () => {
     });
     expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
     expect(result.reasonCode).toBe("TEMPORAL_CONTEXT_UNAVAILABLE");
+  });
+});
+
+
+describe("patient-context minimization", () => {
+  it("returns only context availability and bounded temporal aggregates", () => {
+    const summary = buildSafeContextSummary(true, {
+      status: "reviewable_pattern",
+      insights: [{
+        factor: "sleep",
+        lag_days: 2,
+        confidence: "moderate",
+        exposed_observations: 4,
+        baseline_observations: 8,
+        average_difference: 1.5,
+        allergy_names: ["private allergy"],
+        raw_notes: "private journal text",
+      }],
+      patient_context: {
+        skin_type: "private skin profile",
+        allergies: ["private allergy"],
+        routine_ingredients: ["private routine ingredient"],
+      },
+    }, true);
+
+    expect(summary).toEqual({
+      context_available: true,
+      temporal_context: {
+        status: "reviewable_pattern",
+        insights: [{
+          factor: "sleep",
+          lag_days: 2,
+          confidence: "moderate",
+          interpretation: "association_only",
+          exposed_observations: 4,
+          baseline_observations: 8,
+          average_difference: 1.5,
+        }],
+      },
+    });
+    expect(JSON.stringify(summary)).not.toContain("private allergy");
+    expect(JSON.stringify(summary)).not.toContain("private journal text");
+    expect(JSON.stringify(summary)).not.toContain("private skin profile");
+    expect(JSON.stringify(summary)).not.toContain("private routine ingredient");
+  });
+
+  it("does not return temporal observations for non-temporal requests", () => {
+    const summary = buildSafeContextSummary(true, {
+      status: "reviewable_pattern",
+      insights: [{ factor: "sleep", lag_days: 2 }],
+    }, false);
+    expect(summary).toEqual({ context_available: true });
   });
 });
