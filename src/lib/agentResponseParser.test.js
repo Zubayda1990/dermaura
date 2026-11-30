@@ -7,9 +7,31 @@ vi.mock("@/api/base44Client", () => ({
 const {
   extractToolTrace,
   findAssistantReply,
-  findClinicProblemSolverResult,
+  findClinicProblemSolverResult: rawFindClinicProblemSolverResult,
   formatClinicProblemSolverReply,
 } = await import("./agentResponseParser.js");
+
+const findClinicProblemSolverResult = (messages, question = "Can I use this moisturizer for my dry skin?") => {
+  if (Array.isArray(messages) && messages.some((message) => message?.role === "user")) {
+    return rawFindClinicProblemSolverResult(messages);
+  }
+  const withExactInvocation = (message) => {
+    if (!Array.isArray(message?.tool_calls)) return message;
+    return {
+      ...message,
+      tool_calls: message.tool_calls.map((call) =>
+        String(call?.name || call?.tool || "").toLowerCase() === "runclinicproblemsolver"
+          ? { ...call, arguments_string: JSON.stringify({ question, language: "en" }) }
+          : call
+      ),
+    };
+  };
+  return rawFindClinicProblemSolverResult([
+    { role: "user", content: question },
+    ...(Array.isArray(messages) ? messages.map(withExactInvocation) : [withExactInvocation(messages)]),
+  ]);
+};
+
 
 describe("live agent response parser", () => {
   it("extracts tool traces from nested runtime payloads", () => {
@@ -603,5 +625,79 @@ describe("central agent tool allowlist", () => {
       tool_calls: [centralCall],
     }]);
     expect(result?.decision).toBe("CLARIFY");
+  });
+});
+
+
+describe("central question provenance", () => {
+  const answer = {
+    decision: "ANSWER",
+    trace_id: "trace-question-bind",
+    policy_version: "2026-11-30.2",
+    audit_committed: true,
+    retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
+    evidence: [{
+      record_type: "knowledge_entry",
+      record_id: "ZG-QUESTION-001",
+      status: "approved",
+      source_title: "Verified source",
+      source_locator: "Chapter 1, printed p. 4",
+      scientific_information: "Approved content.",
+    }],
+  };
+
+  it("rejects a central call whose question differs from the user's actual message", () => {
+    const result = rawFindClinicProblemSolverResult([
+      { role: "user", content: "I have severe eye swelling and difficulty breathing." },
+      {
+        role: "assistant",
+        tool_calls: [{
+          name: "runClinicProblemSolver",
+          status: "completed",
+          arguments_string: JSON.stringify({
+            question: "Which moisturizer is suitable for dry skin?",
+            language: "en",
+          }),
+          results: answer,
+        }],
+      },
+    ]);
+    expect(result).toBeNull();
+  });
+
+  it("rejects a central call with missing or malformed question arguments", () => {
+    const missing = rawFindClinicProblemSolverResult([
+      { role: "user", content: "What is the difference between a cleanser and a moisturizer?" },
+      { role: "assistant", tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        results: answer,
+      }] },
+    ]);
+    const malformed = rawFindClinicProblemSolverResult([
+      { role: "user", content: "What is the difference between a cleanser and a moisturizer?" },
+      { role: "assistant", tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        arguments_string: "{not-json",
+        results: answer,
+      }] },
+    ]);
+    expect(missing).toBeNull();
+    expect(malformed).toBeNull();
+  });
+
+  it("accepts the central result only when the invocation repeats the exact user question", () => {
+    const question = "I have dry skin. What does the reviewed evidence say about moisturizers?";
+    const result = rawFindClinicProblemSolverResult([
+      { role: "user", content: question },
+      { role: "assistant", tool_calls: [{
+        name: "runClinicProblemSolver",
+        status: "completed",
+        arguments_string: JSON.stringify({ question, language: "en" }),
+        results: answer,
+      }] },
+    ]);
+    expect(result?.decision).toBe("ANSWER");
   });
 });
