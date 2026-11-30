@@ -4,7 +4,12 @@ vi.mock("@/api/base44Client", () => ({
   base44: { agents: {} },
 }));
 
-const { extractToolTrace, findAssistantReply, findClinicProblemSolverResult } = await import("./agentResponseParser.js");
+const {
+  extractToolTrace,
+  findAssistantReply,
+  findClinicProblemSolverResult,
+  formatClinicProblemSolverReply,
+} = await import("./agentResponseParser.js");
 
 describe("live agent response parser", () => {
   it("extracts tool traces from nested runtime payloads", () => {
@@ -405,5 +410,106 @@ describe("nested central runtime trace serialization", () => {
       content:'{"tool":"getGovernedKnowledge","status":"completed","outcome":"REVIEWED_EVIDENCE_AVAILABLE"}',
     }]);
     expect(trace).toEqual([]);
+  });
+});
+
+
+describe("source-bound clinic answer formatting", () => {
+  const approvedResult = {
+    decision: "ANSWER",
+    trace_id: "trace-render-1",
+    policy_version: "2026-11-29.4",
+    audit_committed: true,
+    retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
+    evidence: [{
+      record_type: "knowledge_entry",
+      record_id: "ZG-RENDER-001",
+      status: "approved",
+      topic: "Skin barrier",
+      source_title: "Verified formulation textbook",
+      source_locator: "Chapter 2, printed p. 18",
+      scientific_information: "A recorded, approved statement about the skin barrier.",
+      practical_application: "A recorded practical note.",
+      safety_warnings: "Use the recorded safety limits.",
+    }],
+  };
+
+  it("builds the answer from approved evidence fields and cites the recorded source", () => {
+    const reply = formatClinicProblemSolverReply(approvedResult, "en");
+    expect(reply).toContain("A recorded, approved statement about the skin barrier.");
+    expect(reply).toContain("ZG-RENDER-001");
+    expect(reply).toContain("Verified formulation textbook");
+    expect(reply).toContain("Chapter 2, printed p. 18");
+    expect(reply).toContain("status: approved");
+    expect(reply).toContain("Recorded safety note");
+  });
+
+  it("uses Arabic evidence text when available and preserves the recorded locator", () => {
+    const result = {
+      ...approvedResult,
+      evidence: [{
+        ...approvedResult.evidence[0],
+        topic: "حاجز البشرة",
+        scientific_information: "معلومة عربية مسجلة ومعتمدة.",
+        source_title: "مرجع موثق",
+        source_locator: "الفصل الثاني، الصفحة المطبوعة 18",
+      }],
+    };
+    const reply = formatClinicProblemSolverReply(result, "ar");
+    expect(reply).toContain("معلومة عربية مسجلة ومعتمدة.");
+    expect(reply).toContain("مرجع موثق");
+    expect(reply).toContain("الحالة: approved");
+  });
+
+  it("fails closed if an ANSWER loses its audit or traceable evidence", () => {
+    const missingAudit = formatClinicProblemSolverReply({ ...approvedResult, audit_committed: false }, "en");
+    const untraceable = formatClinicProblemSolverReply({
+      ...approvedResult,
+      evidence: [{ ...approvedResult.evidence[0], source_locator: "" }],
+    }, "en");
+    expect(missingAudit).toContain("withheld");
+    expect(untraceable).toContain("withheld");
+  });
+
+  it("returns only the central safe reply for non-answer decisions", () => {
+    const reply = formatClinicProblemSolverReply({
+      decision: "CLARIFY",
+      safe_reply: "Please share the missing context.",
+    }, "en");
+    expect(reply).toBe("Please share the missing context.");
+  });
+
+  it("discloses product-screen limitations and temporal association boundaries", () => {
+    const result = {
+      ...approvedResult,
+      product_screen: { decision: "GREEN", reason: "No listed conflict was identified." },
+      context_summary: {
+        temporal_context: {
+          status: "reviewable_pattern",
+          insights: [{ factor: "sleep", lag_days: 2, confidence: "low" }],
+        },
+      },
+    };
+    const reply = formatClinicProblemSolverReply(result, "en");
+    expect(reply).toContain("Ingredient screen: **GREEN**");
+    expect(reply).toContain("does not guarantee");
+    expect(reply).toContain("sleep (time lag: 2 days)");
+    expect(reply).toContain("do not establish causation");
+  });
+
+  it("does not render unknown evidence types or unsupported product outcomes", () => {
+    const unknownEvidence = formatClinicProblemSolverReply({
+      ...approvedResult,
+      evidence: [{
+        ...approvedResult.evidence[0],
+        record_type: "unrecognized_record",
+      }],
+    }, "en");
+    const unsafeScreen = formatClinicProblemSolverReply({
+      ...approvedResult,
+      product_screen: { decision: "RED", reason: "Blocked" },
+    }, "en");
+    expect(unknownEvidence).toContain("withheld");
+    expect(unsafeScreen).toContain("withheld");
   });
 });
