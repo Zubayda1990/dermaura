@@ -143,7 +143,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 - **PR #2 — governance qualification hardening:** merged into `main` on 2026-11-26 (merge commit `0608cf12763f3f95df0b6341fcd9da988da92784`). Its code adds credential-bound reviewer decisions, independent verification, least-privilege reviewer workbench access, multidisciplinary separation, audited evidence preparation, and fail-closed patient-facing retrieval.
 - **PR #15 — project memory documentation:** merged into `main`. The documentation handoff is no longer an open draft.
-- **PR #39 — claim-version consistency:** open Draft from `fix/review-status-version-consistency-2026-11-30` to `main`. It preserves `KnowledgeClaim.version` across status-only transitions while retaining a version increment for a new review round. CI and human review are pending; do not merge automatically.
+- **PR #39 — claim-version consistency:** open Draft from `fix/review-status-version-consistency-2026-11-30` to `main`. It preserves `KnowledgeClaim.version` across status-only transitions while retaining a version increment for a new review round. Both PR workflows passed on head `dfed1a9ba89146f812a0eb02d892736268daf91c` (runs [46488197822](https://github.com/Zubayda1990/dermaura/actions/runs/46488197822) and [46488197598](https://github.com/Zubayda1990/dermaura/actions/runs/46488197598)). The repository-wide TypeScript checks remain informational and report unrelated UI diagnostics; the CI build lacks `VITE_BASE44_APP_ID`, so Base44 runtime is not validated. Human review and runtime validation remain pending.
 - **Issue #3 — legacy evidence reconciliation:** remains open after PR #2 merged. Its historical description still contains pre-merge wording, but the seven legacy `KnowledgeClaim` records remain a human-governed evidence/provenance prerequisite. Do not backfill evidence status, source identity, reviewer decisions, or claim status automatically.
 - **PR #37 — live evaluation tool-trace gates:** open Draft to `main`. It requires actual tool traces and real retrieval outcomes for live agent evaluations; it does not by itself replace the managed patient-facing agent.
 - **PR #38 — code-owned clinic agent gateway:** open Draft and stacked on PR #37's branch `fix/live-evaluation-tool-trace-gates`. Review/merge PR #37 first, then retarget PR #38 to `main` and revalidate. This branch is not deployed.
@@ -171,7 +171,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 8. Next actions
 
-1. Review PR #39's complete diff and exact CI runs. Confirm the new version helper is used only for the intended status-only and reopen transitions; merge only after human review.
+1. Review PR #39's complete diff and CI runs. Unit tests, ESLint, Vite build, and protected Deno checks passed in GitHub Actions; unrelated repository-wide TypeScript diagnostics remain informational. Confirm the version helper is limited to the intended transitions and complete human review before any merge.
 2. Review and merge PR #37 before retargeting PR #38. Validate the live code-owned agent gateway and actual tool traces on the current Base44 runtime; neither PR's CI alone certifies production behavior.
 3. Keep Issue #3 open until all seven legacy claims and source provenance are independently checked by qualified humans. Register only real, independently verified reviewer credentials; the live registry is currently empty.
 4. Re-run the four-case acceptance suite and investigate the 11 failed evaluation records after the live runtime and evaluation trace gates are synchronized.
@@ -181,6 +181,6 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 9. Change log
 
-- 2026-11-30 — PR #2 and PR #15 verified merged; Base44 live schemas inspected (reviewer-credential registry empty); Issue #3 and active Draft PRs refreshed. Identified a claim-version invalidation bug in status-only transitions and opened Draft PR #39 with a typed version-transition helper, regression test, and AGENTS.md invariant. No tests were run locally, no claims/credentials/patient records were edited, and no Base44 deployment was performed.
+- 2026-11-30 — PR #2 and PR #15 verified merged; Base44 live schemas inspected (reviewer-credential registry empty); Issue #3 and active Draft PRs refreshed. Identified a claim-version invalidation bug in status-only transitions and opened Draft PR #39 with a typed version-transition helper, regression test, and AGENTS.md invariant. Both PR CI workflows passed on head `dfed1a9ba89146f812a0eb02d892736268daf91c`; repository-wide TypeScript diagnostics remain non-blocking and Vite CI lacks `VITE_BASE44_APP_ID`. No local tests were run, no claims/credentials/patient records were edited, and no Base44 deployment was performed.
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
