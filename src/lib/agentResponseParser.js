@@ -281,21 +281,22 @@ function hasUnexpectedTopLevelToolCall(messages) {
 
     const role = String(message.role || "").toLowerCase();
     const type = String(message.type || "").toLowerCase();
-    if (
+    const isToolEvent =
       ["tool", "tool_result", "tool_response"].includes(role) ||
-      ["tool_use", "tool_call", "tool_result", "tool_response"].includes(type)
-    ) {
-      const name = toolName(message);
-      if (name && name !== allowed) return true;
-    }
+      type.includes("tool") ||
+      type.includes("search");
+    if (isToolEvent && toolName(message) !== allowed) return true;
 
-    // Some managed-agent versions expose calls as content blocks.
+    // Some managed-agent versions expose calls as typed content blocks, with
+    // provider-specific event names such as server_tool_use or web_search_call.
     if (Array.isArray(message.content)) {
       for (const block of message.content) {
         const blockType = String(block?.type || "").toLowerCase();
-        if (["tool_use", "tool_call"].includes(blockType) && toolName(block) !== allowed) {
-          return true;
-        }
+        const isToolBlock =
+          blockType.includes("tool") ||
+          blockType.includes("search") ||
+          Boolean(toolName(block));
+        if (isToolBlock && toolName(block) !== allowed) return true;
       }
     }
   }
