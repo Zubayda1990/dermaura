@@ -409,7 +409,21 @@ export default function KnowledgeReview() {
                       sources={sources}
                       notes={notesByClaim.get(selectedRow.claim.claim_id) || []}
                       isAr={isAr}
+                      isAdmin={isAdmin}
                       onNoteSaved={(created) => setNotes((prev) => [created, ...prev])}
+                      onInterpretationUpdated={async (updated) => {
+                        setClaims((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+                        try {
+                          const [freshNotes, freshLogs] = await Promise.all([
+                            base44.entities.ReviewNote.list("-created_date"),
+                            base44.entities.ReviewLog.list("-created_date"),
+                          ]);
+                          setNotes(freshNotes || []);
+                          setLogs(freshLogs || []);
+                        } catch {
+                          // The saved claim remains in review; the UI can be refreshed manually.
+                        }
+                      }}
                       onDecided={async (updated) => {
                         setClaims((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
                         try {
