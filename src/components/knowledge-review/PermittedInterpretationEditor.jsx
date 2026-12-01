@@ -15,6 +15,7 @@ export default function PermittedInterpretationEditor({ claim, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [unchanged, setUnchanged] = useState(false);
 
   const canSave = english.trim().length >= 5 && arabic.trim().length >= 5 && reason.trim().length >= 10;
   const save = async () => {
@@ -22,6 +23,7 @@ export default function PermittedInterpretationEditor({ claim, onSaved }) {
     setSaving(true);
     setError("");
     setSaved(false);
+    setUnchanged(false);
     try {
       const raw = await base44.functions.invoke("record-review-action", {
         action: "set_permitted_interpretations",
@@ -35,6 +37,12 @@ export default function PermittedInterpretationEditor({ claim, onSaved }) {
         throw new Error(body?.error || "The bilingual interpretation could not be saved.");
       }
       onSaved?.(body.claim);
+      if (body.unchanged === true) {
+        setReason("");
+        setUnchanged(true);
+        setSaved(true);
+        return;
+      }
       if (body.partialWrite === true) {
         setError(body.warning || (isAr
           ? "تم تحديث نسخة الادعاء إلى قيد المراجعة، لكن سجل التدقيق لم يكتمل. لا تتابعي المراجعة قبل معالجة التنبيه."
@@ -76,7 +84,9 @@ export default function PermittedInterpretationEditor({ claim, onSaved }) {
         <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={inputClass} />
       </div>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-      {saved && <p className="text-xs text-emerald-700 dark:text-emerald-400">{isAr ? "حُفظ التحديث وبدأت جولة مراجعة جديدة." : "Saved. A new review round has started."}</p>}
+      {saved && <p className="text-xs text-emerald-700 dark:text-emerald-400">{unchanged
+        ? (isAr ? "لا يوجد تغيير؛ أبقينا القيم الحالية كما هي." : "No change was needed; the current values were kept.")
+        : (isAr ? "حُفظ التحديث وبدأت جولة مراجعة جديدة." : "Saved. A new review round has started.")}</p>}
       <button type="button" onClick={save} disabled={!canSave || saving} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
         {isAr ? "حفظ وبدء مراجعة جديدة" : "Save and start new review"}
