@@ -92,8 +92,6 @@ export default async function(req: Request): Promise<Response> {
         record_type: "knowledge_claim",
         record_id: text(claim.claim_id),
         status: claim.status,
-        claim_en: text(claim.claim_en),
-        claim_ar: text(claim.claim_ar),
         // Expose only the requested language's reviewed interpretation boundary.
         // Never fall back to the legacy single-language field or broader claim wording.
         permitted_interpretation: permittedInterpretationForLanguage(claim, lang),
