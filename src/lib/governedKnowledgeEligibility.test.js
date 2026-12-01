@@ -6,6 +6,7 @@ import {
   isEligibleStatus,
   isReferralOnly,
   isVerifiedSource,
+  permittedInterpretationForLanguage,
   retrievalDecision,
 } from "../../base44/functions/getGovernedKnowledge/eligibility.ts";
 
@@ -52,6 +53,21 @@ describe("governed knowledge eligibility", () => {
     expect(isReferralOnly("clinical_background_referral_only", "safety")).toBe(true);
     expect(isReferralOnly("referral-only", "safety")).toBe(true);
     expect(isReferralOnly("cosmetic_formulation", "formulation")).toBe(false);
+  });
+
+
+  it("selects only the requested language's reviewed interpretation and never falls back", () => {
+    const claim = {
+      ...validClaim,
+      permitted_interpretation_en: "English reviewed boundary.",
+      permitted_interpretation_ar: "حدّ عربي معتمد.",
+      permitted_interpretation: "Legacy text must never be used.",
+    };
+    expect(permittedInterpretationForLanguage(claim, "en")).toBe("English reviewed boundary.");
+    expect(permittedInterpretationForLanguage(claim, "ar")).toBe("حدّ عربي معتمد.");
+    expect(permittedInterpretationForLanguage({ ...claim, permitted_interpretation_ar: "" }, "ar")).toBe("");
+    expect(permittedInterpretationForLanguage({ ...claim, permitted_interpretation_en: "" }, "en")).toBe("");
+    expect(permittedInterpretationForLanguage({ permitted_interpretation: "Legacy only" }, "ar")).toBe("");
   });
 
   it("allows only internally verified, verified source records", () => {
