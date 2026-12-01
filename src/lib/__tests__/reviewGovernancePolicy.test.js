@@ -25,6 +25,12 @@ describe("claim version semantics", () => {
     expect(nextClaimVersion({ version: 0 }, "status_only")).toBe(1);
     expect(nextClaimVersion({}, "new_review_round")).toBe(2);
   });
+
+  it("rejects an unknown transition instead of silently preserving a potentially stale snapshot", () => {
+    expect(() => nextClaimVersion({ version: 4 }, "unknown" )).toThrow(
+      "Unsupported claim version transition."
+    );
+  });
 });
 
 const user = {
