@@ -167,13 +167,13 @@ export function retrievalDecision(count: number): string {
 export function normalizeGovernedKnowledgeTokens(value: unknown): string[] {
   return String(value ?? "")
     .toLowerCase()
-    .replace(/[\\u0640]/g, "")
+    .replace(/[\u0640]/g, "")
     .replace(/[أإآ]/g, "ا")
     .replace(/[ىي]/g, "ي")
     .replace(/[ة]/g, "ه")
-    .replace(/[\\u064B-\\u065F]/g, "")
-    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
-    .split(/\\s+/)
+    .replace(/[\u064B-\u065F]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(/\s+/)
     .map((token) => token.replace(/^(ال|و|ف|ب|ك|ل)/, ""))
     .filter((token) => token.length >= 3 && ![
       "من", "في", "عن", "على", "الى", "the", "and", "for", "with", "what", "which"
