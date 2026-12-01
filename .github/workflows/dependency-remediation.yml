@@ -1,0 +1,142 @@
+name: Compatible dependency remediation
+
+on:
+  push:
+    branches:
+      - security/dependency-remediation-2026-12-01
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-remediation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  remediate:
+    name: Apply compatible lockfile fixes and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out isolated remediation branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Capture original dependency manifest
+        run: sha256sum package.json > /tmp/package-json.before
+
+      - name: Apply npm-compatible fixes without force
+        id: fix
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --no-fund
+          fix_exit=$?
+          set -e
+          echo "fix_exit=$fix_exit" >> "$GITHUB_OUTPUT"
+          echo "npm audit fix exit code: $fix_exit"
+          echo "No --force option was used."
+
+      - name: Ensure dependency manifest was not changed
+        run: |
+          sha256sum -c /tmp/package-json.before
+          git diff --exit-code -- package.json
+
+      - name: Verify lockfile reproducibility
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Run post-remediation full and production audits
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > npm-audit-all-after.json
+          all_exit=$?
+          npm audit --omit=dev --json > npm-audit-production-after.json
+          production_exit=$?
+          set -e
+
+          echo "all_exit=$all_exit" >> "$GITHUB_OUTPUT"
+          echo "production_exit=$production_exit" >> "$GITHUB_OUTPUT"
+
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          function addReport(label, path) {
+            const data = JSON.parse(fs.readFileSync(path, "utf8"));
+            const counts = data.metadata?.vulnerabilities || {};
+            const lines = [
+              `## ${label}`,
+              `Total: **${counts.total ?? "unknown"}** | Critical: **${counts.critical ?? "unknown"}** | High: **${counts.high ?? "unknown"}** | Moderate: **${counts.moderate ?? "unknown"}** | Low: **${counts.low ?? "unknown"}**`,
+              ""
+            ];
+            for (const [name, item] of Object.entries(data.vulnerabilities || {})) {
+              const fix = item.fixAvailable === true
+                ? "compatible fix available"
+                : item.fixAvailable === false
+                  ? "no compatible fix reported"
+                  : item.fixAvailable && typeof item.fixAvailable === "object"
+                    ? `major/targeted fix: ${item.fixAvailable.name || name}@${item.fixAvailable.version || "unknown"} (semverMajor=${Boolean(item.fixAvailable.isSemVerMajor)})`
+                    : "not reported";
+              lines.push(`- **${name}** — ${item.severity || "unknown"}; ${item.isDirect ? "direct" : "transitive"}; range ${item.range || "not specified"}; ${fix}`);
+            }
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n\n");
+          }
+
+          addReport("Remaining full dependency tree findings", "npm-audit-all-after.json");
+          addReport("Remaining production dependency tree findings", "npm-audit-production-after.json");
+          NODE
+
+      - name: Save lockfile diff for review
+        if: always()
+        shell: bash
+        run: |
+          git diff -- package-lock.json > dependency-lockfile.patch
+          git status --short > dependency-change-status.txt
+
+      - name: Upload audit and lockfile review artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-review
+          path: |
+            npm-audit-all-after.json
+            npm-audit-production-after.json
+            dependency-lockfile.patch
+            dependency-change-status.txt
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Commit validated lockfile-only changes
+        shell: bash
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No compatible lockfile update was produced; no commit was created."
+            exit 0
+          fi
+
+          git add package-lock.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "security: apply compatible dependency patch updates"
+          git push origin "HEAD:security/dependency-remediation-2026-12-01"
+
+      - name: Report remaining audit status
+        if: always()
+        run: |
+          echo "npm audit fix exit: ${{ steps.fix.outputs.fix_exit }}"
+          echo "Full audit exit: ${{ steps.audit.outputs.all_exit }}"
+          echo "Production audit exit: ${{ steps.audit.outputs.production_exit }}"
+          echo "No major dependency migration was forced. Remaining advisories require separate review."
