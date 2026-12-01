@@ -96,6 +96,47 @@ jobs:
           echo "npm_audit_exit_code=$audit_exit" >> "$GITHUB_OUTPUT"
           exit "$audit_exit"
 
+      - name: Simulate non-forced npm audit fixes without writing lockfiles
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --dry-run --json > "npm-audit-fix-dry-run-${{ matrix.label }}.json" 2> "npm-audit-fix-dry-run-${{ matrix.label }}.stderr.log"
+          dry_run_exit=$?
+          node --input-type=commonjs <<'NODE'
+          const fs = require("node:fs");
+          const path = "npm-audit-fix-dry-run-${{ matrix.label }}.json";
+          const raw = fs.readFileSync(path, "utf8");
+          try {
+            const report = JSON.parse(raw);
+            console.log(JSON.stringify({
+              added: report.added,
+              removed: report.removed,
+              changed: report.changed,
+              audited: report.audited,
+              audit: report.audit?.metadata?.vulnerabilities || report.audit?.vulnerabilities || null,
+              error: report.error || null,
+              message: report.message || null,
+            }, null, 2));
+          } catch {
+            console.log("Dry-run output was not valid JSON; full stdout/stderr are retained as artifacts.");
+            console.log(raw.slice(0, 12000));
+          }
+          NODE
+          echo "dry_run_exit_code=$dry_run_exit"
+          exit 0
+
+      - name: Upload npm audit dry-run output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: "npm-audit-dry-run-${{ matrix.label }}"
+          path: |
+            npm-audit-fix-dry-run-${{ matrix.label }}.json
+            npm-audit-fix-dry-run-${{ matrix.label }}.stderr.log
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload full npm audit JSON
         if: always()
         uses: actions/upload-artifact@v4
