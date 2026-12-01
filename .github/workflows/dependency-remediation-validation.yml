@@ -1,0 +1,134 @@
+name: Dependency remediation validation
+
+on:
+  push:
+    branches:
+      - security/dependency-remediation-patches-2026-12-01
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-remediation-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch-and-validate:
+    name: Patch compatible advisories and validate application
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out remediation branch
+        uses: actions/checkout@v4
+        with:
+          ref: security/dependency-remediation-patches-2026-12-01
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Apply only non-forced, manifest-compatible audit fixes
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts
+          fix_exit=$?
+          set -e
+          echo "npm audit fix exit code: $fix_exit"
+          echo "No --force option was supplied."
+          git diff -- package.json
+
+      - name: Install exact regenerated lockfile
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Audit full and production dependency trees
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > npm-audit-all.json
+          full_exit=$?
+          npm audit --omit=dev --json > npm-audit-production.json
+          production_exit=$?
+          set -e
+
+          node --input-type=commonjs <<'NODE'
+          const fs = require("node:fs");
+          const read = (path) => JSON.parse(fs.readFileSync(path, "utf8"));
+          const reports = [
+            ["full", read("npm-audit-all.json")],
+            ["production", read("npm-audit-production.json")],
+          ];
+          let blocking = false;
+          for (const [label, report] of reports) {
+            const counts = report.metadata?.vulnerabilities || {};
+            const packages = Object.entries(report.vulnerabilities || {}).map(([name, item]) => ({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              nodes: item.nodes,
+              via: (item.via || []).map((v) =>
+                typeof v === "string" ? v : { title: v.title, url: v.url, range: v.range }
+              ),
+            }));
+            console.log(JSON.stringify({scope: label, counts, packages}, null, 2));
+            if ((counts.critical || 0) > 0 || (counts.high || 0) > 0) blocking = true;
+          }
+          const full = reports[0][1].metadata?.vulnerabilities || {};
+          const production = reports[1][1].metadata?.vulnerabilities || {};
+          console.log("Remaining moderate/low advisories may be deferred only with an explicit compatibility plan.");
+          console.log("Full high+critical:", (full.high || 0) + (full.critical || 0));
+          console.log("Production high+critical:", (production.high || 0) + (production.critical || 0));
+          if (blocking) process.exitCode = 1;
+          NODE
+
+          echo "full_exit=$full_exit" >> "$GITHUB_OUTPUT"
+          echo "production_exit=$production_exit" >> "$GITHUB_OUTPUT"
+
+      - name: Verify manifest stayed intentional and stage lockfile
+        if: success()
+        shell: bash
+        run: |
+          git diff --exit-code -- package.json
+          git diff --stat -- package-lock.json
+
+      - name: Commit validated lockfile patch
+        if: success()
+        shell: bash
+        env:
+          GITHUB_REF_NAME: security/dependency-remediation-patches-2026-12-01
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No lockfile changes were required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix: patch compatible dependency advisories"
+          git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-audit
+          path: |
+            npm-audit-all.json
+            npm-audit-production.json
+          if-no-files-found: warn
+          retention-days: 14
