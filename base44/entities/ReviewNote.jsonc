@@ -23,6 +23,22 @@
       "description": "Verbatim copy of the English claim text at note time, so the note stays readable even if the claim is later amended."
     },
     "claim_snapshot_ar": { "type": "string", "description": "Verbatim Arabic claim snapshot at decision time." },
+    "claim_permitted_interpretation_en_snapshot": {
+      "type": "string",
+      "description": "Exact English permitted-interpretation snapshot at reviewer decision time. A mismatch invalidates the decision."
+    },
+    "claim_permitted_interpretation_ar_snapshot": {
+      "type": "string",
+      "description": "Exact Arabic permitted-interpretation snapshot at reviewer decision time. A mismatch invalidates the decision."
+    },
+    "proposed_permitted_interpretation_en": {
+      "type": "string",
+      "description": "Proposed English interpretation boundary. Proposal only; never changes the claim automatically."
+    },
+    "proposed_permitted_interpretation_ar": {
+      "type": "string",
+      "description": "Proposed Arabic interpretation boundary. Proposal only; never changes the claim automatically."
+    },
     "evidence_preparation_id": { "type": "string", "description": "Exact EvidencePreparation record inspected by this reviewer." },
     "evidence_outcome": { "type": "string", "enum": ["direct", "partial", "not_found"], "description": "Credential-bound claim-level evidence outcome." },
     "evidence_preparation_snapshot": { "type": "object", "additionalProperties": true, "description": "Snapshot of the preparation, source and locator inspected at decision time." },
