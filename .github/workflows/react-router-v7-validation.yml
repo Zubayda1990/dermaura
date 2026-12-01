@@ -21,6 +21,10 @@ on:
       - ".github/workflows/react-router-v7-validation.yml"
   workflow_dispatch:
 
+concurrency:
+  group: react-router-v7-validation
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -111,7 +115,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json
           git commit -m "chore: regenerate lockfile for React Router 7"
-          git push origin HEAD:refs/heads/security/react-router-v7-2026-12-01
+          if git push origin HEAD:refs/heads/security/react-router-v7-2026-12-01; then
+            exit 0
+          fi
+          git fetch origin security/react-router-v7-2026-12-01
+          if git diff --quiet FETCH_HEAD -- package-lock.json; then
+            echo "The remote branch already contains the validated lockfile."
+            exit 0
+          fi
+          echo "The remote branch advanced with a different lockfile; refusing to overwrite it." >&2
+          exit 1
 
       - name: Upload npm audit reports
         if: always()
