@@ -221,6 +221,11 @@ async function saveGenericNote(base44: any, user: any, body: any) {
     claim_version_at_note: Number(input.claim_version_at_note) || Number(claim.version) || 1,
     claim_status_at_note: text(input.claim_status_at_note) || text(claim.status) || "draft",
     claim_snapshot_en: text(input.claim_snapshot_en) || text(claim.claim_en),
+    claim_snapshot_ar: text(input.claim_snapshot_ar) || text(claim.claim_ar),
+    claim_permitted_interpretation_en_snapshot: text(claim.permitted_interpretation_en),
+    claim_permitted_interpretation_ar_snapshot: text(claim.permitted_interpretation_ar),
+    proposed_permitted_interpretation_en: text(input.proposed_permitted_interpretation_en),
+    proposed_permitted_interpretation_ar: text(input.proposed_permitted_interpretation_ar),
     note_scope: scope,
     verdict,
     reviewer_discipline: discipline,
@@ -260,6 +265,9 @@ async function reopenClaim(base44: any, user: any, body: any) {
     claim_version_at_note: Number(claim.version) || 1,
     claim_status_at_note: text(claim.status) || "draft",
     claim_snapshot_en: text(claim.claim_en),
+    claim_snapshot_ar: text(claim.claim_ar),
+    claim_permitted_interpretation_en_snapshot: text(claim.permitted_interpretation_en),
+    claim_permitted_interpretation_ar_snapshot: text(claim.permitted_interpretation_ar),
     note_scope: "governance",
     verdict: "abstain",
     note_text: formatReopenNote(at, reason),
@@ -320,6 +328,126 @@ async function reopenClaim(base44: any, user: any, body: any) {
       { partialWrite: true, reopenNoteId: note.id, detail: text(error?.message) }
     );
   }
+}
+
+
+async function setPermittedInterpretations(base44: any, user: any, body: any) {
+  if (text(user?.role) !== "admin") {
+    return responseError("Administrator access is required to update the claim's language-specific interpretation boundary.", 403, "ADMIN_REQUIRED");
+  }
+
+  const claimRecordId = text(body.claimRecordId);
+  const english = text(body.permittedInterpretationEn);
+  const arabic = text(body.permittedInterpretationAr);
+  const reason = text(body.reason);
+
+  if (!claimRecordId || english.length < 5 || arabic.length < 5 || english.length > 2000 || arabic.length > 2000 || reason.length < 10) {
+    return responseError(
+      "A claim, English and Arabic permitted interpretations, and a reason of at least 10 characters are required. Each interpretation must contain 5–2000 characters.",
+      422,
+      "PERMITTED_INTERPRETATION_FIELDS_REQUIRED"
+    );
+  }
+
+  const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId);
+  if (!claim?.id) return responseError("Claim not found.", 404, "CLAIM_NOT_FOUND");
+
+  const previousStatus = text(claim.status) || "draft";
+  if (["approved", "conditional", "retired"].includes(previousStatus)) {
+    return responseError(
+      "Reopen the claim through the protected review workflow before changing its permitted interpretation.",
+      409,
+      "CLAIM_REOPEN_REQUIRED"
+    );
+  }
+
+  const currentEnglish = text(claim.permitted_interpretation_en);
+  const currentArabic = text(claim.permitted_interpretation_ar);
+  if (currentEnglish === english && currentArabic === arabic) {
+    return Response.json({ success: true, claim, unchanged: true, message: "No permitted-interpretation change was needed." });
+  }
+
+  const at = new Date().toISOString();
+  const note = await base44.asServiceRole.entities.ReviewNote.create({
+    claim_id: claim.claim_id,
+    claim_record_id: claim.id,
+    claim_version_at_note: Number(claim.version) || 1,
+    claim_status_at_note: previousStatus,
+    claim_snapshot_en: text(claim.claim_en),
+    claim_snapshot_ar: text(claim.claim_ar),
+    claim_permitted_interpretation_en_snapshot: currentEnglish,
+    claim_permitted_interpretation_ar_snapshot: currentArabic,
+    proposed_permitted_interpretation_en: english,
+    proposed_permitted_interpretation_ar: arabic,
+    note_scope: "wording",
+    verdict: "abstain",
+    note_text: `PERMITTED INTERPRETATION UPDATE — new human review round required\n${reason}`,
+    evidence_locator_checked: text(claim.source_locator),
+    source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
+    reviewer_discipline: "governance",
+    reviewer_user_id: user.id,
+    reviewer_qualification_ref: "",
+    reviewer_qualification_verified: false,
+    reviewer_credential_id: "",
+    decision_committed: false,
+    audit_log_committed: false,
+    workflow_event_committed: false,
+    stop_gate: false,
+  });
+
+  let updated;
+  try {
+    updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
+      permitted_interpretation_en: english,
+      permitted_interpretation_ar: arabic,
+      status: "in_review",
+      review_round_started_at: at,
+      version: (Number(claim.version) || 1) + 1,
+      reviewer_id: text(user.full_name) || text(user.email),
+      review_date: at.slice(0, 10),
+      review_history: [
+        ...(Array.isArray(claim.review_history) ? claim.review_history : []),
+        historyLine(at, previousStatus, "in_review", text(user.full_name) || text(user.email), `updated bilingual permitted interpretation; new review round: ${reason}`),
+      ],
+    });
+  } catch (error: any) {
+    return responseError(
+      "The wording proposal was recorded, but the claim was not updated. The note remains uncommitted and cannot count toward approval.",
+      500,
+      "PERMITTED_INTERPRETATION_UPDATE_FAILED",
+      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
+    );
+  }
+
+  try {
+    await base44.asServiceRole.entities.ReviewLog.create({
+      record_type: "KnowledgeClaim",
+      record_id: claim.claim_id,
+      from_status: previousStatus,
+      to_status: "in_review",
+      actor_role: "governance",
+      decided_at: at,
+      rationale: `Bilingual permitted interpretation updated by an administrator; a new qualified review round is required. ${reason}`,
+    });
+    await base44.asServiceRole.entities.ReviewNote.update(note.id, { workflow_event_committed: true });
+  } catch (error: any) {
+    return Response.json({
+      success: true,
+      claim: updated,
+      workflowNoteId: note.id,
+      warning: "The claim is in review with a new snapshot version and review-round boundary, but the workflow audit commit is incomplete. Inspect the audit records before proceeding.",
+      partialWrite: true,
+      detail: text(error?.message),
+    }, { status: 207 });
+  }
+
+  return Response.json({
+    success: true,
+    claim: updated,
+    workflowNoteId: note.id,
+    newReviewRound: true,
+    message: "The bilingual interpretation was saved as a new claim snapshot. All earlier reviewer decisions are preserved as history but cannot approve this version.",
+  });
 }
 
 async function reconcileClaimStatus(base44: any, user: any, body: any) {
@@ -617,6 +745,8 @@ async function recordDecision(base44: any, user: any, body: any) {
     claim_status_at_note: text(claim.status) || "draft",
     claim_snapshot_en: text(claim.claim_en),
     claim_snapshot_ar: text(claim.claim_ar),
+    claim_permitted_interpretation_en_snapshot: text(claim.permitted_interpretation_en),
+    claim_permitted_interpretation_ar_snapshot: text(claim.permitted_interpretation_ar),
     note_scope: evidencePreparation ? "source" : "governance",
     evidence_preparation_id: text(evidencePreparation?.id),
     evidence_outcome: evidenceOutcome || undefined,
@@ -732,6 +862,7 @@ Deno.serve(async (req: Request) => {
       "note",
       "reopen",
       "reconcile_claim_status",
+      "set_permitted_interpretations",
     ]);
     if (adminOnlyActions.has(action) && user.role !== "admin") {
       return responseError("Administrator access is required for this action.", 403, "ADMIN_REQUIRED");
@@ -743,6 +874,7 @@ Deno.serve(async (req: Request) => {
     if (action === "revoke_credential") return await revokeCredential(base44, user, body);
     if (action === "note") return await saveGenericNote(base44, user, body);
     if (action === "reopen") return await reopenClaim(base44, user, body);
+    if (action === "set_permitted_interpretations") return await setPermittedInterpretations(base44, user, body);
     if (action === "decision") return await recordDecision(base44, user, body);
     if (action === "reconcile_claim_status") return await reconcileClaimStatus(base44, user, body);
 
