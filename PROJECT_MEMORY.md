@@ -282,3 +282,44 @@ This section supersedes the 2026-11-29 runtime-integration status above where it
 - Added tests for request validation, result release gates, product-screen trace integrity, and the frontend's use of the code-owned endpoint. Added the new backend route to the protected Deno type-check workflow.
 - The branch also incorporates the current `@base44/vite-plugin@1.0.56` lockfile update already present on main.
 - No merge, Base44 publish/deploy, production schema migration, data migration, reviewer credential creation, or claim status change is performed by this work.
+
+
+## 13. Bilingual permitted-interpretation governance — 2026-12-01
+
+### Issue and pull request
+
+- Issue #40 tracks the need for language-specific claim interpretation boundaries: https://github.com/Zubayda1990/dermaura/issues/40
+- PR #41 is open as Draft: https://github.com/Zubayda1990/dermaura/pull/41
+- Branch: `fix/bilingual-permitted-interpretation-2026-12-01`
+- PR #41 targets PR #38's branch `feat/central-runtime-on-live-agent`; it is deliberately stacked and is not a change to `main`.
+- Last validated code head before this Project Memory update: `8faa1aa061fe7e2e50368470b9a8f61f5d0cd47b`.
+
+### Implemented on the PR branch
+
+- Added `KnowledgeClaim.permitted_interpretation_en` and `permitted_interpretation_ar`. The old `permitted_interpretation` remains for audit/history compatibility only and is never used as a patient-facing fallback.
+- Added exact per-language interpretation snapshots and separate proposed-language fields to `ReviewNote`.
+- Updated current review decisions, evidence outcomes, and final approval checks to compare both localized snapshots with the current claim. A change to either text invalidates prior decisions.
+- Added approval blockers for either missing localized interpretation.
+- Updated `getGovernedKnowledge` to require the requested language's exact reviewed interpretation and return that value under the existing formatter field. The patient-facing projection omits the broader `claim_en` and `claim_ar` content entirely.
+- Updated the code-owned runtime evidence filter and release validator so claim evidence requires the permitted interpretation and does not require or expose broader claim text.
+- Added admin-only `set_permitted_interpretations` protected action. It validates both text values and an explanatory reason, records the previous snapshot plus proposed values in a ReviewNote, updates the claim to `in_review`, increments its scientific/evidence snapshot version, sets a new review-round timestamp, and writes a ReviewLog event. It does not set scientific reviewer identity/date, grant a credential, or approve the claim.
+- If the ReviewLog or workflow-note commit is partial, the endpoint returns a partial-write warning; the Knowledge Review editor shows that warning and does not present the audit as complete.
+- Added an admin-only bilingual editor to Knowledge Review; read-only claim views show both localized boundaries and review-note history distinguishes proposals from approved wording.
+- Updated `AGENTS.md` with the no-fallback and both-language approval requirements.
+- CI workflow path filters and target branches were expanded so this stacked PR runs the governance and application checks.
+
+### Validation
+
+On code head `8faa1aa061fe7e2e50368470b9a8f61f5d0cd47b`:
+- Governance hardening checks #256, run `46653051581`: success. Unit tests, ESLint, production build, and Deno type-check of protected review/retrieval functions passed; the repository-wide TypeScript step is informational.
+- Application CI Validation #99, run `46653052133`: success. 263 tests passed across 19 files; ESLint, production build, and the non-blocking frontend TypeScript diagnostic step completed successfully.
+- These are GitHub CI results, not a live Base44 runtime test. PR #41 remains Draft and unmerged.
+- The workflow `npm ci` step also reported 14 dependency-tree vulnerabilities (8 moderate, 5 high, 1 critical); the summary did not include package/advisory detail. Issue #42 tracks a separate dependency triage: https://github.com/Zubayda1990/dermaura/issues/42. No dependency upgrade was made in PR #41.
+
+### Release controls and remaining dependencies
+
+- No Base44 file sync, schema migration, publish/deploy, production record edit, existing claim backfill, claim approval, reviewer credential creation, or patient-data modification was performed.
+- Existing live entries/claims have not been auto-populated with translations. Any new localized boundary must be written and reviewed by qualified humans through the protected workflow.
+- PR #41 is stacked on PR #38; PR #38 is stacked on PR #37. PR #39 remains a separate required fix for status-only claim version transitions. Review/merge the dependencies in order, then retarget and rerun CI on updated bases.
+- The live Base44 app still lacks the PR #38 code-owned runtime functions; no live authenticated runtime test can be claimed until an approved sync/deployment is performed.
+- The live scientific-evidence release remains blocked until the credential-bound multidisciplinary review chain is populated and current evidence snapshots are approved by qualified reviewers.
