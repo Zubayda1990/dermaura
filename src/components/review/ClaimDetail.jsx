@@ -74,13 +74,14 @@ export default function ClaimDetail({ claim, sourceTitle }) {
         </Field>
       </div>
 
-      {claim.permitted_interpretation && (
-        <div className="mt-4">
-          <Field label={isAr ? "التفسير المسموح" : "Permitted interpretation"}>
-            <p>{claim.permitted_interpretation}</p>
-          </Field>
-        </div>
-      )}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <Field label={isAr ? "التفسير المسموح — إنجليزي" : "Permitted interpretation — English"}>
+          <p dir="ltr">{claim.permitted_interpretation_en || (isAr ? "غير مسجل" : "Not recorded")}</p>
+        </Field>
+        <Field label={isAr ? "التفسير المسموح — عربي" : "Permitted interpretation — Arabic"}>
+          <p dir="rtl">{claim.permitted_interpretation_ar || (isAr ? "غير مسجل" : "Not recorded")}</p>
+        </Field>
+      </div>
 
       {banned.length > 0 && (
         <div className="mt-4">
