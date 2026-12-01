@@ -35,6 +35,12 @@ export default function PermittedInterpretationEditor({ claim, onSaved }) {
         throw new Error(body?.error || "The bilingual interpretation could not be saved.");
       }
       onSaved?.(body.claim);
+      if (body.partialWrite === true) {
+        setError(body.warning || (isAr
+          ? "تم تحديث نسخة الادعاء إلى قيد المراجعة، لكن سجل التدقيق لم يكتمل. لا تتابعي المراجعة قبل معالجة التنبيه."
+          : "The claim moved to review, but the audit record is incomplete. Do not continue review until this warning is resolved."));
+        return;
+      }
       setReason("");
       setSaved(true);
     } catch (e) {
