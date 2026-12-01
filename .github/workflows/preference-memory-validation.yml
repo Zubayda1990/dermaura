@@ -21,6 +21,8 @@ on:
       - "src/components/review/**"
       - "src/pages/KnowledgeReview.jsx"
       - "src/lib/knowledgeReview.js"
+      - "src/lib/agentResponseParser.js"
+      - "src/lib/agentResponseParser.test.js"
       - "src/lib/governedKnowledgeEligibility.test.js"
       - "src/components/settings/**"
       - "src/lib/__tests__/**"
