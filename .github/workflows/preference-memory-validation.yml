@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fix/live-evaluation-tool-trace-gates
+      - feat/central-runtime-on-live-agent
     types:
       - opened
       - synchronize
@@ -14,6 +15,13 @@ on:
       - "base44/agents/zabella_clinic_advisor.jsonc"
       - "base44/entities/CarePreferenceMemory.jsonc"
       - "base44/functions/**"
+      - "base44/entities/KnowledgeClaim.jsonc"
+      - "base44/entities/ReviewNote.jsonc"
+      - "src/components/knowledge-review/**"
+      - "src/components/review/**"
+      - "src/pages/KnowledgeReview.jsx"
+      - "src/lib/knowledgeReview.js"
+      - "src/lib/governedKnowledgeEligibility.test.js"
       - "src/components/settings/**"
       - "src/lib/__tests__/**"
       - "src/pages/Settings.jsx"
