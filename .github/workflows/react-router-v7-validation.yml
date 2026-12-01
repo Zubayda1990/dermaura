@@ -24,6 +24,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: react-router-v7-validation
+  cancel-in-progress: false
+
 jobs:
   router-v7:
     name: Upgrade and verify React Router 7 compatibility
