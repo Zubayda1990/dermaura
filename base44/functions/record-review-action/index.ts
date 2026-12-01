@@ -425,7 +425,7 @@ async function setPermittedInterpretations(base44: any, user: any, body: any) {
       record_id: claim.claim_id,
       from_status: previousStatus,
       to_status: "in_review",
-      actor_role: "governance",
+      actor_role: "admin",
       decided_at: at,
       rationale: `Bilingual permitted interpretation updated by an administrator; a new qualified review round is required. ${reason}`,
     });
