@@ -164,4 +164,5 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 9. Change log
 
+- 2026-12-01 — PR #44 dependency-audit remediation: workflow run `46656242820` failed because the locked tree contained 14 npm audit findings (9 in production dependencies), including vulnerable router and unused ReactQuill dependencies. Commit `98506b7` removes unused `react-quill`, upgrades `react-router-dom` to `^7.18.7`, and applies compatible lockfile fixes. `npm audit` and `npm audit --omit=dev` report zero vulnerabilities; `npm test` passes (168 tests), `npm run lint` passes, and `npm run build` succeeds with existing environment/CSS/chunk warnings. `npm run typecheck` fails with 321 diagnostics, none mentioning React Router. No merge or Base44 publish was performed.
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
