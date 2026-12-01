@@ -164,4 +164,5 @@ Do not turn every user conversation into a memory entry. Update project memory w
 
 ## 9. Change log
 
+- 2026-12-01 — PR #48 (`security/react-router-v7-2026-12-01`, commit `454dbdc`): specified job 142762293905 passed tests, lint, build, and dependency audits, then failed on a non-fast-forward lockfile push. The workflow retains guarded recovery for an already-matching remote lockfile and refuses to overwrite a different one; it has exactly one concurrency group. Python and Ruby YAML parsing, `bash -n` for the lockfile step, `git diff --check`, and secret scanning passed. Latest push run 46688167344 is `action_required`; validation after the fix remains unverified. No app/runtime code changed and nothing was merged or published.
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.

@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 // Manual chunk groups, expressed as a function because Vite 8 (Rolldown) only
 // accepts a function for `manualChunks`; the previous object form throws at build.
 const VENDOR_CHUNKS = [
-  { name: 'react-vendor', deps: ['react', 'react-dom', 'react-router-dom'] },
+  { name: 'react-vendor', deps: ['react', 'react-dom', 'react-router', 'react-router-dom'] },
   { name: 'recharts', deps: ['recharts'] },
   { name: 'framer-motion', deps: ['framer-motion'] },
   { name: 'pdf-libs', deps: ['jspdf', 'html2canvas'] },

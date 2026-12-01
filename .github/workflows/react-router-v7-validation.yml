@@ -1,0 +1,134 @@
+name: React Router v7 migration validation
+
+on:
+  push:
+    branches:
+      - security/react-router-v7-2026-12-01
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.js"
+      - "src/**"
+      - ".github/workflows/react-router-v7-validation.yml"
+  pull_request:
+    branches:
+      - security/dependency-remediation-patches-2026-12-01
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.js"
+      - "src/**"
+      - ".github/workflows/react-router-v7-validation.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: react-router-v7-validation
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  router-v7:
+    name: Upgrade and verify React Router 7 compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out the migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: security/react-router-v7-2026-12-01
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Regenerate lockfile for the declared v7 dependency
+        run: npm install --package-lock-only --ignore-scripts --no-audit
+
+      - name: Install the exact lockfile
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Audit full and production dependency trees
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > npm-audit-full.json
+          full_exit=$?
+          npm audit --omit=dev --json > npm-audit-production.json
+          production_exit=$?
+          set -e
+          node --input-type=commonjs <<'NODE'
+          const fs = require("node:fs");
+          const reports = [
+            ["full", JSON.parse(fs.readFileSync("npm-audit-full.json", "utf8"))],
+            ["production", JSON.parse(fs.readFileSync("npm-audit-production.json", "utf8"))],
+          ];
+          let vulnerable = false;
+          for (const [scope, report] of reports) {
+            const counts = report.metadata?.vulnerabilities || {};
+            const packages = Object.entries(report.vulnerabilities || {}).map(([name, item]) => ({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              via: (item.via || []).map((v) =>
+                typeof v === "string" ? v : { title: v.title, url: v.url, range: v.range }
+              ),
+            }));
+            console.log(JSON.stringify({ scope, counts, packages }, null, 2));
+            if ((counts.total || 0) > 0) vulnerable = true;
+          }
+          if (vulnerable) {
+            console.error("The Router v7 migration must not be considered clean while npm audit reports any advisory.");
+            process.exitCode = 1;
+          }
+          NODE
+          echo "npm audit full exit: $full_exit"
+          echo "npm audit production exit: $production_exit"
+
+      - name: Commit the validated lockfile
+        if: success()
+        shell: bash
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No package-lock changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore: regenerate lockfile for React Router 7"
+          if git push origin HEAD:refs/heads/security/react-router-v7-2026-12-01; then
+            exit 0
+          fi
+          git fetch origin security/react-router-v7-2026-12-01
+          if git diff --quiet FETCH_HEAD -- package-lock.json; then
+            echo "The remote branch already contains the validated lockfile."
+            exit 0
+          fi
+          echo "The remote branch advanced with a different lockfile; refusing to overwrite it." >&2
+          exit 1
+
+      - name: Upload npm audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-router-v7-audit
+          path: |
+            npm-audit-full.json
+            npm-audit-production.json
+          if-no-files-found: warn
+          retention-days: 14
