@@ -83,6 +83,30 @@ describe("code-owned clinic agent request contract", () => {
     })).toBe(false);
   });
 
+
+  it("requires the scoped permitted interpretation and does not require broad claim text", () => {
+    const approvedClaim = {
+      record_type: "knowledge_claim",
+      record_id: "ZG-CLAIM-ONLY-BOUNDARY",
+      status: "approved",
+      source_title: "Verified source",
+      source_locator: "Chapter 1, printed p. 4",
+      source_id: "SRC-001",
+      permitted_interpretation: "Reviewed narrow boundary.",
+      quoted_evidence: "Stored verbatim evidence.",
+      evidence_status: "direct",
+      locator_verification_status: "verified",
+    };
+    expect(isCentralProblemSolverResult({
+      ...validAnswer,
+      evidence: [approvedClaim],
+    })).toBe(true);
+    expect(isCentralProblemSolverResult({
+      ...validAnswer,
+      evidence: [{ ...approvedClaim, permitted_interpretation: "" }],
+    })).toBe(false);
+  });
+
   it("rejects product-screen answers without a matching completed internal trace", () => {
     const screened = {
       ...validAnswer,
