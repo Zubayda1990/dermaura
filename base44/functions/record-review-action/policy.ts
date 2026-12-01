@@ -40,7 +40,11 @@ export type ClaimVersionTransition = "status_only" | "new_review_round";
 export function nextClaimVersion(claim: any, transition: ClaimVersionTransition): number {
   const current = Number(claim?.version);
   const safeCurrent = Number.isInteger(current) && current > 0 ? current : 1;
-  return transition === "new_review_round" ? safeCurrent + 1 : safeCurrent;
+
+  if (transition === "status_only") return safeCurrent;
+  if (transition === "new_review_round") return safeCurrent + 1;
+
+  throw new Error("Unsupported claim version transition.");
 }
 
 export function asArray<T = any>(value: any): T[] {
