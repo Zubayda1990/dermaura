@@ -78,7 +78,6 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
     }
     if (item.record_type === "knowledge_claim") {
       return Boolean(
-        String(item.claim_ar || item.claim_en || "").trim() &&
         String(item.permitted_interpretation || "").trim() &&
         String(item.source_id || "").trim() &&
         String(item.quoted_evidence || "").trim() &&
