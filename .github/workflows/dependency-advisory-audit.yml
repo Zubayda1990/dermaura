@@ -1,6 +1,13 @@
 name: Dependency advisory audit
 
 on:
+  push:
+    branches:
+      - security/npm-audit-issue-42
+    paths:
+      - ".github/workflows/dependency-advisory-audit.yml"
+      - "package.json"
+      - "package-lock.json"
   pull_request:
     branches: [main]
     paths:
