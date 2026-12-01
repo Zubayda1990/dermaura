@@ -598,7 +598,7 @@ describe("source-bound clinic answer formatting", () => {
       }],
     };
     const reply = formatClinicProblemSolverReply(missingArabic, "ar");
-    expect(reply).toContain("withheld");
+    expect(reply).toContain("تم حجب الرد");
     expect(reply).not.toContain("ادعاء عربي أوسع");
     expect(reply).not.toContain("A broad English claim.");
   });
