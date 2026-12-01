@@ -4,6 +4,7 @@ import {
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
+  permittedInterpretationForLanguage,
   retrievalDecision,
   findUniqueSourceById,
   resolveVerifiedEntrySource,
@@ -81,6 +82,7 @@ export default async function(req: Request): Promise<Response> {
         const source = findUniqueSourceById(sources, sourceId);
         return isEligibleStatus(claim?.status) &&
           hasTraceableClaim(claim, source) &&
+          Boolean(permittedInterpretationForLanguage(claim, lang)) &&
           hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials);
       })
       .map((claim: any) => {
@@ -92,7 +94,9 @@ export default async function(req: Request): Promise<Response> {
         status: claim.status,
         claim_en: text(claim.claim_en),
         claim_ar: text(claim.claim_ar),
-        permitted_interpretation: text(claim.permitted_interpretation),
+        // Expose only the requested language's reviewed interpretation boundary.
+        // Never fall back to the legacy single-language field or broader claim wording.
+        permitted_interpretation: permittedInterpretationForLanguage(claim, lang),
         banned_interpretations: Array.isArray(claim.banned_interpretations) ? claim.banned_interpretations : [],
         limitations: Array.isArray(claim.limitations) ? claim.limitations : [],
         applies_only_when: text(claim.applies_only_when),
