@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findUniqueSourceById,
   resolveVerifiedEntrySource,
+  rankGovernedKnowledge,
 } from "../../../base44/functions/getGovernedKnowledge/eligibility.ts";
 
 const verifiedSource = {
@@ -58,5 +59,29 @@ describe("governed knowledge source identity", () => {
       source_id: "SRC-MISSING",
       source_title_en: "Verified source title",
     }, [verifiedSource])).toBeNull();
+  });
+});
+
+
+describe("governed knowledge query ranking", () => {
+  const records = [
+    { record_id: "ZG-DRY-001", topic: "dry skin", scientific_information: "Skin barrier education" },
+    { record_id: "ZG-ACNE-001", topic: "acne care", scientific_information: "General acne education" },
+  ];
+
+  it.each([
+    ["English stop words", "what is it?"],
+    ["Arabic stop words and short particles", "ما في؟"],
+    ["punctuation only", "؟؟؟ !!!"],
+    ["blank query", "   "],
+  ])("returns no records for %s instead of the whole corpus", (_label, query) => {
+    expect(rankGovernedKnowledge(records, query)).toEqual([]);
+  });
+
+  it("returns only records with meaningful matching query terms", () => {
+    expect(rankGovernedKnowledge(records, "dry skin").map((item) => item.record_id))
+      .toEqual(["ZG-DRY-001"]);
+    expect(rankGovernedKnowledge(records, "acne care").map((item) => item.record_id))
+      .toEqual(["ZG-ACNE-001"]);
   });
 });
