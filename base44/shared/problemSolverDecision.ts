@@ -146,7 +146,6 @@ function isTraceableApprovedRecord(record: any): boolean {
   }
   if (record.record_type === "knowledge_claim") {
     return Boolean(
-      (text(record.claim_ar) || text(record.claim_en)) &&
       text(record.permitted_interpretation) &&
       text(record.source_id) &&
       text(record.quoted_evidence) &&
