@@ -21,10 +21,6 @@ on:
       - ".github/workflows/react-router-v7-validation.yml"
   workflow_dispatch:
 
-concurrency:
-  group: react-router-v7-validation
-  cancel-in-progress: false
-
 permissions:
   contents: write
 
