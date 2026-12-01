@@ -403,8 +403,6 @@ async function setPermittedInterpretations(base44: any, user: any, body: any) {
       status: "in_review",
       review_round_started_at: at,
       version: (Number(claim.version) || 1) + 1,
-      reviewer_id: text(user.full_name) || text(user.email),
-      review_date: at.slice(0, 10),
       review_history: [
         ...(Array.isArray(claim.review_history) ? claim.review_history : []),
         historyLine(at, previousStatus, "in_review", text(user.full_name) || text(user.email), `updated bilingual permitted interpretation; new review round: ${reason}`),
