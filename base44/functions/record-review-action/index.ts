@@ -18,6 +18,7 @@ import {
   formatDecisionNote,
   formatReopenNote,
   text,
+  nextClaimVersion,
   verifiedFinalStatusFor,
   evidencePreparationOutcome,
 } from "./policy.ts";
@@ -473,7 +474,7 @@ async function reconcileClaimStatus(base44: any, user: any, body: any) {
         status: "in_review",
         reviewer_id: text(user.full_name) || text(user.email),
         review_date: at.slice(0, 10),
-        version: (Number(claim.version) || 1) + 1,
+        version: nextClaimVersion(claim, "status_only"),
         review_history: [
           ...(Array.isArray(claim.review_history) ? claim.review_history : []),
           historyLine(at, "draft", "in_review", text(user.full_name) || text(user.email), "Reconciled committed human review decisions."),
@@ -587,7 +588,7 @@ async function reconcileClaimStatus(base44: any, user: any, body: any) {
     const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(reviewClaim.id, {
       status: finalStatus,
       review_date: at.slice(0, 10),
-      version: (Number(reviewClaim.version) || 1) + 1,
+      version: nextClaimVersion(reviewClaim, "status_only"),
       review_history: [
         ...(Array.isArray(reviewClaim.review_history) ? reviewClaim.review_history : []),
         historyLine(at, "in_review", finalStatus, "system", "All required disciplines completed independently verified decisions."),
