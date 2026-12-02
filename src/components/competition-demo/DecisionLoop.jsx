@@ -37,6 +37,17 @@ export default function DecisionLoop({ isAr }) {
         ))}
       </ol>
 
+      <div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+          {isAr ? "حد القرار المحكوم" : "Governed decision boundary"}
+        </p>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          {isAr
+            ? "إشارة أمان → إحالة. نقص السياق → استيضاح. عدم كفاية الدليل المراجَع → امتناع عن التوصية. اكتمال بوابة الدليل → إجابة ضمن النطاق."
+            : "Safety signal → escalate. Missing context → clarify. Insufficient reviewed evidence → withhold. Complete evidence gate → answer within scope."}
+        </p>
+      </div>
+
       <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
         {DECISIONS.map(({ key, icon: Icon }) => {
           const tone = decisionTone(key);

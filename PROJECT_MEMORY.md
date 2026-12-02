@@ -165,3 +165,70 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+
+
+## 10. Engineering update — 2026-11-29
+
+> This section is the newer verified handoff and supersedes older PR/main snapshots above where they conflict. It does not override `AGENTS.md`.
+
+### Current repository and pull requests
+
+- Verified `main` head: `590875030057f16187b156040771384dbbd5cab9` — `Update base44 packages`.
+- **PR #34** is merged; it corrected competition-readiness wording so evidence and governance are Partial rather than overstated as complete.
+- **PR #33** remains open as Draft on `feat/problem-solver-decision-router`. It now includes current `main` commit `590875030057f16187b156040771384dbbd5cab9`; latest synchronization merge commit: `e922ad1e1c56651d1c866414391155a5ad649925`.
+- **PR #31** remains open as Draft. Its architecture inventory is internal documentation, not operational telemetry or proof of readiness.
+- **PR #35** (Claude Code GitHub agent setup) is closed and unmerged. Its workflow and setup guide are not on `main`; no Claude GitHub App or token has been enabled.
+- **Issue #36** tracks the remaining live Problem Solver integration and current-version verification: https://github.com/Zubayda1990/dermaura/issues/36.
+- PR #33 was three commits behind before synchronization; this was resolved by a non-force merge of `main` into the feature branch. The branch now compares as 14 commits ahead and zero behind current `main`. It remains Draft and unmerged.
+
+### Verified PR #33 change and validation
+
+Changed paths on PR #33:
+- `src/lib/problemSolverDecision.js`
+- `src/lib/problemSolverDecision.test.js`
+- `docs/competition/PROBLEM_SOLVER_CONTRACT.md`
+- `src/components/competition-demo/DecisionLoop.jsx` (existing decision-boundary explanation)
+
+The pure decision helper now:
+- Prioritizes a safety signal over missing question text, clarification, and retrieval.
+- Consumes the actual `getGovernedKnowledge` response envelope rather than invented camelCase-only evidence fields.
+- Requires the exact `REVIEWED_EVIDENCE_AVAILABLE` decision and a non-empty evidence array.
+- Requires every returned record to have a record id, source title, and source locator.
+- Requires KnowledgeClaim records to carry source id, quote, direct evidence status, and a verified locator.
+- Allows `approved` records; allows `conditional` records only with a recorded applicability condition and an explicit trusted orchestration confirmation keyed by record id.
+- Fails closed on failed/empty retrieval, pending/draft/unknown records, unknown record types, missing provenance, and a mixed result containing any ineligible record.
+
+**Critical limitation:** the pure helper remains not wired into the live Base44 `zabella_clinic_advisor` execution path. `src/pages/Assistant.jsx` still uses the Base44 agents SDK directly. Do not describe PR #33 as end-to-end runtime enforcement or live agent certification. The safety and conditional-condition flags must be produced by a trusted orchestration layer; model-authored values must not be treated as trusted.
+
+Latest CI for PR #33:
+- Workflow: Governance hardening checks, run #203, after merging current `main` into the feature branch.
+- Commit: `e922ad1e1c56651d1c866414391155a5ad649925`.
+- Result: **success**.
+- Verified steps: `npm test`, `npm run lint`, `npm run build`, Deno type-check of protected review and `getGovernedKnowledge` functions, and informational `npm run typecheck`.
+- Run URL: https://github.com/Zubayda1990/dermaura/actions/runs/46276485692.
+- Earlier run #201 also passed on the pre-sync source commit.
+
+### Base44 and governance blockers
+
+- Base44 live message credits are unavailable per the project owner; current-version live agent tests have not been run.
+- Base44 app status was previously confirmed Ready, but no publish/deploy was performed for this work.
+- Base44 data audit observed 32 KnowledgeClaim records (25 draft, 7 marked approved), 71 KnowledgeEntry records pending scientific review, zero ReviewerCredential records, and 48 blocking ReviewRequirement records (35 assignment_pending, 13 required). A claim marked approved is not eligible merely from that status; the existing server-side current-credential, audit, source, and evidence-preparation gates remain mandatory.
+- The latest stored AgentEvaluationRun records are historical, with the latest visible run dated 2026-11-18. They are not evidence for the current code/app version.
+- Do not create reviewers, credentials, approvals, claim changes, or evidence data to make a demo pass.
+
+### Release and next action
+
+- No merge, Base44 publish/deploy, production migration, production-data change, knowledge-status change, reviewer decision, or credential change was performed.
+- Keep PR #33 Draft. Next engineering work is to design and implement a trusted runtime orchestration path that calls the governed retrieval function, derives safety/context signals in trusted code, and applies the deterministic decision contract without relying on model-supplied truth. This runtime integration requires the necessary Base44 backend entitlement and fresh tests.
+- After runtime integration: run new live evaluations against the exact current agent/app version, record trace/run ids, update PR #33, rebase it against current `main`, and seek human review before any merge or publish.
+
+
+## 11. Latest branch synchronization — 2026-11-29
+
+- **Verified:** current `main` is `590875030057f16187b156040771384dbbd5cab9`.
+- **Verified:** `feat/problem-solver-decision-router` was advanced with a two-parent merge commit `e922ad1e1c56651d1c866414391155a5ad649925`, whose parents are current main and previous PR head `361f1a51c94d2d3e3086bf7e567d75b6ef40341a`. The branch update was a normal fast-forward update (no force push).
+- The PR branch compares to current main as **ahead 14 / behind 0**. GitHub still reports PR #33 as open Draft; it has not been merged.
+- CI run #203 passed on the synchronized commit: unit tests, ESLint, production build, protected Deno checks, and informational TypeScript check. URL: https://github.com/Zubayda1990/dermaura/actions/runs/46276485692.
+- No production publish/deploy, patient-data modification, knowledge-status change, reviewer decision, or credential change was performed.
+- **Still not implemented:** the pure `decideProblemPath` helper is not integrated into the live `zabella_clinic_advisor` agent execution path. Current Base44 live credits are unavailable, so no current-version live evaluation can be claimed.
+- Next action: keep PR #33 Draft; continue design/review of a trusted runtime orchestration path. Do not accept safety flags, context-completeness flags, or conditional-applicability attestations from model-authored output. Re-run the full checks after any code change, and run fresh live evaluations only when Base44 live testing is available.
