@@ -298,7 +298,7 @@ async function reopenClaim(base44: any, user: any, body: any) {
     const updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
       status: "in_review",
       review_round_started_at: at,
-      version: (Number(claim.version) || 1) + 1,
+      version: nextClaimVersion(claim, "new_review_round"),
       review_history: [
         ...(Array.isArray(claim.review_history) ? claim.review_history : []),
         historyLine(at, text(claim.status) || "draft", "in_review", text(user.full_name) || text(user.email), `reopened for review: ${reason}`),
@@ -403,7 +403,7 @@ async function setPermittedInterpretations(base44: any, user: any, body: any) {
       permitted_interpretation_ar: arabic,
       status: "in_review",
       review_round_started_at: at,
-      version: (Number(claim.version) || 1) + 1,
+      version: nextClaimVersion(claim, "new_review_round"),
       review_history: [
         ...(Array.isArray(claim.review_history) ? claim.review_history : []),
         historyLine(at, previousStatus, "in_review", text(user.full_name) || text(user.email), `updated bilingual permitted interpretation; new review round: ${reason}`),
