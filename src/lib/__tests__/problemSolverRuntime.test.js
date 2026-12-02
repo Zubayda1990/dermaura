@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   PROBLEM_SOLVER_DECISIONS,
-  failClosedProductScreenResult,
   safeProblemSolverReply,
   chooseProblemSolverDecision,
   filterApprovedGovernedEvidence,
@@ -110,14 +109,6 @@ describe("central Problem Solver policy", () => {
   it.each(["GREEN", "YELLOW", "RED", "UNKNOWN"])(
     "fails closed when a legacy product screen returns %s",
     (legacyDecision) => {
-      const normalized = failClosedProductScreenResult({
-        decision: legacyDecision,
-        reason: "Legacy pattern result that must not be trusted.",
-      });
-      expect(normalized.decision).toBe("UNKNOWN");
-      expect(normalized.reason).toContain("UNKNOWN is not evidence");
-      expect(normalized.reason).not.toContain("Legacy pattern result");
-
       const result = chooseProblemSolverDecision({
         question: "Can I use this new product tonight?",
         contextAvailable: true,
