@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, CheckCircle2, AlertTriangle, HelpCircle, Moon, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, HelpCircle, Moon, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -7,9 +7,6 @@ import BrandLogo from "@/components/BrandLogo";
 import { evaluateTonightProduct } from "@/lib/tonightLab";
 
 const STATUS_META = {
-  green: { icon: CheckCircle2, cls: "border-emerald-200 bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", labelAr: "أخضر", labelEn: "Green" },
-  yellow: { icon: AlertTriangle, cls: "border-amber-200 bg-amber-50 text-amber-900", dot: "bg-amber-500", labelAr: "أصفر", labelEn: "Yellow" },
-  red: { icon: ShieldAlert, cls: "border-red-200 bg-red-50 text-red-900", dot: "bg-red-500", labelAr: "أحمر", labelEn: "Red" },
   unknown: { icon: HelpCircle, cls: "border-border bg-muted text-foreground", dot: "bg-muted-foreground", labelAr: "غير متاح", labelEn: "Unavailable" },
 };
 
