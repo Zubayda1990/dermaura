@@ -32,7 +32,9 @@ export default function Routine() {
     try {
       const p = (await loadCurrentProfile()) || loadGuestResult();
       if (!p) { navigate("/intake"); return; }
-      if (!p.is_premium) { navigate("/results"); return; }
+      // Demo access: the paywall redirect is disabled until online checkout is
+      // deployed, so a judge can read the full routine. The screen labels itself
+      // as a demo instead of implying a purchase.
       const localized = await localizeRoutineContent(p, lang);
       // Phase 0: prescription-only medicines never render — including in routines
       // that were stored before this control existed.
@@ -106,7 +108,14 @@ export default function Routine() {
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-heading font-semibold">{t("routine.title")}</h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-heading font-semibold">{t("routine.title")}</h1>
+              {!profile?.is_premium && (
+                <span className="rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {lang === "ar" ? "وضع العرض التجريبي" : "Demo mode"}
+                </span>
+              )}
+            </div>
             <p className="text-muted-foreground text-sm mt-2">
               {t("routine.subtitle")}
             </p>

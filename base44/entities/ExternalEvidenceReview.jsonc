@@ -1,0 +1,112 @@
+{
+  "name": "ExternalEvidenceReview",
+  "type": "object",
+  "properties": {
+    "review_id": {
+      "type": "string",
+      "description": "Stable research dossier record identifier"
+    },
+    "claim_id": {
+      "type": "string",
+      "description": "KnowledgeClaim.claim_id assessed by this external literature review"
+    },
+    "claim_version_reviewed": {
+      "type": "integer",
+      "description": "Exact KnowledgeClaim version reviewed; this review never updates that claim"
+    },
+    "claim_wording_snapshot": {
+      "type": "string",
+      "description": "Exact English wording assessed at the time of the literature review"
+    },
+    "research_result": {
+      "type": "string",
+      "enum": [
+        "corroborated",
+        "partially_corroborated",
+        "contextual_only",
+        "mixed_or_conflicting"
+      ],
+      "description": "External literature assessment only; not a clinical or regulatory approval"
+    },
+    "evidence_designs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "synthesis": {
+      "type": "string",
+      "description": "Concise, claim-specific synthesis of current external evidence"
+    },
+    "what_the_sources_support": {
+      "type": "string"
+    },
+    "limits_or_conflicts": {
+      "type": "string"
+    },
+    "proposed_handling": {
+      "type": "string",
+      "description": "Non-binding editorial recommendation; never applied to the claim automatically"
+    },
+    "source_details": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "description": "Bibliographic metadata, source type, direct URL/DOI/PMID and relevance notes; no copied full text"
+    },
+    "jurisdiction_notes": {
+      "type": "string"
+    },
+    "research_method": {
+      "type": "string"
+    },
+    "searched_on": {
+      "type": "string",
+      "format": "date"
+    },
+    "approval_boundary": {
+      "type": "string",
+      "enum": [
+        "research_dossier_only_not_clinical_or_regulatory_approval"
+      ],
+      "default": "research_dossier_only_not_clinical_or_regulatory_approval"
+    },
+    "claim_status_unchanged": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "review_id",
+    "claim_id",
+    "claim_version_reviewed",
+    "research_result",
+    "synthesis",
+    "searched_on",
+    "approval_boundary"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

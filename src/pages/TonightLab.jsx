@@ -5,7 +5,9 @@ import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
-import { evaluateTonightProduct } from "@/lib/tonightLab";
+import { base44 } from "@/api/base44Client";
+import { functionBody } from "@/lib/functionResponse";
+import { describeScreening, evaluateTonightProduct } from "@/lib/tonightLab";
 
 const STATUS_META = {
   green: { icon: CheckCircle2, cls: "border-emerald-200 bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", labelAr: "أخضر", labelEn: "Green" },
@@ -20,6 +22,7 @@ export default function TonightLab() {
   const [profile, setProfile] = useState(null);
   const [ingredients, setIngredients] = useState("");
   const [result, setResult] = useState(null);
+  const [checking, setChecking] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -30,8 +33,28 @@ export default function TonightLab() {
     }).catch(() => setLoading(false));
   }, [navigate]);
 
-  const runCheck = () => {
-    if (profile) setResult(evaluateTonightProduct(ingredients, profile));
+  // The governed screen lives in the backend function. The local evaluator is
+  // only a fallback when that call fails, and it applies the same fail-safe
+  // rule: no profile, unparsed list, or unrecognised ingredient → UNKNOWN.
+  const runCheck = async () => {
+    if (!profile || checking) return;
+    const raw = ingredients.trim();
+    if (!raw) return;
+    setChecking(true);
+    try {
+      const response = await base44.functions.invoke("screenTonightProduct", { ingredients: raw });
+      const body = functionBody(response);
+      const decision = String(body?.decision || "").toLowerCase();
+      if (!["green", "yellow", "red", "unknown"].includes(decision)) throw new Error("no decision");
+      const specific = lang === "ar"
+        ? [body?.reason_ar || body?.reason].filter(Boolean)
+        : [body?.reason].filter(Boolean);
+      setResult(describeScreening(decision, { reasons: specific }, lang));
+    } catch {
+      setResult(evaluateTonightProduct(raw, profile, lang));
+    } finally {
+      setChecking(false);
+    }
   };
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
@@ -88,8 +111,11 @@ export default function TonightLab() {
           />
 
           <div className="mt-4 flex flex-col sm:flex-row gap-3">
-            <button onClick={runCheck} disabled={!ingredients.trim()} className="min-h-[48px] rounded-xl bg-primary text-primary-foreground px-6 font-semibold disabled:opacity-40">
-              {lang === "ar" ? "افحص المنتج الليلة" : "Run tonight check"}
+            <button onClick={runCheck} disabled={!ingredients.trim() || checking} className="min-h-[48px] rounded-xl bg-primary text-primary-foreground px-6 font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2">
+              {checking && <Loader2 className="w-4 h-4 animate-spin" />}
+              {checking
+                ? (lang === "ar" ? "جارٍ التحقق…" : "Verifying…")
+                : (lang === "ar" ? "افحص المنتج الليلة" : "Run tonight check")}
             </button>
             <button onClick={() => { setIngredients(""); setResult(null); }} className="min-h-[48px] rounded-xl border border-border px-6 font-medium">
               {lang === "ar" ? "مسح" : "Clear"}

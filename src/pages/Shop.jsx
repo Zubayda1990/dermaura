@@ -95,7 +95,8 @@ export default function Shop() {
     // assessment instead of being sent back to the skin-type question.
     const p = (await loadCurrentProfile()) || loadGuestResult();
     if (!p) { navigate("/intake"); return; }
-    if (!p.is_premium) { navigate("/results"); return; }
+    // Demo access: the paywall redirect is disabled until online checkout is
+    // deployed, so a judge can open the shop. The screen labels itself as a demo.
     setProfile(await localizeRoutineContent(p, lang));
     setLoading(false);
   }, [navigate, lang]);
@@ -166,7 +167,14 @@ export default function Shop() {
             </button>
           </div>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-heading font-semibold mt-4">{t("shop.title")}</h1>
+        <div className="flex items-center gap-2 flex-wrap mt-4">
+          <h1 className="text-2xl sm:text-3xl font-heading font-semibold">{t("shop.title")}</h1>
+          {!profile?.is_premium && (
+            <span className="rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {lang === "ar" ? "وضع العرض التجريبي" : "Demo mode"}
+            </span>
+          )}
+        </div>
         <p className="text-muted-foreground text-sm mt-2">
           {t("shop.subtitle")}
         </p>

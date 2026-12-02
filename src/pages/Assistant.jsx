@@ -101,7 +101,13 @@ export default function Assistant() {
     } catch (e) {
       setBusy(false);
       setDraft(content);
-      setError(ar ? "تعذّر الإرسال. تأكد من الاتصال وحاول مرة أخرى." : "Could not send. Check your connection and try again.");
+      setError(
+        authed === false
+          ? (ar
+              ? "تعذّر بدء جلسة العرض التجريبي. حاول مرة أخرى، أو سجّل الدخول للمتابعة."
+              : "The demo session could not be started. Try again, or sign in to continue.")
+          : (ar ? "تعذّر الإرسال. تأكد من الاتصال وحاول مرة أخرى." : "Could not send. Check your connection and try again.")
+      );
     }
   }
 
@@ -170,21 +176,29 @@ export default function Assistant() {
         )}
 
         {authed === false && (
-          <div className="bg-card border border-border rounded-2xl p-5 pearl-glow text-center space-y-3">
-            <p className="text-sm text-foreground">
-              {ar ? "سجّل الدخول لتحفظ محادثاتك مع المساعد." : "Sign in to keep your conversations with the assistant."}
+          <div className="bg-card border border-border rounded-2xl p-5 pearl-glow space-y-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                {ar ? "جلسة تجريبية" : "Demo session"}
+              </p>
+            </div>
+            <p className="text-sm text-foreground leading-relaxed">
+              {ar
+                ? "يمكنك تجربة المساعد دون تسجيل دخول. المحادثة لا تُحفظ، والأدلة المقيدة بحسابك (ملف البشرة والروتين) لا تُستخدم."
+                : "You can try the assistant without signing in. The conversation is not saved, and account-bound evidence (your skin profile and routine) is not used."}
             </p>
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium"
+              className="inline-flex items-center gap-2 rounded-xl border border-border px-4 py-2.5 text-sm font-medium text-foreground"
             >
               <LogIn className="w-4 h-4" />
-              {ar ? "تسجيل الدخول" : "Sign in"}
+              {ar ? "تسجيل الدخول لحفظ المحادثات" : "Sign in to keep conversations"}
             </Link>
           </div>
         )}
 
-        {authed && messages.length === 0 && !busy && (
+        {authed !== null && messages.length === 0 && !busy && (
           <div className="space-y-3">
             <div className="rounded-2xl border border-primary/15 bg-primary/[0.03] p-4">
               <div className="flex items-center gap-2 mb-2">
@@ -248,7 +262,7 @@ export default function Assistant() {
         <div ref={bottomRef} />
       </div>
 
-      {authed && (
+      {authed !== null && (
         <ChatComposer
           value={draft}
           onChange={setDraft}

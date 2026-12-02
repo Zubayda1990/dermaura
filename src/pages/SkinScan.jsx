@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Camera, Upload, ArrowLeft, ArrowRight, Loader2, Sparkles, ScanFace, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ export default function SkinScan() {
   const [uploadIssue, setUploadIssue] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorKind, setErrorKind] = useState(null);
 
   // Camera help text lives in this page so the shared language file stays untouched.
   const cameraNotes =
@@ -138,6 +139,7 @@ export default function SkinScan() {
   const analyzeSkin = async () => {
     setScanning(true);
     setError(null);
+    setErrorKind(null);
     const profileData = JSON.parse(sessionStorage.getItem("skinProfile") || "{}");
 
     try {
@@ -178,7 +180,9 @@ export default function SkinScan() {
       navigate("/results");
     } catch (e) {
       setScanning(false);
-      setError(t(`scan.error.${classifyAnalysisError(e)}`));
+      const kind = classifyAnalysisError(e);
+      setErrorKind(kind);
+      setError(t(`scan.error.${kind}`));
     }
   };
 
@@ -306,9 +310,26 @@ export default function SkinScan() {
               {!scanning && (
                 <div className="space-y-3">
                   {error && (
-                    <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex items-start gap-2.5">
-                      <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-destructive leading-relaxed">{error}</p>
+                    <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 space-y-3">
+                      <div className="flex items-start gap-2.5">
+                        <AlertTriangle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-destructive leading-relaxed">{error}</p>
+                      </div>
+                      {errorKind === "insufficient_evidence" && (
+                        <>
+                          <p className="text-sm text-destructive/90 leading-relaxed">
+                            {lang === "ar"
+                              ? "هذا ليس خطأً في صورتك: لا يوجد سجل سريري مُعتمد لهذا الاختيار بعد. يمكنك سؤال مساعد العيادة، وسيجيب فقط من المعرفة المراجَعة أو يوضّح أن الدليل غير كافٍ."
+                              : "This is not a problem with your photo: no governed clinical record exists for this selection yet. You can ask the clinic assistant, which answers only from reviewed knowledge or states that the evidence is insufficient."}
+                          </p>
+                          <Link
+                            to="/assistant"
+                            className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium"
+                          >
+                            {lang === "ar" ? "اسأل مساعد العيادة" : "Ask the clinic assistant"}
+                          </Link>
+                        </>
+                      )}
                     </div>
                   )}
                   <Button
