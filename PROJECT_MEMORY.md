@@ -165,3 +165,44 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+
+
+## 10. Current engineering handoff — 2026-12-03
+
+This section supersedes the historical next-action snapshot above. It records the state after two verified application PR merges.
+
+### Main and completed PRs
+
+- Current GitHub `main`: `6b5f830dbe2540a831934b969201fada4fc47cb8`.
+- PR #55 merged at `015b57a7c4ea9e9bf40cf60840d50296eebd70eb`: fixed duplicate bilingual contact translation keys, separated `web.contact.description` from the `web.contact.message` field label, and added the AST duplicate-key regression test. Governance and Application CI succeeded on the exact PR head.
+- PR #56 merged at `6b5f830dbe2540a831934b969201fada4fc47cb8`: no-reviewed-evidence empty state now returns to Home in Arabic and English; no-input empty state still returns to `/conditions`; the governed clinical evidence gate was not relaxed. Governance tests, lint, build, and protected Deno checks succeeded on the exact PR head.
+- PRs #52 and #54 were closed as superseded. Do not reopen or merge those older copies.
+- The previous docs PR #53 is based on stale main and is replaced by PR #57, a documentation-only refresh based on current main.
+
+### Current open-branch state relative to main
+
+| PR | Ahead | Behind | Exact-head CI / blocker |
+|---|---:|---:|---|
+| #46 | 25 | 4 | Four `action_required` runs; exact job detail unavailable in audit. Do not merge until reviewed, rerun, and dependency audit is inspected. |
+| #39 | 8 | 4 | Governance and Application CI succeeded on recorded head; refresh and review before merge. Must precede overlapping #41. |
+| #37 | 27 | 5 | Both current workflows succeeded on recorded head; refresh onto current main before merging/stacking. |
+| #38 | 105 | 5 | Two `action_required` runs; exact job detail unavailable. Stacked on #37 and not released to main/Base44. |
+| #41 | 102 | 5 | Own CI passed, but branch is diverged from current #38 base; reconcile only after #39 and final #38. |
+| #51 | 6 | 4 | CI succeeded; overlaps fail-closed product behavior already ported into #38. Reconcile one canonical copy. |
+| #44 | 5 | 4 | Three `action_required` runs; reconcile once with #46. |
+| #43 | 1 | 4 | Documentation-only; Governance CI succeeded, but refresh status claims. |
+| #33 | 15 | 5 | Governance CI succeeded; PR description says it is not wired into current live runtime. Selectively consolidate with #38. |
+| #31 | 3 | 15 | Stale architecture page; refresh before review. |
+| #5 | 17 | 47 | Historical MFA checks passed; branch is stale. |
+| #6 | 28 | 47 | Historical type-check passed; keep stacked on #5 and rebase the stack. |
+| #16 | 54 | 45 | Recorded validation failed at static-check enforcement; privacy/consent/retention/data-transfer gates remain closed. |
+| #57 | 0 | 0 | Current-main documentation refresh; exact-head Governance CI must pass before merge. |
+
+The current open inventory after replacing/closing the older docs branch is 13 application PRs plus PR #57 (14 open total). Do not treat this as a single merge batch.
+
+### External services and release boundary
+
+- The last connector audit verified the Base44 source-repository connection to GitHub as active, Google Drive as active read-only, and Google Sheets as connected with a write-enabled contact-inquiry code path. A real Drive search and Sheets write were not exercised.
+- Drive search and evidence preparation remain admin-only discovery/preparation; only the governed review workflow can release eligible evidence to patient retrieval.
+- The last observed Base44 app revision was `e642b2a1d78cdcecb001f4ede870e7a226770e68`. Base44 synchronization, authenticated runtime behavior, and publish/deploy for the newer GitHub main head have not been verified. Do not claim the merged commits are live to patients until those checks are completed.
+- No patient, clinical knowledge, reviewer, or contact records were changed by these PR merges. No Base44 publish/deploy was performed.
