@@ -2,7 +2,7 @@ name: Governance hardening checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/live-evaluation-tool-trace-gates]
   push:
     branches:
       - feat/governance-qualification-gate
@@ -43,7 +43,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check protected review and patient retrieval functions with Deno
-        run: deno check --no-config --no-lock base44/functions/record-review-action/policy.ts base44/functions/record-review-action/index.ts base44/functions/getGovernedKnowledge/eligibility.ts base44/functions/getGovernedKnowledge/entry.ts
+        run: deno check --no-config --no-lock base44/shared/problemSolverDecision.ts base44/shared/clinicProblemSolverAgent.ts base44/functions/runClinicProblemSolver/entry.ts base44/functions/runClinicProblemSolverAgent/entry.ts base44/functions/record-review-action/policy.ts base44/functions/record-review-action/index.ts base44/functions/getGovernedKnowledge/eligibility.ts base44/functions/getGovernedKnowledge/entry.ts
 
       - name: Run repository-wide TypeScript check (informational)
         continue-on-error: true

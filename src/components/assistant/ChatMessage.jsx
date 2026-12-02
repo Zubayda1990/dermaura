@@ -2,10 +2,15 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, User, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { formatClinicProblemSolverReply } from "@/lib/agentResponseParser";
 
 const FAILED = ["failed", "error"];
 
-function toolLabel(call) {
+function toolLabel(call, lang) {
+  const name = String(call.name || call.tool || call.tool_name || call.function?.name || "").trim().toLowerCase();
+  if (name === "runclinicproblemsolver") {
+    return lang === "ar" ? "تم التحقق من مسار القرار" : "Decision route checked";
+  }
   const proj = call.display_projection || {};
   const failed = FAILED.includes(call.status);
   if (proj.label || proj.active_label) {
@@ -14,10 +19,17 @@ function toolLabel(call) {
   return call.name;
 }
 
-export default function ChatMessage({ message }) {
+export default function ChatMessage({ message, requireGovernedRoute = false, governedRoute = null }) {
   const { lang } = useLanguage();
   const isUser = message.role === "user";
   const failed = (message.tool_calls || []).some((c) => FAILED.includes(c.status));
+  const responseText = requireGovernedRoute
+    ? !governedRoute
+      ? (lang === "ar"
+          ? "تم حجب الرد لأن التحقق المركزي لم يكتمل أو لم يُسجّل بنجاح."
+          : "The response was withheld because central verification did not complete successfully.")
+      : formatClinicProblemSolverReply(governedRoute, lang)
+    : message.content;
 
   return (
     <div className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
@@ -37,7 +49,7 @@ export default function ChatMessage({ message }) {
           <p className="whitespace-pre-wrap">{message.content}</p>
         ) : (
           <div className="prose prose-sm max-w-none prose-p:my-2 prose-ul:my-2 prose-li:my-0.5 prose-headings:my-2 prose-strong:text-foreground">
-            <ReactMarkdown>{message.content || ""}</ReactMarkdown>
+            <ReactMarkdown>{responseText || ""}</ReactMarkdown>
           </div>
         )}
 
@@ -53,7 +65,7 @@ export default function ChatMessage({ message }) {
                 }`}
               >
                 {FAILED.includes(call.status) && <AlertTriangle className="w-3 h-3" />}
-                {toolLabel(call)}
+                {toolLabel(call, lang)}
               </span>
             ))}
           </div>
