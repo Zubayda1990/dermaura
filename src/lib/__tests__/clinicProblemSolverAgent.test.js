@@ -83,22 +83,20 @@ describe("code-owned clinic agent request contract", () => {
     })).toBe(false);
   });
 
-  it("rejects product-screen answers without a matching completed internal trace", () => {
-    const screened = {
-      ...validAnswer,
-      product_screen: { decision: "GREEN", reason: "No known conflict." },
-      internal_tool_trace: [],
-    };
-    expect(isCentralProblemSolverResult(screened)).toBe(false);
-    expect(isCentralProblemSolverResult({
-      ...screened,
-      internal_tool_trace: [{
-        tool: "screenTonightProduct",
-        status: "completed",
-        outcome: "GREEN",
-      }],
-    })).toBe(true);
-  });
+  it.each(["GREEN", "YELLOW", "RED", "UNKNOWN"])(
+    "rejects every product-screen payload while governed rules are unavailable (%s)",
+    (decision) => {
+      expect(isCentralProblemSolverResult({
+        ...validAnswer,
+        product_screen: { decision, reason: "Legacy product classification." },
+        internal_tool_trace: [{
+          tool: "screenTonightProduct",
+          status: "completed",
+          outcome: decision,
+        }],
+      })).toBe(false);
+    }
+  );
 
   it("rejects unknown outcomes and missing provenance", () => {
     expect(isCentralProblemSolverResult({
