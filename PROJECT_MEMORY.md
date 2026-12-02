@@ -165,3 +165,42 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+
+
+---
+
+## 10. Current integration audit — 2026-12-03
+
+### Verified Base44 and external connections
+
+- Base44 app: `DermAura`, app id `6a4d6b6799f917a5e0c8e6ac`.
+- GitHub source-repository connection to `Zubayda1990/dermaura`: connected and active; push permission and webhook are active. This is distinct from the optional Base44 GitHub API connector, which is not connected and is not required for repository sync.
+- Google Drive connector: connected and active with read-only scope. The code paths `searchDriveKnowledge` and `prepareDriveEvidence` are admin-only; they produce discovery/evidence-preparation candidates and do not approve or publish patient evidence.
+- Google Sheets connector: connected and active with spreadsheet write scope. `saveContactInquiry` contains the contact-inquiry create/append path. No live write was run in this audit.
+- ChatGPT's GitHub connector is a separate development connection.
+- Base44 Workflows entitlement was reported unavailable in the audited app plan. Do not depend on Base44 Workflows for required scheduled behavior.
+- Connector authentication/configuration was verified, but a real Drive search and Sheets write were not exercised. Do not claim end-to-end transaction success.
+
+### Current baseline and branch inventory
+
+- The audited GitHub `main` head is `e642b2a1d78cdcecb001f4ede870e7a226770e68`, matching the Base44 version identifier observed in the live app audit.
+- There are 14 open PRs. Their exact-head CI states, branch relationships, duplicated changes, and dependency order are documented in `docs/integrations/INTEGRATION_MAP.md`.
+- Key current findings:
+  - PR #39 claim-version semantics: current CI succeeds; branch is 8 commits ahead and 2 behind main; it must precede the overlapping #41 finalization.
+  - PR #37 evaluation gates: current two workflows succeed; branch is 27 ahead and 3 behind main; #38 is stacked on it.
+  - PR #38 central agent runtime: stacked on #37; current two workflow runs are `action_required`; it is not released to main/Base44.
+  - PR #41 bilingual permitted interpretations: diverged from current #38 base (37 ahead / 38 behind); it requires reconciliation after #39 and final #38.
+  - PR #46 security dependency remediation: ready for review and mergeable by metadata, but its four current workflow runs are `action_required`; no merge should occur until workflow approval/action, reruns, and human review are complete.
+  - PR #51 fail-closed product screen overlaps behavior already ported into #38; reconcile one canonical implementation rather than merging both copies.
+  - PR #52 is an independent no-evidence UX return-path correction; its current Governance workflow succeeds, but the branch is 2 ahead / 2 behind main and needs refresh/review.
+  - PR #44 overlaps dependency audit work with #46; reconcile workflow and lockfile changes once.
+  - PR #16 preference memory has a failing current validation workflow and remains gated off pending engineering and independent privacy review.
+  - PR #5 and #6 are a separate stacked UI-type cleanup; #33 overlaps the central Problem Solver direction; #31 and #43 are documentation/reference branches requiring freshness checks.
+- No human review submissions were recorded on key PRs #46, #39, #52, #38, #41, or #51 at the time of this audit.
+- Successful CI is not evidence of merge, Base44 synchronization, authenticated runtime correctness, or scientific approval.
+
+### Integration order and release boundary
+
+Follow `docs/integrations/INTEGRATION_MAP.md` as the current PR integration plan. Do not merge all open PRs in one batch. Resolve security checks and review-version semantics first, refresh #37 then validate #38, reconcile #41 after its dependencies, and port overlapping product-screen behavior only once. Keep #16 blocked. Reconcile #44 with #46 and preserve the independent #5 → #6 stack.
+
+This audit and the documentation branch did not merge any PR, force-push, publish/deploy Base44, or change patient, knowledge, reviewer, or contact records. The source connection is active, but pending PR code is not thereby live in the clinic.
