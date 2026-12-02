@@ -30,7 +30,7 @@ export default function TonightLab() {
             <button onClick={() => navigate("/routine")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
               <BackIcon className="w-5 h-5" />
             </button>
-            <BrandLogo className="h-9 sm:h-11" />
+            <BrandLogo to="/" className="h-9 sm:h-11" />
           </div>
           <LanguageSwitcher />
         </div>
