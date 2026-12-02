@@ -65,7 +65,7 @@ export default async function(req: Request): Promise<Response> {
     const question = text(body?.question);
     const language = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
     const productScreenRequested = isProductScreenRequest(question);
-      if (!question || question.length > 2500) {
+    if (!question || question.length > 2500) {
       return Response.json({ error: "A question between 1 and 2500 characters is required." }, { status: 400 });
     }
 
@@ -73,7 +73,7 @@ export default async function(req: Request): Promise<Response> {
     const internalToolTrace: any[] = [];
     let context: any = null;
     let contextAvailable = true;
-      let retrieval: any = null;
+    let retrieval: any = null;
     let retrievalDecision = "NOT_RUN";
     let retrievalFailed = false;
     let temporalStatus = "";
