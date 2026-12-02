@@ -7,13 +7,6 @@ export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
   ESCALATE: "ESCALATE",
 });
 
-export function failClosedProductScreenResult(_value: unknown): { decision: "UNKNOWN"; reason: string } {
-  return {
-    decision: "UNKNOWN",
-    reason: "Product compatibility screening is paused until a source-linked, independently reviewed product-rule registry is implemented and enforced. UNKNOWN is not evidence that a product is safe or unsafe.",
-  };
-}
-
 const URGENT_PATTERNS = [
   /\b(?:difficulty breathing|shortness of breath|throat swelling|tongue swelling|anaphylaxis|fainting|vision loss|sudden vision (?:loss|change))\b/i,
   /(?:صعوبة في التنفس|ضيق التنفس|تورم الحلق|انتفاخ الحلق|تورم اللسان|انتفاخ اللسان|حساسية مفرطة|صدمة تحسسية|إغماء|فقدان البصر|فقدان الرؤية|تغير مفاجئ في الرؤية)/i,
