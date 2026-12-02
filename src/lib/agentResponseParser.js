@@ -16,6 +16,14 @@ const BLOCK_TYPES_WITHOUT_TEXT = new Set([
 ]);
 const ASSISTANT_ROLES = new Set(["assistant", "ai", "agent", "bot"]);
 const ARTIFACT_RE = /\[object Object\]/g;
+const KNOWN_TOOL_OUTCOMES = new Set([
+  "REVIEWED_EVIDENCE_AVAILABLE",
+  "INSUFFICIENT_REVIEWED_EVIDENCE",
+  "GREEN",
+  "YELLOW",
+  "RED",
+  "UNKNOWN",
+]);
 
 function cleanText(value) {
   return String(value ?? "")
@@ -67,6 +75,60 @@ function summarizeToolValue(value) {
   }
 }
 
+function isFailureStatus(status) {
+  return ["failed", "failure", "error"].includes(String(status || "").trim().toLowerCase());
+}
+
+function hasFailurePayload(value, depth = 0) {
+  if (value == null || depth > 3) return false;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    try {
+      return hasFailurePayload(JSON.parse(trimmed), depth + 1);
+    } catch {
+      return /\b(?:error|failed|failure)\b/i.test(trimmed);
+    }
+  }
+  if (typeof value !== "object") return false;
+  if (value.success === false || value.ok === false || isFailureStatus(value.status)) return true;
+  if (value.error != null && value.error !== false && String(value.error).trim() !== "") return true;
+  for (const key of ["output", "result", "results", "content", "details"]) {
+    if (value[key] != null && hasFailurePayload(value[key], depth + 1)) return true;
+  }
+  return false;
+}
+
+function resolveToolStatus(explicitStatus, eventType, payload) {
+  if (isFailureStatus(explicitStatus) || hasFailurePayload(payload)) return "failed";
+  if (typeof explicitStatus === "string" && explicitStatus.trim()) return explicitStatus.trim();
+  return ["tool_result", "tool_response"].includes(eventType) ? "completed" : "called";
+}
+
+function extractToolOutcome(value, depth = 0) {
+  if (value == null || depth > 4) return "";
+  if (typeof value === "string") {
+    try {
+      return extractToolOutcome(JSON.parse(value), depth + 1);
+    } catch {
+      const match = value.toUpperCase().match(/REVIEWED_EVIDENCE_AVAILABLE|INSUFFICIENT_REVIEWED_EVIDENCE|GREEN|YELLOW|RED|UNKNOWN/);
+      return match && KNOWN_TOOL_OUTCOMES.has(match[0]) ? match[0] : "";
+    }
+  }
+  if (typeof value !== "object") return "";
+  for (const key of ["decision", "outcome"]) {
+    const candidate = String(value[key] || "").trim().toUpperCase();
+    if (KNOWN_TOOL_OUTCOMES.has(candidate)) return candidate;
+  }
+  for (const key of ["output", "result", "results", "data", "content"]) {
+    if (value[key] != null) {
+      const outcome = extractToolOutcome(value[key], depth + 1);
+      if (outcome) return outcome;
+    }
+  }
+  return "";
+}
+
 /** Extracts a compact, judge-safe trace from tool blocks exposed by the runtime. */
 export function extractToolTrace(messages) {
   const trace = [];
@@ -95,21 +157,21 @@ export function extractToolTrace(messages) {
         value.function?.name ||
         value.action ||
         "tool";
-      const status =
-        value.status ||
-        (type === "tool_result" || type === "tool_response" ? "completed" : "called");
       const rawPayload =
         value.input ??
         value.arguments ??
         value.args ??
         value.output ??
         value.result ??
+        value.results ??
         value.content;
+      const status = resolveToolStatus(value.status, type, value.output ?? value.result ?? value.results ?? value.content);
       const summary = summarizeToolValue(rawPayload);
-      const key = JSON.stringify([tool, status, summary]);
+      const outcome = extractToolOutcome(value.output ?? value.result ?? value.results ?? value.content);
+      const key = JSON.stringify([tool, status, summary, outcome]);
       if (!seen.has(key)) {
         seen.add(key);
-        trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}) });
+        trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}), ...(outcome ? { outcome } : {}) });
       }
     }
 
@@ -121,12 +183,14 @@ export function extractToolTrace(messages) {
           call?.tool_name ||
           call?.function?.name ||
           "tool";
-        const status = call?.status || "called";
-        const summary = summarizeToolValue(call?.arguments ?? call?.input ?? call?.args);
-        const key = JSON.stringify([tool, status, summary]);
+        const payload = call?.output ?? call?.result ?? call?.results ?? call?.content;
+        const status = resolveToolStatus(call?.status, "tool_call", payload);
+        const summary = summarizeToolValue(call?.arguments ?? call?.input ?? call?.args ?? payload);
+        const outcome = extractToolOutcome(payload);
+        const key = JSON.stringify([tool, status, summary, outcome]);
         if (!seen.has(key)) {
           seen.add(key);
-          trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}) });
+          trace.push({ tool: String(tool), status: String(status), ...(summary ? { summary } : {}), ...(outcome ? { outcome } : {}) });
         }
       });
     }
