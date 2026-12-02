@@ -273,7 +273,8 @@ export default function AIResults() {
         <EmptyState
           title={t("clinic.noMatchTitle")}
           subtitle={t("clinic.noMatchDesc")}
-          cta={() => navigate("/conditions")}
+          cta={() => navigate("/")}
+          ctaLabel={t("clinic.backToHome")}
         />
       ) : (
         <main className="px-6 pb-36 space-y-8">
@@ -315,7 +316,7 @@ export default function AIResults() {
   );
 }
 
-function EmptyState({ title, subtitle, cta }) {
+function EmptyState({ title, subtitle, cta, ctaLabel }) {
   const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-6 text-center">
@@ -333,7 +334,7 @@ function EmptyState({ title, subtitle, cta }) {
         onClick={cta}
         className="px-6 h-11 rounded-full bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
       >
-        {t("clinic.backToAssessment")}
+        {ctaLabel || t("clinic.backToAssessment")}
       </button>
     </div>
   );
