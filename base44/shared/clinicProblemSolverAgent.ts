@@ -6,7 +6,6 @@ export const CLINIC_PROBLEM_SOLVER_DECISIONS = [
 ] as const;
 
 const DECISIONS = new Set<string>(CLINIC_PROBLEM_SOLVER_DECISIONS);
-const SUCCESS_TOOL_STATUSES = new Set(["completed", "success", "succeeded"]);
 
 export type ClinicAgentRequest = {
   question: string;
@@ -34,6 +33,8 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const result = value as Record<string, any>;
   const decision = String(result.decision || "");
+  // Product classifications are disabled until governed rules are independently reviewed.
+  if (Object.prototype.hasOwnProperty.call(result, "product_screen")) return false;
 
   if (
     !DECISIONS.has(decision) ||
@@ -53,17 +54,6 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
     !Array.isArray(result.evidence) ||
     result.evidence.length === 0
   ) return false;
-
-  const trace = Array.isArray(result.internal_tool_trace) ? result.internal_tool_trace : [];
-  if (result.product_screen) {
-    const screenDecision = String(result.product_screen.decision || "");
-    const screenCompleted = trace.some((event: any) =>
-      String(event?.tool || "").toLowerCase() === "screentonightproduct" &&
-      SUCCESS_TOOL_STATUSES.has(String(event?.status || "").toLowerCase()) &&
-      String(event?.outcome || "") === screenDecision
-    );
-    if (!["GREEN", "YELLOW"].includes(screenDecision) || !screenCompleted) return false;
-  }
 
   return result.evidence.every((item: any) => {
     if (
