@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   PROBLEM_SOLVER_DECISIONS,
+  failClosedProductScreenResult,
+  safeProblemSolverReply,
   chooseProblemSolverDecision,
   filterApprovedGovernedEvidence,
   hasUrgentSafetySignal,
@@ -105,44 +107,52 @@ describe("central Problem Solver policy", () => {
     expect(result.reasonCode).toBe("PATIENT_CONTEXT_UNAVAILABLE");
   });
 
-  it("escalates a RED product screen", () => {
+  it.each(["GREEN", "YELLOW", "RED", "UNKNOWN"])(
+    "fails closed when a legacy product screen returns %s",
+    (legacyDecision) => {
+      const normalized = failClosedProductScreenResult({
+        decision: legacyDecision,
+        reason: "Legacy pattern result that must not be trusted.",
+      });
+      expect(normalized.decision).toBe("UNKNOWN");
+      expect(normalized.reason).toContain("UNKNOWN is not evidence");
+      expect(normalized.reason).not.toContain("Legacy pattern result");
+
+      const result = chooseProblemSolverDecision({
+        question: "Can I use this new product tonight?",
+        contextAvailable: true,
+        retrieval: validRetrieval,
+        productScreen: { decision: legacyDecision },
+      });
+      expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
+      expect(result.reasonCode).toBe("PRODUCT_SCREEN_RULES_UNAVAILABLE");
+    }
+  );
+
+  it("explains unavailable product rules in Arabic and English", () => {
+    const arabic = safeProblemSolverReply(
+      PROBLEM_SOLVER_DECISIONS.CLARIFY,
+      "ar",
+      "PRODUCT_SCREEN_RULES_UNAVAILABLE"
+    );
+    const english = safeProblemSolverReply(
+      PROBLEM_SOLVER_DECISIONS.CLARIFY,
+      "en",
+      "PRODUCT_SCREEN_RULES_UNAVAILABLE"
+    );
+    expect(arabic).toContain("UNKNOWN لا تعني");
+    expect(english).toContain("UNKNOWN does not mean safe or unsafe");
+  });
+
+  it("does not allow a legacy GREEN product screen to pass as compatibility approval", () => {
     const result = chooseProblemSolverDecision({
       question: "Can I use this new product tonight?",
       contextAvailable: true,
       retrieval: validRetrieval,
-      productScreen: { decision: "RED" },
-    });
-    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.ESCALATE);
-  });
-
-  it("clarifies on an UNKNOWN product screen", () => {
-    const result = chooseProblemSolverDecision({
-      question: "Can I use this new product tonight?",
-      contextAvailable: true,
-      retrieval: validRetrieval,
-      productScreen: { decision: "UNKNOWN" },
-    });
-    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
-  });
-
-  it("permits YELLOW only as a limited result alongside approved evidence", () => {
-    const result = chooseProblemSolverDecision({
-      question: "Can I use this new product tonight?",
-      contextAvailable: true,
-      retrieval: validRetrieval,
-      productScreen: { decision: "YELLOW" },
-    });
-    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.ANSWER);
-  });
-
-  it("does not treat the product screen as scientific evidence", () => {
-    const result = chooseProblemSolverDecision({
-      question: "Can I use this new product tonight?",
-      contextAvailable: true,
-      retrieval: { decision: "INSUFFICIENT_REVIEWED_EVIDENCE", evidence: [] },
       productScreen: { decision: "GREEN" },
     });
-    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE);
+    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
+    expect(result.reasonCode).toBe("PRODUCT_SCREEN_RULES_UNAVAILABLE");
   });
 
   it("blocks medication advice even if approved records happen to be returned", () => {
