@@ -29,6 +29,13 @@ export function hasTraceableEntry(entry: any): boolean {
   );
 }
 
+export function permittedInterpretationForLanguage(claim: any, language: unknown): string {
+  const field = String(language || "").trim().toLowerCase() === "ar"
+    ? "permitted_interpretation_ar"
+    : "permitted_interpretation_en";
+  return String(claim?.[field] || "").trim();
+}
+
 export function hasTraceableClaim(claim: any, source: any): boolean {
   const sourceIds = Array.isArray(claim?.source_ids) ? claim.source_ids.filter(Boolean) : [];
   const sourceId = String(claim?.primary_source_id || sourceIds[0] || "").trim();
@@ -81,6 +88,8 @@ function currentDecision(note: any, claim: any, credentials: any[]): string {
     String(note?.claim_record_id || "").trim() !== String(claim?.id || "").trim() ||
     String(note?.claim_snapshot_en || "").trim() !== String(claim?.claim_en || "").trim() ||
     String(note?.claim_snapshot_ar || "").trim() !== String(claim?.claim_ar || "").trim() ||
+    String(note?.claim_permitted_interpretation_en_snapshot || "").trim() !== String(claim?.permitted_interpretation_en || "").trim() ||
+    String(note?.claim_permitted_interpretation_ar_snapshot || "").trim() !== String(claim?.permitted_interpretation_ar || "").trim() ||
     Number(note?.claim_version_at_note) !== Number(claim?.version) ||
     !activeCredentialForNote(note, credentials)
   ) return "";
@@ -135,6 +144,8 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials
     String(note?.claim_record_id || "").trim() === String(claim.id || "").trim() &&
     String(note?.claim_snapshot_en || "").trim() === String(claim.claim_en || "").trim() &&
     String(note?.claim_snapshot_ar || "").trim() === String(claim.claim_ar || "").trim() &&
+    String(note?.claim_permitted_interpretation_en_snapshot || "").trim() === String(claim.permitted_interpretation_en || "").trim() &&
+    String(note?.claim_permitted_interpretation_ar_snapshot || "").trim() === String(claim.permitted_interpretation_ar || "").trim() &&
     Number(note?.claim_version_at_note) === Number(claim.version) &&
     String(note?.evidence_quote_snapshot || "").trim() === String(claim.quoted_evidence || "").trim() &&
     String(note?.source_id || "").trim() === primarySourceId

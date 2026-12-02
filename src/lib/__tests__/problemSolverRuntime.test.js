@@ -169,6 +169,35 @@ describe("central Problem Solver policy", () => {
     expect(retrieval.counts.returned).toBe(1);
   });
 
+
+  it("uses the permitted interpretation as the only claim text required for release", () => {
+    const narrow = {
+      ...approvedClaim,
+      claim_en: "",
+      claim_ar: "",
+      permitted_interpretation: "A reviewed language-specific boundary.",
+    };
+    const accepted = filterApprovedGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [narrow],
+    });
+    expect(accepted.decision).toBe("REVIEWED_EVIDENCE_AVAILABLE");
+    expect(accepted.evidence).toHaveLength(1);
+
+    const broadOnly = {
+      ...approvedClaim,
+      claim_en: "A broad claim.",
+      claim_ar: "ادعاء عام.",
+      permitted_interpretation: "",
+    };
+    const withheld = filterApprovedGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [broadOnly],
+    });
+    expect(withheld.decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
+    expect(withheld.evidence).toEqual([]);
+  });
+
   it("fails closed when no eligible approved evidence remains", () => {
     const retrieval = filterApprovedGovernedEvidence({
       decision: "REVIEWED_EVIDENCE_AVAILABLE",

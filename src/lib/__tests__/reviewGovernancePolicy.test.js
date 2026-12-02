@@ -12,9 +12,25 @@ import {
   pendingVerifiedRoles,
   reviewerHasOtherDisciplineDecision,
   reviewerQueueClaims,
+  nextClaimVersion,
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
 } from "../../../base44/functions/record-review-action/policy.ts";
+
+describe("claim version semantics", () => {
+  it("preserves the evidence snapshot across status-only transitions and increments for a new round", () => {
+    expect(nextClaimVersion({ version: 4 }, "status_only")).toBe(4);
+    expect(nextClaimVersion({ version: 4 }, "new_review_round")).toBe(5);
+    expect(nextClaimVersion({ version: 0 }, "status_only")).toBe(1);
+    expect(nextClaimVersion({}, "new_review_round")).toBe(2);
+  });
+
+  it("rejects unsupported transition values", () => {
+    expect(() => nextClaimVersion({ version: 4 }, "unknown")).toThrow(
+      "Unsupported claim version transition."
+    );
+  });
+});
 
 const user = {
   id: "user-reviewer-1",
@@ -207,6 +223,49 @@ describe("protected reviewer credential policy", () => {
 });
 
 describe("server-side multidisciplinary approval policy", () => {
+
+  it("invalidates every current-round decision when either language-specific permitted interpretation changes", () => {
+    const claim = {
+      ...multiRoleClaim,
+      permitted_interpretation_en: "Narrow English boundary.",
+      permitted_interpretation_ar: "حد عربي ضيق.",
+    };
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z", {
+        claim_permitted_interpretation_en_snapshot: claim.permitted_interpretation_en,
+        claim_permitted_interpretation_ar_snapshot: claim.permitted_interpretation_ar,
+      }),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z", {
+        claim_permitted_interpretation_en_snapshot: claim.permitted_interpretation_en,
+        claim_permitted_interpretation_ar_snapshot: claim.permitted_interpretation_ar,
+      }),
+    ];
+    expect(verifiedFinalStatusFor(claim, notes)).toBe("approved");
+    expect(verifiedFinalStatusFor(claim, [
+      { ...notes[0], claim_permitted_interpretation_en_snapshot: "Stale English boundary." },
+      notes[1],
+    ])).toBeNull();
+    expect(verifiedFinalStatusFor(claim, [
+      notes[0],
+      { ...notes[1], claim_permitted_interpretation_ar_snapshot: "تفسير عربي قديم." },
+    ])).toBeNull();
+  });
+
+  it("blocks approval unless both language-specific permitted interpretations are present", () => {
+    const blockers = approvalBlockers(multiRoleClaim, [], ["dermatologist"]);
+    expect(blockers).toContain("missing_permitted_interpretation_en");
+    expect(blockers).toContain("missing_permitted_interpretation_ar");
+
+    const complete = {
+      ...multiRoleClaim,
+      permitted_interpretation_en: "Narrow English boundary.",
+      permitted_interpretation_ar: "حد عربي ضيق.",
+    };
+    const completeBlockers = approvalBlockers(complete, [], ["dermatologist"]);
+    expect(completeBlockers).not.toContain("missing_permitted_interpretation_en");
+    expect(completeBlockers).not.toContain("missing_permitted_interpretation_ar");
+  });
+
   it("does not approve until every required discipline has a committed verified decision", () => {
     const dermatologist = verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z");
     expect(verifiedFinalStatusFor(multiRoleClaim, [dermatologist])).toBeNull();

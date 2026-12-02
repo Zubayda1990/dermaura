@@ -545,6 +545,64 @@ describe("source-bound clinic answer formatting", () => {
     expect(reply).not.toContain("The broad stored claim must not be shown.");
   });
 
+
+  it("renders only the approved permitted interpretation matching the requested language", () => {
+    const englishClaim = {
+      ...approvedResult,
+      evidence: [{
+        record_type: "knowledge_claim",
+        record_id: "ZG-CLAIM-BILINGUAL-001",
+        status: "approved",
+        claim_en: "The broader English claim must not be displayed.",
+        claim_ar: "يجب ألا يظهر الادعاء العربي الأوسع.",
+        permitted_interpretation: "English reviewed boundary.",
+        source_id: "SRC-001",
+        quoted_evidence: "A stored verbatim passage.",
+        evidence_status: "direct",
+        locator_verification_status: "verified",
+        source_title: "Verified source",
+        source_locator: "Chapter 2, printed p. 14",
+      }],
+    };
+    const arabicClaim = {
+      ...englishClaim,
+      evidence: [{
+        ...englishClaim.evidence[0],
+        permitted_interpretation: "حدّ التفسير العربي المعتمد.",
+      }],
+    };
+    const englishReply = formatClinicProblemSolverReply(englishClaim, "en");
+    const arabicReply = formatClinicProblemSolverReply(arabicClaim, "ar");
+    expect(englishReply).toContain("English reviewed boundary.");
+    expect(englishReply).not.toContain("The broader English claim must not be displayed.");
+    expect(arabicReply).toContain("حدّ التفسير العربي المعتمد.");
+    expect(arabicReply).not.toContain("يجب ألا يظهر الادعاء العربي الأوسع.");
+  });
+
+  it("withholds a claim when the requested language interpretation is missing instead of falling back", () => {
+    const missingArabic = {
+      ...approvedResult,
+      evidence: [{
+        record_type: "knowledge_claim",
+        record_id: "ZG-CLAIM-NO-AR-001",
+        status: "approved",
+        claim_en: "A broad English claim.",
+        claim_ar: "ادعاء عربي أوسع لا يجوز استخدامه كبديل.",
+        permitted_interpretation: "",
+        source_id: "SRC-001",
+        quoted_evidence: "A stored verbatim passage.",
+        evidence_status: "direct",
+        locator_verification_status: "verified",
+        source_title: "Verified source",
+        source_locator: "Chapter 2, printed p. 14",
+      }],
+    };
+    const reply = formatClinicProblemSolverReply(missingArabic, "ar");
+    expect(reply).toContain("تم حجب الرد");
+    expect(reply).not.toContain("ادعاء عربي أوسع");
+    expect(reply).not.toContain("A broad English claim.");
+  });
+
   it("does not render unknown evidence types or unsupported product outcomes", () => {
     const unknownEvidence = formatClinicProblemSolverReply({
       ...approvedResult,

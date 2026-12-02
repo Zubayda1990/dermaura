@@ -1,13 +1,14 @@
 import React from "react";
 import { StatusPill } from "@/components/knowledge-review/Badges";
 import ClaimFacts from "@/components/knowledge-review/ClaimFacts";
+import PermittedInterpretationEditor from "@/components/knowledge-review/PermittedInterpretationEditor";
 import DecisionChecklist from "@/components/knowledge-review/DecisionChecklist";
 import DisciplineDecisions from "@/components/knowledge-review/DisciplineDecisions";
 import ReviewNoteList from "@/components/review/ReviewNoteList";
 import ReviewNoteForm from "@/components/review/ReviewNoteForm";
 import { requiredRoles } from "@/lib/knowledgeReview";
 
-export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onNoteSaved, onDecided }) {
+export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, isAdmin = false, onNoteSaved, onDecided, onInterpretationUpdated }) {
   const title = (isAr ? claim.canonical_name_ar || claim.canonical_name_en : claim.canonical_name_en) || claim.claim_id;
   const roles = requiredRoles(claim);
 
@@ -25,6 +26,7 @@ export default function ClaimReviewPanel({ claim, row, sources, notes, isAr, onN
       </div>
 
       <ClaimFacts claim={claim} row={row} sources={sources} isAr={isAr} />
+      {isAdmin && <PermittedInterpretationEditor claim={claim} onSaved={onInterpretationUpdated} />}
       {/* No focus discipline: the readiness list below covers every required discipline. */}
       <DecisionChecklist claim={claim} notes={notes} sources={sources} isAr={isAr} pending={{}} />
 

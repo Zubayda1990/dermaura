@@ -61,6 +61,16 @@ export default function ReviewNoteList({ notes }) {
             </div>
           )}
 
+          {(note.proposed_permitted_interpretation_en || note.proposed_permitted_interpretation_ar) && (
+            <div className="mt-3 rounded-xl border border-primary/15 bg-muted/50 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+                {isAr ? "تفسير مقترح — لا يصبح معتمدًا إلا بعد جولة مراجعة" : "Proposed interpretation — not approved until a new review round is complete"}
+              </p>
+              {note.proposed_permitted_interpretation_en && <p dir="ltr" className="text-sm text-start">{note.proposed_permitted_interpretation_en}</p>}
+              {note.proposed_permitted_interpretation_ar && <p dir="rtl" className="text-sm text-start mt-1">{note.proposed_permitted_interpretation_ar}</p>}
+            </div>
+          )}
+
           <div className="mt-3 pt-2 border-t border-border flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             <span>{pick(DISCIPLINES, note.reviewer_discipline, lang)}</span>
             {note.reviewer_qualification_ref && <span>· {note.reviewer_qualification_ref}</span>}

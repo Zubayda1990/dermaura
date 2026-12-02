@@ -29,6 +29,8 @@ export const MISSING_LABELS = {
   locator_unverified: { en: "Locator unverified", ar: "المحدد غير مُتحقَّق" },
   no_source: { en: "No source linked", ar: "لا يوجد مصدر مرتبط" },
   no_arabic: { en: "Arabic text missing", ar: "النص العربي ناقص" },
+  no_permitted_interpretation_en: { en: "English permitted interpretation missing", ar: "التفسير المسموح بالإنجليزية ناقص" },
+  no_permitted_interpretation_ar: { en: "Arabic permitted interpretation missing", ar: "التفسير المسموح بالعربية ناقص" },
   no_limitations: { en: "No limitations recorded", ar: "لا توجد قيود مسجّلة" },
   no_roles: { en: "No reviewer discipline set", ar: "لا يوجد تخصص مراجع محدد" },
   no_source_title: { en: "No source title", ar: "لا يوجد عنوان مصدر" },
@@ -93,6 +95,8 @@ export function claimMissing(claim, outcome) {
   if (claim.locator_verification_status !== "verified" && !pageConfirmed(outcome)) missing.push("locator_unverified");
   if (claimSourceIds(claim).length === 0) missing.push("no_source");
   if (!String(claim.claim_ar || "").trim()) missing.push("no_arabic");
+  if (!String(claim.permitted_interpretation_en || "").trim()) missing.push("no_permitted_interpretation_en");
+  if (!String(claim.permitted_interpretation_ar || "").trim()) missing.push("no_permitted_interpretation_ar");
   if (String(claim.scope || "").toLowerCase() === "safety" && !(claim.limitations || []).length) {
     missing.push("no_limitations");
   }

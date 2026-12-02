@@ -30,6 +30,23 @@ export function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/**
+ * Claim versions identify the scientific/evidence snapshot reviewed by humans.
+ * Status-only transitions must preserve that snapshot; reopening or changing
+ * the permitted interpretation starts a new review round.
+ */
+export type ClaimVersionTransition = "status_only" | "new_review_round";
+
+export function nextClaimVersion(claim: any, transition: ClaimVersionTransition): number {
+  const current = Number(claim?.version);
+  const safeCurrent = Number.isInteger(current) && current > 0 ? current : 1;
+
+  if (transition === "status_only") return safeCurrent;
+  if (transition === "new_review_round") return safeCurrent + 1;
+
+  throw new Error("Unsupported claim version transition.");
+}
+
 export function asArray<T = any>(value: any): T[] {
   if (Array.isArray(value)) return value;
   if (Array.isArray(value?.items)) return value.items;
@@ -264,6 +281,8 @@ export function verifiedFinalStatusFor(claim: any, notes: any[], credentials?: a
       text(latestNote.claim_record_id) !== text(claim?.id) ||
       text(latestNote.claim_snapshot_en) !== text(claim?.claim_en) ||
       text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar) ||
+      text(latestNote.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
+      text(latestNote.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar) ||
       Number(latestNote.claim_version_at_note) !== Number(claim?.version)) return null;
     currentRound.push(decision);
   }
@@ -357,7 +376,12 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
   if (roundStart && eventTime(latest) <= roundStart) return false;
   if (Number(latest.claim_version_at_note) !== Number(claim?.version)) return false;
   if (!required.includes(text(latest.reviewer_discipline).toLowerCase())) return false;
-  if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
+  if (
+    text(latest.claim_snapshot_en) !== text(claim?.claim_en) ||
+    text(latest.claim_snapshot_ar) !== text(claim?.claim_ar) ||
+    text(latest.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
+    text(latest.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar)
+  ) return false;
   if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
   if (text(latest.source_id) !== sourceId || text(snapshot.source_id) !== sourceId) return false;
   if (text(snapshot.claim_wording) !== text(claim?.claim_en) || text(snapshot.recorded_locator) !== text(claim?.source_locator)) return false;
@@ -375,6 +399,8 @@ export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: 
       text(latestNote.claim_record_id) === text(claim?.id) &&
       text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
       text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
+      text(latestNote.claim_permitted_interpretation_en_snapshot) === text(claim?.permitted_interpretation_en) &&
+      text(latestNote.claim_permitted_interpretation_ar_snapshot) === text(claim?.permitted_interpretation_ar) &&
       Number(latestNote.claim_version_at_note) === Number(claim?.version) &&
       reviewerCredentialActiveForNote(latestNote, credentials));
   });
@@ -389,6 +415,8 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[], no
   if (claim?.evidence_status !== "direct") blockers.push("evidence_not_direct");
   if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct", credentials || [])) blockers.push("missing_committed_direct_evidence_review_or_active_credential");
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
+  if (!text(claim?.permitted_interpretation_en)) blockers.push("missing_permitted_interpretation_en");
+  if (!text(claim?.permitted_interpretation_ar)) blockers.push("missing_permitted_interpretation_ar");
 
   const sourceIds = [
     ...(Array.isArray(claim?.source_ids) ? claim.source_ids : []),
