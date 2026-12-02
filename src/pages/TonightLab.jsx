@@ -5,9 +5,7 @@ import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
-import { base44 } from "@/api/base44Client";
-import { functionBody } from "@/lib/functionResponse";
-import { describeScreening, evaluateTonightProduct } from "@/lib/tonightLab";
+import { evaluateTonightProduct } from "@/lib/tonightLab";
 
 const STATUS_META = {
   green: { icon: CheckCircle2, cls: "border-emerald-200 bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", labelAr: "أخضر", labelEn: "Green" },
@@ -22,7 +20,6 @@ export default function TonightLab() {
   const [profile, setProfile] = useState(null);
   const [ingredients, setIngredients] = useState("");
   const [result, setResult] = useState(null);
-  const [checking, setChecking] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,28 +30,8 @@ export default function TonightLab() {
     }).catch(() => setLoading(false));
   }, [navigate]);
 
-  // The governed screen lives in the backend function. The local evaluator is
-  // only a fallback when that call fails, and it applies the same fail-safe
-  // rule: no profile, unparsed list, or unrecognised ingredient → UNKNOWN.
-  const runCheck = async () => {
-    if (!profile || checking) return;
-    const raw = ingredients.trim();
-    if (!raw) return;
-    setChecking(true);
-    try {
-      const response = await base44.functions.invoke("screenTonightProduct", { ingredients: raw });
-      const body = functionBody(response);
-      const decision = String(body?.decision || "").toLowerCase();
-      if (!["green", "yellow", "red", "unknown"].includes(decision)) throw new Error("no decision");
-      const specific = lang === "ar"
-        ? [body?.reason_ar || body?.reason].filter(Boolean)
-        : [body?.reason].filter(Boolean);
-      setResult(describeScreening(decision, { reasons: specific }, lang));
-    } catch {
-      setResult(evaluateTonightProduct(raw, profile, lang));
-    } finally {
-      setChecking(false);
-    }
+  const runCheck = () => {
+    if (profile) setResult(evaluateTonightProduct(ingredients, profile));
   };
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
@@ -83,10 +60,10 @@ export default function TonightLab() {
             {lang === "ar" ? "Tonight's Lab · مختبر الليلة" : "Tonight's Lab"}
           </div>
           <h1 className="text-3xl sm:text-4xl font-heading font-semibold mt-4">
-            {lang === "ar" ? "افحصي منتجك قبل أن يدخل روتينك" : "Check a product before it enters your routine"}
+            {lang === "ar" ? "فحص المنتج بانتظار المراجعة العلمية" : "Product screening pending scientific review"}
           </h1>
           <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
-            {lang === "ar" ? "يفحص مختبر الليلة قائمة المكونات مقابل ملفك وروتينك الحالي وقواعد السلامة المعروفة. لا يخمّن هوية المنتج إذا كانت البيانات ناقصة." : "Tonight's Lab checks the ingredient list against your profile, current routine, and known safety rules. It does not guess when the data is incomplete."}
+            {lang === "ar" ? "لا يصدر المختبر حالياً تصنيف توافق للمنتجات. سيبقى القرار غير محسوم حتى تتوفر قواعد مرتبطة بمصادر موثقة ومراجعة بشكل مستقل." : "The lab currently does not issue product-compatibility classifications. Results remain unknown until rules are linked to verified sources and independently reviewed."}
           </p>
         </div>
       </div>
@@ -111,11 +88,8 @@ export default function TonightLab() {
           />
 
           <div className="mt-4 flex flex-col sm:flex-row gap-3">
-            <button onClick={runCheck} disabled={!ingredients.trim() || checking} className="min-h-[48px] rounded-xl bg-primary text-primary-foreground px-6 font-semibold disabled:opacity-40 inline-flex items-center justify-center gap-2">
-              {checking && <Loader2 className="w-4 h-4 animate-spin" />}
-              {checking
-                ? (lang === "ar" ? "جارٍ التحقق…" : "Verifying…")
-                : (lang === "ar" ? "افحص المنتج الليلة" : "Run tonight check")}
+            <button onClick={runCheck} disabled={!ingredients.trim()} className="min-h-[48px] rounded-xl bg-primary text-primary-foreground px-6 font-semibold disabled:opacity-40">
+              {lang === "ar" ? "افحص المنتج الليلة" : "Run tonight check"}
             </button>
             <button onClick={() => { setIngredients(""); setResult(null); }} className="min-h-[48px] rounded-xl border border-border px-6 font-medium">
               {lang === "ar" ? "مسح" : "Clear"}
@@ -171,14 +145,14 @@ export default function TonightLab() {
               <ShieldAlert className="w-4 h-4 text-primary" />
               {lang === "ar" ? "حدود المختبر" : "Lab boundary"}
             </div>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "إذا كانت القائمة ناقصة أو فيها مكونات غير معروفة، يقول المختبر ذلك بدل التخمين." : "If the list is incomplete or contains unknown ingredients, the lab says so instead of guessing."}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "القائمة وحدها لا تكفي للحكم. لا يصدر تصنيف قبل تفعيل قواعد موثقة ومراجعة." : "An ingredient list alone is not enough. No classification is issued until reviewed, source-linked rules are active."}</p>
           </div>
           <div className="bg-card border border-border rounded-2xl p-5">
             <div className="flex items-center gap-2 font-semibold text-sm">
               <Sparkles className="w-4 h-4 text-primary" />
-              {lang === "ar" ? "مبني على ملفك" : "Profile-aware"}
+              {lang === "ar" ? "محكوم بالدليل" : "Evidence-gated"}
             </div>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "الفحص يستخدم الحساسية والتاريخ الصحي والروتين المحفوظ في جلستك بدل نتيجة عامة للجميع." : "The check uses your allergies, health history, and saved routine instead of a generic answer."}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "لن تُفعّل النتائج إلا بعد ربط كل قاعدة بمصدر واضح ومراجعة المختصين لها. UNKNOWN لا تعني السلامة أو عدمها." : "Results will be enabled only after each rule is linked to a traceable source and reviewed by qualified people. UNKNOWN does not mean safe or unsafe."}</p>
           </div>
         </section>
 
