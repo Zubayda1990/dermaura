@@ -206,3 +206,11 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Drive search and evidence preparation remain admin-only discovery/preparation; only the governed review workflow can release eligible evidence to patient retrieval.
 - The last observed Base44 app revision was `e642b2a1d78cdcecb001f4ede870e7a226770e68`. Base44 synchronization, authenticated runtime behavior, and publish/deploy for the newer GitHub main head have not been verified. Do not claim the merged commits are live to patients until those checks are completed.
 - No patient, clinical knowledge, reviewer, or contact records were changed by these PR merges. No Base44 publish/deploy was performed.
+
+## 11. CI failure follow-up — 2026-12-02
+
+- Actions run `46968704495`, job `143776896216`, failed at `npm test` with five assertions in `src/lib/__tests__/agentEvaluation.test.js`.
+- The EVAL-007 contract had changed from an `ANSWER`/`YELLOW` product-screen result to `CLARIFY`/`UNKNOWN`, but the failing revision's test fixture and expected-decision list still described the old contract. This caused the decision expectation, evaluation demo, and live tool-outcome assertions to disagree.
+- The checked-out task baseline already contains the aligned EVAL-007 contract and fixture; no application-code change was needed for this follow-up. `npm test -- src/lib/__tests__/agentEvaluation.test.js` passed (55 tests), and `npm test` passed (199 tests). `npm run lint` passed and `npm run build` completed with existing configuration/CSS/chunk warnings.
+- The workflow's Deno backend type-check was not run locally because Deno is unavailable. The separate `npm run typecheck` informational step reports diagnostics but is configured with `continue-on-error: true` in `.github/workflows/governance-hardening-checks.yml`.
+- No application code was changed, and no Base44 publish/deploy or production data change was performed.
