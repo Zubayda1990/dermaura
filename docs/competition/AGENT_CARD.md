@@ -11,7 +11,7 @@ An authenticated user submits a skincare or skin-health education question in th
 2. Authenticate the app user at the backend boundary.
 3. Run the code-owned AI Gateway tool loop with one model-callable tool only.
 4. Invoke the deterministic central Problem Solver exactly once.
-5. Apply safety, user-context, product-input, evidence-eligibility, source-identity, and audit gates inside trusted backend functions.
+5. Apply safety, user-context, evidence-eligibility, source-identity, and audit gates inside trusted backend functions; product-screen requests stop safely while their rule registry is unavailable.
 6. Return the structured central result.
 7. Render patient-facing content through the evidence-bound formatter; never display model-authored prose as a factual answer.
 8. Preserve a minimized decision and internal-tool trace for evaluation and audit.
@@ -19,7 +19,7 @@ An authenticated user submits a skincare or skin-health education question in th
 ## 4. Tools and integrations
 - Base44 AI Gateway, through the code-owned `runClinicProblemSolverAgent` backend function.
 - The only model-callable tool: `runClinicProblemSolver`.
-- Internal backend functions invoked by the central runtime: governed knowledge retrieval, authenticated profile context, and ingredient-level product screening when required.
+- Internal backend functions invoked by the central runtime: governed knowledge retrieval and authenticated profile context when required. The separate product-screen endpoint currently returns UNKNOWN until source-linked, independently reviewed rules are active.
 - Google Drive discovery remains an admin-only evidence-intake capability and is not available to patient-facing orchestration.
 - Agent Evaluation Lab and stored evaluation runs.
 
@@ -67,6 +67,7 @@ To be measured from actual AI Gateway and backend usage. Do not present an estim
 - Central Problem Solver and evidence-release contract.
 - Code-owned AI Gateway orchestration route with a single model-callable tool.
 - Authenticated patient-facing UI and shared live-evaluation runner using the code-owned route.
+- Product-screening path fails closed: no GREEN/YELLOW/RED compatibility classifications are issued until the governed rule registry is implemented and independently reviewed.
 - Intake/profile/routine/result surfaces.
 - Governed knowledge and multidisciplinary review architecture.
 - Google Drive discovery and source intake.
