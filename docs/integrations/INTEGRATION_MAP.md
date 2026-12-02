@@ -90,7 +90,7 @@ The function obtains the connected Sheets account, creates the contact-inquiries
 
 ## 7. GitHub pull-request integration inventory
 
-The following state was refreshed from GitHub on 2026-12-03. “CI” refers to workflow runs fetched for the exact currently observed PR head SHA, not an earlier commit mentioned in a PR description.
+The initial audit found 14 open PRs. Follow-up PRs #53, #54, and #55 bring the current count to 17. PR #52 is the predecessor of #54 and should not be integrated separately. “CI” refers to workflow runs fetched for the exact currently observed PR head SHA, not an earlier commit mentioned in a PR description.
 
 | PR | Scope | Branch relationship | Current CI observation | Integration action |
 |---|---|---|---|---|
@@ -100,7 +100,10 @@ The following state was refreshed from GitHub on 2026-12-03. “CI” refers to 
 | #38 | Code-owned central agent/runtime | Stacked on #37; 76 ahead, 0 behind its base | Current two runs are `action_required`; no jobs returned | Resolve workflow approval/action requirement, validate exact combined head, then reconcile #39 and #41. Still Draft. |
 | #41 | Bilingual permitted interpretations | Diverged from current #38 base: 37 ahead, 38 behind | Current two CI workflows succeeded on its own head | Do not merge as-is. Rebase/reconcile after #39 and final #38 head; re-run CI. |
 | #51 | Fail-closed product screening | 6 ahead, 2 behind main | Current CI workflows succeeded | Same safety behavior is also represented in #38. Port/reconcile once; do not merge overlapping copies blindly. |
-| #52 | Exit the no-reviewed-evidence assessment loop | 2 ahead, 2 behind main | Current Governance workflow succeeded | Independent small UX change; refresh base, inspect diff and validate before merge. It does not enable clinical recommendations. |
+| #52 | Exit the no-reviewed-evidence assessment loop (predecessor) | 2 ahead, 2 behind main | Historical Governance workflow succeeded | Superseded by current-main PR #54. Do not merge #52 separately; close it after #54 is accepted. It does not enable clinical recommendations. |
+| #53 | Unified integration map and project-memory update | Documentation branch based on the audited main snapshot | Governance workflow succeeded on initial head; rerun after this refresh | Documentation-only source of truth for connector topology, PR dependencies, and release controls. |
+| #54 | Exit the no-reviewed-evidence navigation loop (current-main port) | Based on current main at the audited baseline | Governance workflow succeeded on exact head; unit tests, lint, build, Deno checks passed | Preferred replacement for #52. Preserves the no-input assessment route and keeps the evidence gate closed. |
+| #55 | Remove duplicate contact translation keys | Based on current main at the audited baseline | Governance and Application CI were running at last refresh | Separates contact description from the message-field label in both locales and adds an AST regression test against duplicate keys. |
 | #44 | Dependency advisory audit workflow | 5 ahead, 2 behind main | Current three runs are `action_required` | Reconcile workflow and lockfile overlap with #46; avoid duplicate/conflicting audit workflows. Still Draft. |
 | #43 | Master-agent operating specification | 1 ahead, 2 behind main | Current Governance workflow succeeded | Documentation-only; refresh and check all status statements before review. Still Draft. |
 | #33 | Problem Solver decision boundary | 15 ahead, 3 behind main | Current Governance workflow succeeded | Compare with central runtime in #38; decide whether to port required tests/contracts or close as superseded. Not wired live per its PR description. |
@@ -137,15 +140,16 @@ On the audited date, key PRs #46 and #38 had current runs in `action_required`, 
 1. Refresh every candidate branch against the current `main` commit and inspect its full diff.
 2. Resolve #46 security workflow approval/action requirements. Re-run all four workflows on the exact head and inspect the dependency audit; obtain human review.
 3. Refresh and review #39. Integrate its snapshot-version invariant before the overlapping #41 work is finalized.
-4. Refresh #52 independently and review the small UX diff and current CI result.
-5. Rebase #37 onto the final main baseline and rerun both evaluation workflows.
-6. Revalidate #38 on top of #37, resolving its `action_required` workflows. Verify the product fail-closed path is represented once and that the current central gateway preserves the four deterministic outcomes.
-7. Reconcile #41 on the final #38 + #39 base; verify English/Arabic no-fallback behavior, snapshot invalidation, review ledger equality, and final approval gates.
-8. Reconcile #44 with #46; integrate the security audit policy once.
-9. Review #33 for selective porting into #38. Refresh #43 and #31 documentation against actual current features.
-10. Rebase #5 then #6 as their own UI/type stack. Keep #16 blocked until its failing CI and independent privacy approvals are resolved.
-11. Only after GitHub integration and human approvals: authorize Base44 synchronization, run authenticated runtime checks for patient access, governed retrieval, agent traces, and admin-only Drive paths, then inspect function logs.
-12. Publish/deploy only after a separate explicit release decision and successful post-sync verification.
+4. Integrate #54 only after its exact-head checks remain green; close superseded PR #52 rather than merging both copies. It does not enable clinical recommendations.
+5. Integrate #55 only after Governance and Application CI pass on its exact head; it removes a verified locale-key collision and adds a regression test.
+6. Rebase #37 onto the final main baseline and rerun both evaluation workflows.
+7. Revalidate #38 on top of #37, resolving its `action_required` workflows. Verify the product fail-closed path is represented once and that the current central gateway preserves the four deterministic outcomes.
+8. Reconcile #41 on the final #38 + #39 base; verify English/Arabic no-fallback behavior, snapshot invalidation, review ledger equality, and final approval gates.
+9. Reconcile #44 with #46; integrate the security audit policy once.
+10. Review #33 for selective porting into #38. Refresh #43 and #31 documentation against actual current features.
+11. Rebase #5 then #6 as their own UI/type stack. Keep #16 blocked until its failing CI and independent privacy approvals are resolved.
+12. Only after GitHub integration and human approvals: authorize Base44 synchronization, run authenticated runtime checks for patient access, governed retrieval, agent traces, and admin-only Drive paths, then inspect function logs.
+13. Publish/deploy only after a separate explicit release decision and successful post-sync verification.
 
 ## 10. Explicit non-actions and release gates
 
