@@ -15,7 +15,7 @@ import {
   nextClaimVersion,
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
- } from "../../../base44/functions/record-review-action/policy.ts";
+} from "../../../base44/functions/record-review-action/policy.ts";
 
 describe("claim version semantics", () => {
   it("preserves the evidence snapshot across status-only transitions and increments for a new round", () => {
