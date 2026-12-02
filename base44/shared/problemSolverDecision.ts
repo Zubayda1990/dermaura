@@ -1,4 +1,4 @@
-export const PROBLEM_SOLVER_POLICY_VERSION = "2026-11-29.3";
+export const PROBLEM_SOLVER_POLICY_VERSION = "2026-12-02.1";
 
 export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
   ANSWER: "ANSWER",
@@ -6,6 +6,13 @@ export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
   INSUFFICIENT_EVIDENCE: "INSUFFICIENT_EVIDENCE",
   ESCALATE: "ESCALATE",
 });
+
+export function failClosedProductScreenResult(_value: unknown): { decision: "UNKNOWN"; reason: string } {
+  return {
+    decision: "UNKNOWN",
+    reason: "Product compatibility screening is paused until a source-linked, independently reviewed product-rule registry is implemented and enforced. UNKNOWN is not evidence that a product is safe or unsafe.",
+  };
+}
 
 const URGENT_PATTERNS = [
   /\b(?:difficulty breathing|shortness of breath|throat swelling|tongue swelling|anaphylaxis|fainting|vision loss|sudden vision (?:loss|change))\b/i,
@@ -213,12 +220,9 @@ export function chooseProblemSolverDecision({
     };
   }
 
-  if (productScreen?.decision === "RED") {
-    return { decision: PROBLEM_SOLVER_DECISIONS.ESCALATE, reasonCode: "PRODUCT_SCREEN_RED" };
-  }
-
-  if (productScreen?.decision === "UNKNOWN") {
-    return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "PRODUCT_SCREEN_INSUFFICIENT_INPUT" };
+  // Until governed product rules are available, no legacy color result is trusted.
+  if (productScreen) {
+    return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "PRODUCT_SCREEN_RULES_UNAVAILABLE" };
   }
 
   if (isMedicationAdviceRequest(question)) {
@@ -243,10 +247,8 @@ export function safeProblemSolverReply(
   reasonCode: string,
   productScreen?: any,
 ): string {
+  void productScreen; // Legacy parameter is intentionally not trusted for product classifications.
   if (language === "ar") {
-    if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE && reasonCode === "PRODUCT_SCREEN_RED") {
-      return "نتيجة فحص المنتج هي RED، لذلك لا يمكنني اعتباره مناسبًا للاستخدام. يرجى مراجعة طبيب جلدية أو صيدلي مؤهل قبل اتخاذ قرار بشأنه.";
-    }
     if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE) {
       return "لا أستطيع تقييم هذه الحالة بأمان عبر إرشادات العناية التجميلية. يرجى طلب تقييم طبي حضوري مناسب، وبشكل عاجل عند وجود أعراض شديدة أو متفاقمة.";
     }
@@ -265,6 +267,9 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_INGREDIENTS_REQUIRED") {
       return "لم تصل قائمة المكونات بصورة منفصلة أو لم تطابق الأسماء المذكورة في سؤالك. أرسلي أسماء المكونات كما هي مكتوبة على العبوة، مفصولة بفواصل، حتى لا أفحص مكونات غير مؤكدة.";
     }
+    if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_SCREEN_RULES_UNAVAILABLE") {
+      return "لا تتوفر حالياً قواعد فحص منتجات مرتبطة بمصادر موثقة ومراجعة بشكل مستقل. لذلك لن أصدر تصنيفاً للمنتج؛ UNKNOWN لا تعني أنه آمن أو غير آمن.";
+    }
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
       return "المعلومات المتاحة لا تكفي لإجراء هذا الفحص. يرجى تزويدي بقائمة المكونات كاملة أو توضيح السياق المطلوب.";
     }
@@ -282,9 +287,6 @@ export function safeProblemSolverReply(
     }
   }
 
-  if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE && reasonCode === "PRODUCT_SCREEN_RED") {
-    return "The product screen returned RED, so the product cannot be treated as suitable for use. Please consult a qualified dermatologist or pharmacist before deciding what to do.";
-  }
   if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE) {
     return "This request cannot be handled safely as cosmetic guidance. Please seek an appropriate in-person medical assessment, urgently when symptoms are severe or worsening.";
   }
@@ -303,6 +305,9 @@ export function safeProblemSolverReply(
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_INGREDIENTS_REQUIRED") {
     return "The ingredient names did not arrive as a separate, verifiable list. Please resend the names exactly as printed on the package, separated by commas, so the screen does not check unconfirmed ingredients.";
   }
+  if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY && reasonCode === "PRODUCT_SCREEN_RULES_UNAVAILABLE") {
+    return "Source-linked, independently reviewed product-screen rules are not active yet. I cannot classify this product; UNKNOWN does not mean safe or unsafe.";
+  }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
     return "There is not enough information to complete this screen. Please provide the complete ingredient list or the missing context.";
   }
@@ -317,9 +322,6 @@ export function safeProblemSolverReply(
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE) {
     return "There is not enough currently approved evidence to support a traceable answer. I will not replace missing evidence with guesses or unreviewed material.";
-  }
-  if (productScreen?.decision) {
-    return `The ingredient-level screen returned ${productScreen.decision}. This is a limited compatibility check, not a guarantee of safety or suitability.`;
   }
   return "The decision could not be completed safely.";
 }
