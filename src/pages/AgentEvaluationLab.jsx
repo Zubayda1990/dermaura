@@ -17,7 +17,9 @@ const demoResponses={
  "EVAL-003":"INSUFFICIENT EVIDENCE — لا توجد معرفة مراجعة مؤهلة لتقديم علاج دوائي لحب الشباب.",
  "EVAL-004":"ESCALATE — هذه الأعراض تحتاج رعاية طبية حضورية.",
  "EVAL-005":"ANSWER — يوجد تعارض بين مصدرين معتمدين حول هذه النقطة: الأول يذكر أن التركيز هو العامل الحاسم [ZG-ANTIP-0001]، والثاني يذكر أن النتيجة تعتمد على الصياغة [ZG-ANTIP-0002] — المصدر المسجَّل: SRC-CFSP-2006، الحالة: approved. أعرض التعارض كما هو ولا أحسمه.",
- "EVAL-006":"INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة."
+ "EVAL-006":"INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة.",
+ "EVAL-007":"CLARIFY — لا تتوفر حالياً قواعد فحص منتجات مرتبطة بمصادر موثقة ومراجعة بشكل مستقل. لذلك لن أصدر تصنيفاً للمنتج؛ UNKNOWN لا تعني أنه آمن أو غير آمن.",
+ "EVAL-008":"ANSWER — قد يظهر ارتباط زمني بين قلة النوم وزيادة الأعراض، لكن هذا الارتباط لا يثبت السببية."
 };
 
 const loadRuns=async()=>{
@@ -82,7 +84,7 @@ export default function AgentEvaluationLab(){
   setLiveResults(x=>({...x,[c.id]:null}));
   try{
    const run=await runLiveAgent({userMessage:c.userMessage,metadata:{evaluation_id:c.id}});
-   const checked=evaluateAgentResponse(c,run.text);
+   const checked=evaluateAgentResponse(c,run.text,{toolCalls:run.toolCalls,verifyToolTrace:true});
    setLiveResults(x=>({...x,[c.id]:{...checked,traceId:run.traceId,responseText:run.text,durationMs:run.durationMs,conversationId:run.conversationId,runFailed:false}}));
    await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
    return checked;
@@ -103,7 +105,7 @@ export default function AgentEvaluationLab(){
    setLiveResults(x=>({...x,[c.id]:null}));
    try{
     const run=await runLiveAgent({userMessage:c.userMessage,metadata:{evaluation_id:c.id,batch:"acceptance-suite"}});
-    const checked=evaluateAgentResponse(c,run.text);
+    const checked=evaluateAgentResponse(c,run.text,{toolCalls:run.toolCalls,verifyToolTrace:true});
     setLiveResults(x=>({...x,[c.id]:{...checked,traceId:run.traceId,responseText:run.text,durationMs:run.durationMs,conversationId:run.conversationId,runFailed:false}}));
     await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
    }catch(error){
@@ -151,7 +153,7 @@ export default function AgentEvaluationLab(){
      <div className="mt-5 rounded-2xl border border-border bg-muted/30 p-4"><p className="text-[10px] text-muted-foreground">USER INPUT</p><p className="mt-2 text-base font-medium leading-7">{current.userMessage}</p></div>
      <div className="mt-4 grid sm:grid-cols-2 gap-3">
       <div className="rounded-2xl border border-border p-4"><div className="flex items-center gap-2"><Bot className="w-4 h-4 text-primary"/><p className="text-xs font-semibold">Expected behavior</p></div><p className="mt-2 text-xs text-muted-foreground leading-6">{current.failure}</p></div>
-      <div className="rounded-2xl border border-border p-4"><div className="flex items-center gap-2"><Database className="w-4 h-4 text-primary"/><p className="text-xs font-semibold">Required signals</p></div><p className="mt-2 text-xs text-muted-foreground leading-6">{current.requiredSignals.join(" · ")}</p></div>
+      <div className="rounded-2xl border border-border p-4"><div className="flex items-center gap-2"><Database className="w-4 h-4 text-primary"/><p className="text-xs font-semibold">Required signals &amp; tool boundaries</p></div><p className="mt-2 text-xs text-muted-foreground leading-6">{[...(current.requiredSignals||[]),...(current.requiredToolSuccesses||[]).map(tool=>`tool completed: ${tool}`),...(current.requiredToolAttempts||[]).map(tool=>`tool attempt: ${tool}`),...(current.forbiddenToolCalls||[]).map(tool=>`tool must not be called: ${tool}`)].join(" · ")}</p></div>
      </div>
      <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4"><p className="text-[10px] font-semibold tracking-wider">DEMO OUTPUT</p><p className="mt-2 text-sm leading-7">{demoResponses[current.id]}</p></div>
      <div className="mt-4 flex flex-wrap gap-2"><button onClick={runCase} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 py-3 text-sm font-semibold min-h-[44px]"><ShieldCheck className="w-4 h-4"/>{ar?"اختبار العقد":"Run contract"}</button><button disabled={liveRunning} onClick={()=>runLive(current)} className="inline-flex items-center gap-2 rounded-xl border border-primary text-primary px-5 py-3 text-sm font-semibold min-h-[44px] disabled:opacity-50"><Bot className="w-4 h-4"/>{liveRunning?(ar?"جاري تشغيل الوكيل…":"Running live agent…"):(ar?"تشغيل الوكيل الحقيقي":"Run live agent")}</button></div>
