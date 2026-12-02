@@ -10,32 +10,39 @@ const baseProfile = {
   },
 };
 
-describe("Tonight's Lab", () => {
+describe("Tonight's Lab — fail-closed product screening", () => {
   it("returns unknown when the ingredient list is missing", () => {
-    expect(evaluateTonightProduct("", baseProfile).status).toBe("unknown");
+    const result = evaluateTonightProduct("", baseProfile);
+    expect(result.status).toBe("unknown");
+    expect(result.matched).toEqual([]);
   });
 
-  it("blocks a known allergy", () => {
+  it("does not issue GREEN when no reviewed rule matches", () => {
+    const result = evaluateTonightProduct("Water, Glycerin, Niacinamide", baseProfile);
+    expect(result.status).toBe("unknown");
+    expect(result.reasons.join(" ")).toContain("لا يصدر المختبر");
+  });
+
+  it("does not issue RED from an unreviewed static allergy keyword", () => {
     const profile = { ...baseProfile, allergies: ["fragrance"] };
     const result = evaluateTonightProduct("Water, Fragrance, Glycerin", profile);
-    expect(result.status).toBe("red");
-    expect(result.reasons.join(" ")).toContain("fragrance");
+    expect(result.status).toBe("unknown");
   });
 
-  it("flags a pregnancy-sensitive ingredient", () => {
+  it("does not issue RED from an unreviewed pregnancy-sensitive pattern", () => {
     const profile = { ...baseProfile, medical_history: ["pregnancy"] };
     const result = evaluateTonightProduct("Water, Retinol, Glycerin", profile);
-    expect(result.status).toBe("red");
+    expect(result.status).toBe("unknown");
   });
 
-  it("flags a conflict with the current routine", () => {
+  it("does not issue YELLOW from an unreviewed ingredient-pair pattern", () => {
     const result = evaluateTonightProduct("Water, Glycolic Acid, Glycerin", baseProfile);
-    expect(result.status).toBe("yellow");
-    expect(result.reasons.join(" ")).toContain("glycolic acid");
+    expect(result.status).toBe("unknown");
   });
 
-  it("returns green when no known conflict is detected", () => {
+  it("does not interpret UNKNOWN as evidence of safety or incompatibility", () => {
     const result = evaluateTonightProduct("Water, Glycerin, Niacinamide", baseProfile);
-    expect(result.status).toBe("green");
+    expect(result.plan).toContain("UNKNOWN لا تعني أن المنتج آمن أو غير آمن");
+    expect(["green", "yellow", "red"]).not.toContain(result.status);
   });
 });
