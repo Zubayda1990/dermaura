@@ -110,14 +110,14 @@ export default function TonightLab() {
             <div className="mt-6 rounded-xl bg-card/70 border border-current/10 p-4">
               <div className="flex items-center gap-2 font-semibold text-sm">
                 <Moon className="w-4 h-4" />
-                {lang === "ar" ? "ترتيب الليلة المقترح" : "Suggested tonight order"}
+                {lang === "ar" ? "ماذا تعني النتيجة" : "What this result means"}
               </div>
               <p className="mt-2 text-sm leading-relaxed">{result.plan}</p>
             </div>
 
             <div className="mt-5 flex items-start gap-2 text-xs leading-relaxed opacity-80">
               <HelpCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <p>{lang === "ar" ? "هذه نتيجة فحص مكونات مقابل البيانات المتاحة، وليست تشخيصًا أو ضمانًا لسلامة المنتج." : "This is an ingredient-level screening result, not a diagnosis or a guarantee that the product is safe."}</p>
+              <p>{lang === "ar" ? "هذا ليس تقييماً لتوافق المكونات أو ضماناً لسلامة المنتج؛ التصنيف متوقف حتى تتوفر قواعد موثقة ومراجعة." : "This is not an ingredient-compatibility assessment or a safety guarantee; classification is paused until reviewed rules are available."}</p>
             </div>
           </section>
         )}
