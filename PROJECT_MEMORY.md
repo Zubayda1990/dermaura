@@ -206,3 +206,11 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Drive search and evidence preparation remain admin-only discovery/preparation; only the governed review workflow can release eligible evidence to patient retrieval.
 - The last observed Base44 app revision was `e642b2a1d78cdcecb001f4ede870e7a226770e68`. Base44 synchronization, authenticated runtime behavior, and publish/deploy for the newer GitHub main head have not been verified. Do not claim the merged commits are live to patients until those checks are completed.
 - No patient, clinical knowledge, reviewer, or contact records were changed by these PR merges. No Base44 publish/deploy was performed.
+
+## 11. Application CI follow-up — 2026-12-03
+
+- **CI-reported:** Run `46968704453`, job `143776896315`, on PR #37 at head `a386ac11b2099816ef84698a1c554b33f0cec74f` failed in `npm test`. Five `agentEvaluation.test.js` assertions were inconsistent with the newly changed EVAL-007 contract: the expected-case list and deterministic Evaluation Lab reply still described the old `ANSWER`/`YELLOW` behavior instead of `CLARIFY` with an `UNKNOWN` screen result.
+- **Verified in this checkout:** `src/lib/agentEvaluation.js` requires the EVAL-007 product-screen outcome to be `UNKNOWN`; `src/lib/__tests__/agentEvaluation.test.js` now aligns the expected decision and demo response with that contract, and its 55 tests pass. No additional application-code change was needed.
+- **Checks run:** `npm test` passed (16 files, 199 tests); `npm run lint` passed; `npm run build` succeeded with existing configuration/style/chunk-size warnings. `npm run typecheck` returned exit code 2 with repository-wide component/page diagnostics; the Application CI workflow treats this frontend diagnostic step as non-blocking. The backend Deno type-check was skipped because its required policy/function files are absent.
+- **Task branch:** `copilot/fix-github-actions-job` at `c4dee3bd7acebe5db4b5ac8dca6dfea6a490ce2a`, based on `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`. This task made no application-code changes and performed no publish or deployment.
+- **Next action:** Confirm the intended PR revision contains the aligned EVAL-007 tests and rerun Application CI on that revision; do not infer that the historical failed run was rerun or passed remotely.
