@@ -27,7 +27,7 @@ export default function Contact() {
             <h2 className="font-semibold text-base mb-1">{t("web.contact.brand")}</h2>
             <p className="text-sm text-muted-foreground mb-4">{t("web.contact.tagline")}</p>
             <p className="text-sm leading-relaxed text-foreground">
-              {t("web.contact.message")}
+              {t("web.contact.description")}
             </p>
           </div>
 
