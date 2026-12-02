@@ -30,6 +30,13 @@ export default async function(req: Request): Promise<Response> {
     // service-role reads; raw knowledge entities remain admin-only under RLS.
     // Authentication is not used as the evidence boundary here because the
     // agent itself is configured for anonymous access.
+    // Anonymous demo sessions are supported by design: this function is the
+    // patient-facing evidence boundary, it returns only the whitelist built
+    // below, and it never reads or returns account-bound data. No gate below
+    // depends on who is asking — the release rules are identical for a guest
+    // and for a signed-in patient.
+    const sessionUser = await base44.auth.me().catch(() => null);
+
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
     const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
@@ -150,12 +157,28 @@ export default async function(req: Request): Promise<Response> {
           .map(({ item }) => item)
       : all;
 
+    const approvedOrConditionalClaims = claims.filter((claim: any) => isEligibleStatus(claim?.status)).length;
+
     return Response.json({
       decision: retrievalDecision(filtered.length),
+      access: {
+        mode: sessionUser?.id ? "authenticated" : "anonymous_demo",
+        read_only: true,
+        account_bound_data_used: false,
+      },
       counts: {
         eligible_entries: eligibleEntries.length,
         eligible_claims: eligibleClaims.length,
         returned: filtered.length,
+      },
+      // Counts only, so an empty answer can be explained honestly without
+      // releasing anything: withheld records are never returned, quoted or
+      // summarised by this function.
+      release_pipeline: {
+        approved_or_conditional_claims: approvedOrConditionalClaims,
+        released_claims: eligibleClaims.length,
+        withheld_claims: approvedOrConditionalClaims - eligibleClaims.length,
+        entries_pending_review: entries.filter((entry: any) => !isEligibleStatus(entry?.review_status)).length,
       },
       evidence: filtered.slice(0, 40),
       governance: {
