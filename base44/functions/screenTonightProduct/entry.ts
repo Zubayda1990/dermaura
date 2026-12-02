@@ -5,7 +5,7 @@ function text(value: unknown): string {
 }
 
 function splitIngredients(value: string): string[] {
-  return value.split(/[,;|\\n]+/).map(text).filter(Boolean);
+  return value.split(/[,;|\n]+/).map(text).filter(Boolean);
 }
 
 export default async function(req: Request): Promise<Response> {
