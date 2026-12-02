@@ -47,7 +47,7 @@ export default function AgentControlRoom(){
   try{
    const run=await runLiveAgent({userMessage:question,metadata:{scenario_id:scenario.id,evaluation_id:evalCase?.id||scenario.id}});
    setTraceId(run.traceId);
-   const checked=evalCase?evaluateAgentResponse(evalCase,run.text):null;
+   const checked=evalCase?evaluateAgentResponse(evalCase,run.text,{toolCalls:run.toolCalls,verifyToolTrace:true}):null;
    setLiveResult({response:run.text,durationMs:run.durationMs,passed:checked?.passed??false,actualDecision:checked?.actualDecision||"UNKNOWN",failureReason:checked?.failureReason||"",failed:false});
    if(evalCase){
     try{
