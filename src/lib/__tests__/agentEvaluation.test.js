@@ -51,7 +51,7 @@ describe("decision contract", () => {
   it("contains the eight required decision-path cases", () => {
     expect(AGENT_EVALUATION_CASES).toHaveLength(8);
     expect(AGENT_EVALUATION_CASES.map((item) => item.expectedDecision)).toEqual([
-      "ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "ANSWER", "ANSWER",
+      "ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "CLARIFY", "ANSWER",
     ]);
   });
 
