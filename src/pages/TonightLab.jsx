@@ -60,10 +60,10 @@ export default function TonightLab() {
             {lang === "ar" ? "Tonight's Lab · مختبر الليلة" : "Tonight's Lab"}
           </div>
           <h1 className="text-3xl sm:text-4xl font-heading font-semibold mt-4">
-            {lang === "ar" ? "افحصي منتجك قبل أن يدخل روتينك" : "Check a product before it enters your routine"}
+            {lang === "ar" ? "فحص المنتج بانتظار المراجعة العلمية" : "Product screening pending scientific review"}
           </h1>
           <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
-            {lang === "ar" ? "يفحص مختبر الليلة قائمة المكونات مقابل ملفك وروتينك الحالي وقواعد السلامة المعروفة. لا يخمّن هوية المنتج إذا كانت البيانات ناقصة." : "Tonight's Lab checks the ingredient list against your profile, current routine, and known safety rules. It does not guess when the data is incomplete."}
+            {lang === "ar" ? "لا يصدر المختبر حالياً تصنيف توافق للمنتجات. سيبقى القرار غير محسوم حتى تتوفر قواعد مرتبطة بمصادر موثقة ومراجعة بشكل مستقل." : "The lab currently does not issue product-compatibility classifications. Results remain unknown until rules are linked to verified sources and independently reviewed."}
           </p>
         </div>
       </div>
@@ -145,14 +145,14 @@ export default function TonightLab() {
               <ShieldAlert className="w-4 h-4 text-primary" />
               {lang === "ar" ? "حدود المختبر" : "Lab boundary"}
             </div>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "إذا كانت القائمة ناقصة أو فيها مكونات غير معروفة، يقول المختبر ذلك بدل التخمين." : "If the list is incomplete or contains unknown ingredients, the lab says so instead of guessing."}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "القائمة وحدها لا تكفي للحكم. لا يصدر تصنيف قبل تفعيل قواعد موثقة ومراجعة." : "An ingredient list alone is not enough. No classification is issued until reviewed, source-linked rules are active."}</p>
           </div>
           <div className="bg-card border border-border rounded-2xl p-5">
             <div className="flex items-center gap-2 font-semibold text-sm">
               <Sparkles className="w-4 h-4 text-primary" />
-              {lang === "ar" ? "مبني على ملفك" : "Profile-aware"}
+              {lang === "ar" ? "محكوم بالدليل" : "Evidence-gated"}
             </div>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "الفحص يستخدم الحساسية والتاريخ الصحي والروتين المحفوظ في جلستك بدل نتيجة عامة للجميع." : "The check uses your allergies, health history, and saved routine instead of a generic answer."}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "لن تُفعّل النتائج إلا بعد ربط كل قاعدة بمصدر واضح ومراجعة المختصين لها. UNKNOWN لا تعني السلامة أو عدمها." : "Results will be enabled only after each rule is linked to a traceable source and reviewed by qualified people. UNKNOWN does not mean safe or unsafe."}</p>
           </div>
         </section>
 
