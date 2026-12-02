@@ -1,46 +1,26 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, CheckCircle2, AlertTriangle, HelpCircle, Moon, Sparkles, Loader2 } from "lucide-react";
+import React, { useState } from "react";
+import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, HelpCircle, Moon, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import BrandLogo from "@/components/BrandLogo";
 import { evaluateTonightProduct } from "@/lib/tonightLab";
 
 const STATUS_META = {
-  green: { icon: CheckCircle2, cls: "border-emerald-200 bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", labelAr: "أخضر", labelEn: "Green" },
-  yellow: { icon: AlertTriangle, cls: "border-amber-200 bg-amber-50 text-amber-900", dot: "bg-amber-500", labelAr: "أصفر", labelEn: "Yellow" },
-  red: { icon: ShieldAlert, cls: "border-red-200 bg-red-50 text-red-900", dot: "bg-red-500", labelAr: "أحمر", labelEn: "Red" },
-  unknown: { icon: HelpCircle, cls: "border-border bg-muted text-foreground", dot: "bg-muted-foreground", labelAr: "غير كافٍ", labelEn: "Insufficient" },
+  unknown: { icon: HelpCircle, cls: "border-border bg-muted text-foreground", dot: "bg-muted-foreground", labelAr: "غير متاح", labelEn: "Unavailable" },
 };
 
 export default function TonightLab() {
   const navigate = useNavigate();
   const { isRTL, lang } = useLanguage();
-  const [profile, setProfile] = useState(null);
   const [ingredients, setIngredients] = useState("");
   const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadCurrentProfile().then((p) => {
-      if (!p) navigate("/intake");
-      else setProfile(p);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [navigate]);
-
-  const runCheck = () => {
-    if (profile) setResult(evaluateTonightProduct(ingredients, profile));
-  };
+  const runCheck = () => setResult(evaluateTonightProduct(ingredients));
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
-  const meta = result ? STATUS_META[result.status] : null;
+  const meta = result ? (STATUS_META[result.status] || STATUS_META.unknown) : null;
   const StatusIcon = meta?.icon || FlaskConical;
-
-  if (loading) {
-    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
-  }
 
   return (
     <div className="min-h-screen bg-background pb-28">
@@ -50,7 +30,7 @@ export default function TonightLab() {
             <button onClick={() => navigate("/routine")} className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground">
               <BackIcon className="w-5 h-5" />
             </button>
-            <BrandLogo className="h-9 sm:h-11" />
+            <BrandLogo to="/" className="h-9 sm:h-11" />
           </div>
           <LanguageSwitcher />
         </div>
@@ -60,10 +40,10 @@ export default function TonightLab() {
             {lang === "ar" ? "Tonight's Lab · مختبر الليلة" : "Tonight's Lab"}
           </div>
           <h1 className="text-3xl sm:text-4xl font-heading font-semibold mt-4">
-            {lang === "ar" ? "افحصي منتجك قبل أن يدخل روتينك" : "Check a product before it enters your routine"}
+            {lang === "ar" ? "فحص المنتج بانتظار المراجعة العلمية" : "Product screening pending scientific review"}
           </h1>
           <p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
-            {lang === "ar" ? "يفحص مختبر الليلة قائمة المكونات مقابل ملفك وروتينك الحالي وقواعد السلامة المعروفة. لا يخمّن هوية المنتج إذا كانت البيانات ناقصة." : "Tonight's Lab checks the ingredient list against your profile, current routine, and known safety rules. It does not guess when the data is incomplete."}
+            {lang === "ar" ? "لا يصدر المختبر حالياً تصنيف توافق للمنتجات. سيبقى القرار غير محسوم حتى تتوفر قواعد مرتبطة بمصادر موثقة ومراجعة بشكل مستقل." : "The lab currently does not issue product-compatibility classifications. Results remain unknown until rules are linked to verified sources and independently reviewed."}
           </p>
         </div>
       </div>
@@ -127,14 +107,14 @@ export default function TonightLab() {
             <div className="mt-6 rounded-xl bg-card/70 border border-current/10 p-4">
               <div className="flex items-center gap-2 font-semibold text-sm">
                 <Moon className="w-4 h-4" />
-                {lang === "ar" ? "ترتيب الليلة المقترح" : "Suggested tonight order"}
+                {lang === "ar" ? "ماذا تعني النتيجة" : "What this result means"}
               </div>
               <p className="mt-2 text-sm leading-relaxed">{result.plan}</p>
             </div>
 
             <div className="mt-5 flex items-start gap-2 text-xs leading-relaxed opacity-80">
               <HelpCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <p>{lang === "ar" ? "هذه نتيجة فحص مكونات مقابل البيانات المتاحة، وليست تشخيصًا أو ضمانًا لسلامة المنتج." : "This is an ingredient-level screening result, not a diagnosis or a guarantee that the product is safe."}</p>
+              <p>{lang === "ar" ? "هذا ليس تقييماً لتوافق المكونات أو ضماناً لسلامة المنتج؛ التصنيف متوقف حتى تتوفر قواعد موثقة ومراجعة." : "This is not an ingredient-compatibility assessment or a safety guarantee; classification is paused until reviewed rules are available."}</p>
             </div>
           </section>
         )}
@@ -145,14 +125,14 @@ export default function TonightLab() {
               <ShieldAlert className="w-4 h-4 text-primary" />
               {lang === "ar" ? "حدود المختبر" : "Lab boundary"}
             </div>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "إذا كانت القائمة ناقصة أو فيها مكونات غير معروفة، يقول المختبر ذلك بدل التخمين." : "If the list is incomplete or contains unknown ingredients, the lab says so instead of guessing."}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "لا يصدر المختبر تصنيفاً قبل تفعيل قواعد موثقة ومراجعة بشكل مستقل." : "No classification is issued until reviewed, source-linked rules are active."}</p>
           </div>
           <div className="bg-card border border-border rounded-2xl p-5">
             <div className="flex items-center gap-2 font-semibold text-sm">
               <Sparkles className="w-4 h-4 text-primary" />
-              {lang === "ar" ? "مبني على ملفك" : "Profile-aware"}
+              {lang === "ar" ? "محكوم بالدليل" : "Evidence-gated"}
             </div>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "الفحص يستخدم الحساسية والتاريخ الصحي والروتين المحفوظ في جلستك بدل نتيجة عامة للجميع." : "The check uses your allergies, health history, and saved routine instead of a generic answer."}</p>
+            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{lang === "ar" ? "لن تُفعّل النتائج إلا بعد ربط كل قاعدة بمصدر واضح ومراجعة المختصين لها. UNKNOWN لا تعني السلامة أو عدمها." : "Results will be enabled only after each rule is linked to a traceable source and reviewed by qualified people. UNKNOWN does not mean safe or unsafe."}</p>
           </div>
         </section>
 

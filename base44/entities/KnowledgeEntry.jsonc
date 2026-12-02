@@ -40,6 +40,10 @@
     "safety_warnings_ar": {
       "type": "string"
     },
+    "source_id": {
+      "type": "string",
+      "description": "Stable reference to KnowledgeSource.source_id. Legacy entries without this value are resolved only by one exact verified source-title match."
+    },
     "source_title_en": {
       "type": "string"
     },

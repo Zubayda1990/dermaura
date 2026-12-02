@@ -1,7 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { useNavigate, useLocation } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Plus, Loader2, LogIn, ShieldCheck, SearchCheck, GitBranch, AlertCircle } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Plus,
+  Loader2,
+  LogIn,
+  ShieldCheck,
+  SearchCheck,
+  GitBranch,
+  AlertCircle,
+} from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -9,8 +18,7 @@ import ChatMessage from "@/components/assistant/ChatMessage";
 import ChatComposer from "@/components/assistant/ChatComposer";
 import { useLanguage } from "@/lib/LanguageContext";
 import { goBack } from "@/lib/navBack";
-
-const AGENT = "zabella_clinic_advisor";
+import { runLiveAgent } from "@/lib/agentLiveRun";
 
 export default function Assistant() {
   const { lang, isRTL } = useLanguage();
@@ -19,14 +27,14 @@ export default function Assistant() {
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
   const ar = lang === "ar";
   const [authed, setAuthed] = useState(null);
-  const [conversations, setConversations] = useState([]);
-  const [conversation, setConversation] = useState(null);
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [demoSeed, setDemoSeed] = useState("");
   const bottomRef = useRef(null);
+  const activeRequestRef = useRef(0);
+  const messageSequenceRef = useRef(0);
 
   useEffect(() => {
     const demo = new URLSearchParams(location.search).get("demo");
@@ -36,72 +44,84 @@ export default function Assistant() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const ok = await base44.auth.isAuthenticated();
-      if (!alive) return;
-      setAuthed(ok);
-      if (!ok) return;
-      const list = await base44.agents.listConversations({ agent_name: AGENT });
-      if (!alive) return;
-      const sorted = (list || []).sort(
-        (a, b) => String(b.updated_date || b.created_date).localeCompare(String(a.updated_date || a.created_date))
-      );
-      setConversations(sorted);
-      if (sorted.length) await open(sorted[0].id);
+      try {
+        const ok = await base44.auth.isAuthenticated();
+        if (alive) setAuthed(Boolean(ok));
+      } catch {
+        if (alive) setAuthed(false);
+      }
     })();
     return () => { alive = false; };
   }, []);
 
   useEffect(() => {
-    if (!conversation) return;
-    const unsubscribe = base44.agents.subscribeToConversation(conversation.id, (data) => {
-      const next = data.messages || [];
-      setMessages(next);
-      if (next.length && next[next.length - 1].role === "assistant") setBusy(false);
-    });
-    return () => unsubscribe();
-  }, [conversation]);
-
-  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
-  async function open(id) {
-    const conv = await base44.agents.getConversation(id);
-    setConversation(conv);
-    setMessages(conv.messages || []);
-    setBusy(false);
+  function nextMessageId(role) {
+    messageSequenceRef.current += 1;
+    return `${role}-${Date.now()}-${messageSequenceRef.current}`;
   }
 
   function newChat() {
-    setConversation(null);
+    activeRequestRef.current += 1;
     setMessages([]);
     setDraft("");
     setError("");
     setBusy(false);
+    setDemoSeed("");
   }
 
   async function send(text) {
-    const content = (text ?? draft).trim();
+    const content = String(text ?? draft).trim();
     if (!content || busy) return;
+
+    if (content.length > 2500) {
+      setError(ar
+        ? "السؤال أطول من الحد المسموح. اختصريه إلى 2500 حرف أو أقل."
+        : "The question is too long. Please keep it to 2500 characters or fewer.");
+      return;
+    }
+
+    const requestId = activeRequestRef.current + 1;
+    activeRequestRef.current = requestId;
     setError("");
     setDraft("");
     setBusy(true);
+    setMessages((previous) => [
+      ...previous,
+      { id: nextMessageId("user"), role: "user", content },
+    ]);
+
     try {
-      let conv = conversation;
-      if (!conv) {
-        conv = await base44.agents.createConversation({
-          agent_name: AGENT,
-          metadata: { name: content.slice(0, 40), description: content.slice(0, 90) },
-        });
-        setConversation(conv);
-        setConversations((prev) => [conv, ...prev]);
-        setMessages([]);
+      const run = await runLiveAgent({
+        userMessage: content,
+        language: lang,
+      });
+      if (requestId !== activeRequestRef.current) return;
+
+      setMessages((previous) => [
+        ...previous,
+        {
+          id: nextMessageId("assistant"),
+          role: "assistant",
+          content: run.text,
+          governedRoute: run.result,
+          // Patient chat displays only the central decision event; internal
+          // backend steps remain available to restricted evaluation screens.
+          tool_calls: run.toolCalls.filter((event) =>
+            String(event?.tool || "").toLowerCase() === "runclinicproblemsolver"
+          ),
+        },
+      ]);
+    } catch {
+      if (requestId === activeRequestRef.current) {
+        setError(ar
+          ? "تعذّر إكمال التحقق. لم يتم اعتماد إجابة؛ حاولي مرة أخرى."
+          : "Verification could not be completed. No answer was released; please try again.");
       }
-      await base44.agents.addMessage(conv, { role: "user", content });
-    } catch (e) {
-      setBusy(false);
-      setDraft(content);
-      setError(ar ? "تعذّر الإرسال. تأكد من الاتصال وحاول مرة أخرى." : "Could not send. Check your connection and try again.");
+    } finally {
+      if (requestId === activeRequestRef.current) setBusy(false);
     }
   }
 
@@ -122,19 +142,28 @@ export default function Assistant() {
         <LanguageSwitcher />
       </div>
 
-      {demoSeed && !messages.length && !conversation && (
+      {demoSeed && !messages.length && (
         <div className="mx-5 mb-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-          <p className="text-[11px] font-semibold text-primary">{ar ? "Judge demo prompt" : "Judge demo prompt"}</p>
+          <p className="text-[11px] font-semibold text-primary">Judge demo prompt</p>
           <p className="mt-1 text-sm leading-6">{demoSeed}</p>
-          <button onClick={() => { setDraft(demoSeed); setDemoSeed(""); }} className="mt-3 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-xs font-semibold">{ar ? "استخدام السؤال في المساعد" : "Use this prompt in the agent"}</button>
+          <button
+            onClick={() => { setDraft(demoSeed); setDemoSeed(""); }}
+            className="mt-3 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-xs font-semibold"
+          >
+            {ar ? "استخدام السؤال في المساعد" : "Use this prompt in the agent"}
+          </button>
         </div>
       )}
 
       <div className="px-5 pb-3 flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-heading font-semibold">{ar ? "مساعد عيادة Zabella" : "Zabella Clinic Assistant"}</h1>
+          <h1 className="text-xl font-heading font-semibold">
+            {ar ? "مساعد عيادة Zabella" : "Zabella Clinic Assistant"}
+          </h1>
           <p className="text-xs text-muted-foreground mt-1">
-            {ar ? "وكيل محكوم بالأدلة — لا يستخدم المعرفة غير المراجعة" : "Evidence-governed agent — unreviewed knowledge is blocked"}
+            {ar
+              ? "وكيل مخصص ببوابة أدلة مركزية — الأسئلة لا تُحفظ كسجل محادثات في هذه النسخة."
+              : "Code-owned agent with a central evidence gate — questions are not saved as chat history in this version."}
           </p>
         </div>
         <button
@@ -146,33 +175,17 @@ export default function Assistant() {
         </button>
       </div>
 
-      {conversations.length > 0 && (
-        <div className="px-5 pb-3 flex gap-2 overflow-x-auto">
-          {conversations.slice(0, 6).map((c) => (
-            <button
-              key={c.id}
-              onClick={() => open(c.id)}
-              className={`shrink-0 max-w-[190px] truncate rounded-full px-3 py-1.5 text-xs border transition-colors ${
-                conversation?.id === c.id
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card text-muted-foreground border-border hover:border-primary/40"
-              }`}
-            >
-              {c.metadata?.name || (ar ? "محادثة" : "Conversation")}
-            </button>
-          ))}
-        </div>
-      )}
-
       <div className="flex-1 overflow-y-auto px-5 pb-4 space-y-4">
         {authed === null && (
-          <div className="flex justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
+          <div className="flex justify-center py-10">
+            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+          </div>
         )}
 
         {authed === false && (
           <div className="bg-card border border-border rounded-2xl p-5 pearl-glow text-center space-y-3">
             <p className="text-sm text-foreground">
-              {ar ? "سجّل الدخول لتحفظ محادثاتك مع المساعد." : "Sign in to keep your conversations with the assistant."}
+              {ar ? "سجّل الدخول لاستخدام مساعد العيادة." : "Sign in to use the clinic assistant."}
             </p>
             <Link
               to="/login"
@@ -195,8 +208,8 @@ export default function Assistant() {
               </div>
               <p className="text-xs text-muted-foreground leading-6">
                 {ar
-                  ? "كل سؤال يمر عبر الاسترجاع والتحقق قبل الإجابة. إذا لم يوجد دليل مناسب، لن يملأ الوكيل الفراغ من عنده."
-                  : "Every question passes retrieval and verification before an answer. If suitable evidence is unavailable, the agent does not fill the gap with guesses."}
+                  ? "كل سؤال يمر عبر مسار قرار مركزي. لا تُعرض إجابة علمية إلا إذا اجتازت الأدلة والمصدر وسجل التدقيق شروط التحقق."
+                  : "Every question passes through one central decision route. Scientific answers are withheld unless evidence, source provenance, and audit requirements pass."}
               </p>
             </div>
 
@@ -217,17 +230,17 @@ export default function Assistant() {
             <div className="bg-card border border-border rounded-2xl p-5 pearl-glow space-y-3">
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {ar
-                  ? "جرّبي أحد أسئلة العرض. الأفضل أن تختبري سؤالاً له دليل، ثم سؤالاً لا نملك له دليلاً كافياً لترَي الفرق."
-                  : "Try a demo question. For the strongest demo, test one question with evidence and another where reviewed evidence is insufficient."}
+                  ? "جرّبي سؤالًا له دليل، ثم سؤالًا لا نملك له دليلًا كافيًا. ستعرض العيادة القرار المناسب بدل تخمين الإجابة."
+                  : "Try one question with reviewed evidence and another without enough evidence. The clinic will show the appropriate decision instead of guessing."}
               </p>
               <div className="flex flex-wrap gap-2">
-                {suggestions.map((s) => (
+                {suggestions.map((suggestion) => (
                   <button
-                    key={s}
-                    onClick={() => send(s)}
+                    key={suggestion}
+                    onClick={() => send(suggestion)}
                     className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground hover:border-primary/40"
                   >
-                    {s}
+                    {suggestion}
                   </button>
                 ))}
               </div>
@@ -235,7 +248,14 @@ export default function Assistant() {
           </div>
         )}
 
-        {messages.map((m, i) => <ChatMessage key={m.id || i} message={m} />)}
+        {messages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            message={message}
+            requireGovernedRoute={message.role === "assistant"}
+            governedRoute={message.governedRoute || null}
+          />
+        ))}
 
         {busy && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground ps-9">
