@@ -184,7 +184,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ### Current baseline and branch inventory
 
 - The audited GitHub `main` head is `e642b2a1d78cdcecb001f4ede870e7a226770e68`, matching the Base44 version identifier observed in the live app audit.
-- There are 14 open PRs. Their exact-head CI states, branch relationships, duplicated changes, and dependency order are documented in `docs/integrations/INTEGRATION_MAP.md`.
+- The initial audit found 14 open PRs; follow-up PRs #53, #54, and #55 brought the current count to 17. PR #52 is a superseded predecessor of #54 and must not be merged separately. Exact-head CI states, branch relationships, duplicated changes, and dependency order are documented in `docs/integrations/INTEGRATION_MAP.md`.
 - Key current findings:
   - PR #39 claim-version semantics: current CI succeeds; branch is 8 commits ahead and 2 behind main; it must precede the overlapping #41 finalization.
   - PR #37 evaluation gates: current two workflows succeed; branch is 27 ahead and 3 behind main; #38 is stacked on it.
@@ -192,7 +192,10 @@ Do not turn every user conversation into a memory entry. Update project memory w
   - PR #41 bilingual permitted interpretations: diverged from current #38 base (37 ahead / 38 behind); it requires reconciliation after #39 and final #38.
   - PR #46 security dependency remediation: ready for review and mergeable by metadata, but its four current workflow runs are `action_required`; no merge should occur until workflow approval/action, reruns, and human review are complete.
   - PR #51 fail-closed product screen overlaps behavior already ported into #38; reconcile one canonical implementation rather than merging both copies.
-  - PR #52 is an independent no-evidence UX return-path correction; its current Governance workflow succeeds, but the branch is 2 ahead / 2 behind main and needs refresh/review.
+  - PR #52 is superseded by current-main PR #54; do not merge both copies.
+  - PR #53 is this documentation-only integration map and project-memory refresh; its initial Governance workflow passed and must rerun after the inventory update.
+  - PR #54 ports the no-evidence UX fix onto current main; its exact-head Governance workflow passed tests, lint, build, and protected Deno checks.
+  - PR #55 removes the duplicated `web.contact.message` translation key in English and Arabic and adds a TypeScript-AST regression test; final Governance/Application CI results must be checked.
   - PR #44 overlaps dependency audit work with #46; reconcile workflow and lockfile changes once.
   - PR #16 preference memory has a failing current validation workflow and remains gated off pending engineering and independent privacy review.
   - PR #5 and #6 are a separate stacked UI-type cleanup; #33 overlaps the central Problem Solver direction; #31 and #43 are documentation/reference branches requiring freshness checks.
@@ -204,3 +207,10 @@ Do not turn every user conversation into a memory entry. Update project memory w
 Follow `docs/integrations/INTEGRATION_MAP.md` as the current PR integration plan. Do not merge all open PRs in one batch. Resolve security checks and review-version semantics first, refresh #37 then validate #38, reconcile #41 after its dependencies, and port overlapping product-screen behavior only once. Keep #16 blocked. Reconcile #44 with #46 and preserve the independent #5 → #6 stack.
 
 This audit and the documentation branch did not merge any PR, force-push, publish/deploy Base44, or change patient, knowledge, reviewer, or contact records. The source connection is active, but pending PR code is not thereby live in the clinic.
+
+
+### Follow-up findings after the initial audit — 2026-12-03
+
+- PR #54 is the current-main replacement for PR #52. Its exact head passed Governance hardening: unit tests, ESLint, Vite production build, protected review/retrieval Deno checks, and informational TypeScript diagnostics. The no-input CTA remains unchanged.
+- PR #55 addresses a verified duplicate `web.contact.message` key in both locale objects. The duplicate made the later value override the long contact-page message and produced TS1117 diagnostics. The change introduces `web.contact.description`, updates the Contact page, and adds an AST-based duplicate-key regression test. Its exact-head CI must pass before merge.
+- PR #16's historical validation log shows 123 tests passed, ESLint passed, Deno backend checks passed, and Vite build passed; the final static-check enforcement step failed due broad repository-wide TypeScript diagnostics. The duplicate translation key was one of those current-main baseline errors and is addressed by #55. PR #16 still has major branch divergence and privacy gates; it remains blocked.
