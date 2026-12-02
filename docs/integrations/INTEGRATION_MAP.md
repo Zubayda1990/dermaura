@@ -140,19 +140,18 @@ On the audited date, key PRs #46, #38, and #44 had current runs in `action_requi
 
 ## 9. Safe integration and release sequence
 
-1. Refresh every candidate branch against the current `main` commit and inspect its full diff.
-2. Resolve #46 security workflow approval/action requirements. Re-run all four workflows on the exact head and inspect the dependency audit; obtain human review.
-3. Refresh and review #39. Integrate its snapshot-version invariant before the overlapping #41 work is finalized.
-4. Refresh #39 and integrate its claim snapshot-version invariant before the overlapping #41 work is finalized.
-5. Resolve #46 security workflow/check requirements, rerun all four checks on its exact head, inspect the dependency audit, and obtain human review.
-6. Rebase #37 onto the final main baseline and rerun both evaluation workflows.
-7. Revalidate #38 on top of #37; resolve its `action_required` workflows and verify one canonical fail-closed product path plus the four deterministic Problem Solver outcomes.
-8. Reconcile #41 on the final #38 + #39 base; verify English/Arabic no-fallback behavior, snapshot invalidation, review-ledger equality, and approval gates.
-9. Reconcile #44 with #46; integrate the dependency audit policy once.
-10. Reconcile #51 with #38 without duplicating product-screen logic. Review #33 for selective porting; refresh #43 and #31 documentation.
-11. Rebase #5 then #6 as their own UI/type stack. Keep #16 blocked until its current-base checks are green and independent privacy approvals are complete.
-12. Only after GitHub integration and human approvals: verify Base44 source synchronization, run authenticated runtime checks for patient access, governed retrieval, agent traces, and admin-only Drive paths, then inspect function logs.
-13. Publish/deploy only after a separate explicit release decision and successful post-sync verification.
+1. Refresh each candidate branch against the current `main` and inspect its full diff before further writes.
+2. Resolve PR #46's `action_required` checks. The exact job details were not available in the audit, so do not guess the reason; review them in GitHub, rerun all four workflows on the exact head, inspect full and production dependency audit reports, and obtain human review.
+3. Refresh and review PR #39; integrate its claim snapshot-version invariant before touching the overlapping PR #41 review-governance work.
+4. Refresh PR #37 onto the post-merge main baseline and rerun both live-evaluation workflows on the exact head.
+5. Revalidate PR #38 on top of the final PR #37 head. Resolve its `action_required` checks, and verify one canonical fail-closed product path plus all four deterministic Problem Solver outcomes.
+6. Reconcile PR #41 on the final PR #38 + #39 base; verify English/Arabic no-fallback behavior, snapshot invalidation, review-ledger equality, and all approval gates.
+7. Reconcile PR #44 with #46 so the dependency audit workflow and lockfile remediation are integrated once, not twice.
+8. Reconcile PR #51 with #38 without duplicating product-screen logic. Keep UNKNOWN as a non-classification until governed product rules exist.
+9. Review PR #33 for selective porting into #38. Refresh PR #43 and #31 documentation against current code and live feature availability.
+10. Rebase PR #5 then PR #6 as their own UI/type stack; rerun both. Keep PR #16 blocked until current-base CI is green and independent privacy, consent, retention, and data-transfer reviews are complete.
+11. Only after GitHub integration and human approval, verify Base44 source synchronization and run authenticated runtime checks for patient access, governed retrieval, agent traces, and admin-only Drive paths; inspect function logs.
+12. Publish/deploy only after a separate explicit release decision and successful post-sync verification.
 
 ## 10. Explicit non-actions and release gates
 
