@@ -1,7 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
 import {
   filterApprovedGovernedEvidence,
-  validateDeclaredIngredients,
   needsPersonalContext,
   isProductScreenRequest,
   isTemporalPatternRequest,
@@ -47,15 +46,6 @@ function safeTemporalSummary(context: any) {
   };
 }
 
-function safeScreenSummary(value: any) {
-  return {
-    decision: ["GREEN", "YELLOW", "RED", "UNKNOWN"].includes(String(value?.decision || ""))
-      ? String(value.decision)
-      : "UNKNOWN",
-    reason: text(value?.reason) || "No screening explanation was returned.",
-  };
-}
-
 export default async function(req: Request): Promise<Response> {
   const started = performance.now();
   try {
@@ -75,8 +65,7 @@ export default async function(req: Request): Promise<Response> {
     const question = text(body?.question);
     const language = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
     const productScreenRequested = isProductScreenRequest(question);
-    const declaredIngredients = validateDeclaredIngredients(question, body?.ingredients);
-    if (!question || question.length > 2500) {
+      if (!question || question.length > 2500) {
       return Response.json({ error: "A question between 1 and 2500 characters is required." }, { status: 400 });
     }
 
@@ -84,8 +73,7 @@ export default async function(req: Request): Promise<Response> {
     const internalToolTrace: any[] = [];
     let context: any = null;
     let contextAvailable = true;
-    let productScreen: any = null;
-    let retrieval: any = null;
+      let retrieval: any = null;
     let retrievalDecision = "NOT_RUN";
     let retrievalFailed = false;
     let temporalStatus = "";
@@ -136,11 +124,11 @@ export default async function(req: Request): Promise<Response> {
       });
     }
 
-    // Product screening must receive an exact structured list, not the user's
-    // entire natural-language question. Missing or ungrounded names stop here.
-    if (productScreenRequested && declaredIngredients.length === 0) {
+    // Product screening is unavailable until governed rules are active.
+    // Stop before profile access, product-tool invocation, or knowledge retrieval.
+    if (productScreenRequested) {
       const decision = PROBLEM_SOLVER_DECISIONS.CLARIFY;
-      const reasonCode = "PRODUCT_INGREDIENTS_REQUIRED";
+      const reasonCode = "PRODUCT_SCREEN_RULES_UNAVAILABLE";
       const safeReply = safeProblemSolverReply(decision, language, reasonCode);
       const durationMs = Math.round(performance.now() - started);
       let auditCommitted = false;
@@ -173,9 +161,9 @@ export default async function(req: Request): Promise<Response> {
       });
     }
 
-    // 2. Only personalized or product-screening requests may access the
-    // authenticated user's own profile and logs.
-    const needsContext = needsPersonalContext(question) || productScreenRequested || isTemporalPatternRequest(question);
+    // 2. Only requests that genuinely need personal or temporal context may
+    // access the authenticated user's own profile and logs.
+    const needsContext = needsPersonalContext(question) || isTemporalPatternRequest(question);
     if (needsContext) {
       try {
         context = unwrap(await base44.functions.invoke("getAgentContext", {}));
@@ -269,63 +257,6 @@ export default async function(req: Request): Promise<Response> {
       });
     }
 
-    // 3. A product compatibility screen is performed only when the user asks
-    // about a product/current routine and authenticated context is available.
-    if (productScreenRequested) {
-      try {
-        const response = unwrap(await base44.functions.invoke("screenTonightProduct", {
-          ingredients: declaredIngredients.join(", "),
-        }));
-        productScreen = safeScreenSummary(response);
-        addTrace(internalToolTrace, "screenTonightProduct", "completed", productScreen.decision);
-      } catch {
-        productScreen = { decision: "UNKNOWN", reason: "Product screening could not be completed." };
-        addTrace(internalToolTrace, "screenTonightProduct", "failed", "UNKNOWN");
-      }
-    }
-
-    // 4. A product screen RED is a safety stop; UNKNOWN needs better input.
-    if (productScreen?.decision === "RED" || productScreen?.decision === "UNKNOWN") {
-      const decision = productScreen.decision === "RED"
-        ? PROBLEM_SOLVER_DECISIONS.ESCALATE
-        : PROBLEM_SOLVER_DECISIONS.CLARIFY;
-      const reasonCode = productScreen.decision === "RED"
-        ? "PRODUCT_SCREEN_RED"
-        : "PRODUCT_SCREEN_INSUFFICIENT_INPUT";
-      const safeReply = safeProblemSolverReply(decision, language, reasonCode, productScreen);
-      const durationMs = Math.round(performance.now() - started);
-      let auditCommitted = false;
-      try {
-        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
-          trace_id: traceId,
-          policy_version: PROBLEM_SOLVER_POLICY_VERSION,
-          decision,
-          reason_code: reasonCode,
-          retrieval_decision: retrievalDecision,
-          tool_trace_json: JSON.stringify(internalToolTrace),
-          evidence_record_ids_json: "[]",
-          duration_ms: durationMs,
-          audit_commit_status: "committed",
-        });
-        auditCommitted = true;
-      } catch {
-        auditCommitted = false;
-      }
-      return Response.json({
-        decision,
-        outcome: decision,
-        reason_code: reasonCode,
-        trace_id: traceId,
-        policy_version: PROBLEM_SOLVER_POLICY_VERSION,
-        audit_committed: auditCommitted,
-        safe_reply: safeReply,
-        evidence: [],
-        product_screen: productScreen,
-        context_summary: needsContext ? { context_available: true } : null,
-        internal_tool_trace: internalToolTrace,
-      });
-    }
-
     // 5. All factual skincare requests pass through the governed retrieval
     // function. Conditional items are filtered out by the shared policy because
     // no trusted record-specific applicability evaluator is currently active.
@@ -364,7 +295,6 @@ export default async function(req: Request): Promise<Response> {
           question,
           contextAvailable,
           retrieval,
-          productScreen,
           temporalStatus,
         });
 
@@ -372,7 +302,7 @@ export default async function(req: Request): Promise<Response> {
     let reasonCode = selected.reasonCode;
     let safeReply = decision === PROBLEM_SOLVER_DECISIONS.ANSWER
       ? ""
-      : safeProblemSolverReply(decision, language, reasonCode, productScreen);
+      : safeProblemSolverReply(decision, language, reasonCode);
     let evidence = decision === PROBLEM_SOLVER_DECISIONS.ANSWER ? retrieval.evidence : [];
     const evidenceRecordIds = evidence.map((item: any) => text(item?.record_id)).filter(Boolean);
     const durationMs = Math.round(performance.now() - started);
@@ -417,7 +347,6 @@ export default async function(req: Request): Promise<Response> {
       evidence,
       evidence_count: evidence.length,
       retrieval_decision: retrievalDecision,
-      product_screen: productScreen,
       // Only the minimized context summary is returned to the orchestration
       // model. Profile details stay inside trusted backend functions.
       context_summary: needsContext
