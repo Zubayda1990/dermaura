@@ -12,9 +12,25 @@ import {
   pendingVerifiedRoles,
   reviewerHasOtherDisciplineDecision,
   reviewerQueueClaims,
+  nextClaimVersion,
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
-} from "../../../base44/functions/record-review-action/policy.ts";
+ } from "../../../base44/functions/record-review-action/policy.ts";
+
+describe("claim version semantics", () => {
+  it("preserves the evidence snapshot across status-only transitions and increments for a new round", () => {
+    expect(nextClaimVersion({ version: 4 }, "status_only")).toBe(4);
+    expect(nextClaimVersion({ version: 4 }, "new_review_round")).toBe(5);
+    expect(nextClaimVersion({ version: 0 }, "status_only")).toBe(1);
+    expect(nextClaimVersion({}, "new_review_round")).toBe(2);
+  });
+
+  it("rejects unsupported transition values", () => {
+    expect(() => nextClaimVersion({ version: 4 }, "unknown")).toThrow(
+      "Unsupported claim version transition."
+    );
+  });
+});
 
 const user = {
   id: "user-reviewer-1",
