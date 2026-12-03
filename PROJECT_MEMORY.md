@@ -227,3 +227,10 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Drive search and evidence preparation remain admin-only discovery/preparation; only the governed review workflow can release eligible evidence to patient retrieval.
 - The last observed Base44 app revision was `e642b2a1d78cdcecb001f4ede870e7a226770e68`. Base44 synchronization, authenticated runtime behavior, and publish/deploy for the newer GitHub main head have not been verified. Do not claim the merged commits are live to patients until those checks are completed.
 - No patient, clinical knowledge, reviewer, or contact records were changed by these PR merges. No Base44 publish/deploy was performed.
+
+## 11. PR #65 unit-test failure follow-up — 2026-12-03
+
+- CI run `47169208118` failed at commit `ba905a88953ec333bc7ecf1c21b128fe472e733c` because EVAL-005's policy-only response was still being tested as if it included retrieved source citations. The stale source-signal test also assumed EVAL-005 required references.
+- Commit `cd3dcb3b308cd6fc1f9d80c1b765be7d753d7d76` updates citation tests to use a separate reference sample and verifies the source-signal matcher independently from EVAL-005.
+- Local `npm test` passed (21 files, 254 tests), `npm run lint` passed, and `npm run build` passed. `npm run typecheck` reports existing JSX prop diagnostics in unrelated files; the CI frontend diagnostics step is non-blocking.
+- CI run `47169888301` on `cd3dcb3` passed unit tests, ESLint, and frontend diagnostics; its build step was cancelled. No Base44 publish/deploy was performed.
