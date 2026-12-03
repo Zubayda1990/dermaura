@@ -4,14 +4,28 @@ import {
   isCentralProblemSolverResult,
 } from "./clinicProblemSolverResult.js";
 
-const entry = {
+const legacyEntry = {
   record_type: "knowledge_entry",
-  record_id: "ZG-TEST-001",
+  record_id: "ZG-ENTRY-001",
   status: "approved",
   source_title: "Verified source",
   source_locator: "Chapter 1, printed p. 4",
   topic: "Skin barrier",
-  scientific_information: "Approved educational content.",
+  scientific_information: "This entry lacks a credentialed approval ledger.",
+};
+
+const claim = {
+  record_type: "knowledge_claim",
+  record_id: "ZG-CLAIM-001",
+  status: "approved",
+  source_id: "SRC-001",
+  source_title: "Verified source",
+  source_locator: "Chapter 1, printed p. 4",
+  claim_en: "A permitted test claim.",
+  permitted_interpretation: "A narrow and approved test interpretation.",
+  quoted_evidence: "A verbatim evidence quotation from the verified source.",
+  evidence_status: "direct",
+  locator_verification_status: "verified",
 };
 
 const answer = {
@@ -21,7 +35,7 @@ const answer = {
   policy_version: "2026-12-03.1",
   audit_committed: true,
   retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
-  evidence: [entry],
+  evidence: [claim],
 };
 
 describe("central Problem Solver client release gate", () => {
@@ -30,12 +44,19 @@ describe("central Problem Solver client release gate", () => {
     expect(isCentralProblemSolverResult({ ...answer, audit_committed: false })).toBe(false);
     expect(isCentralProblemSolverResult({
       ...answer,
-      evidence: [{ ...entry, status: "draft" }],
+      evidence: [{ ...claim, status: "draft" }],
     })).toBe(false);
     expect(isCentralProblemSolverResult({
       ...answer,
       retrieval_decision: "INSUFFICIENT_REVIEWED_EVIDENCE",
     })).toBe(false);
+  });
+
+
+  it("rejects legacy KnowledgeEntry records even when marked approved", () => {
+    expect(isCentralProblemSolverResult({ ...answer, evidence: [legacyEntry] })).toBe(false);
+    expect(formatClinicProblemSolverReply({ ...answer, evidence: [legacyEntry] }, "en"))
+      .toContain("response was withheld");
   });
 
   it("rejects product classifications even when a legacy color is supplied", () => {
@@ -124,7 +145,7 @@ describe("central Problem Solver client release gate", () => {
     })).toBe(false);
     expect(isCentralProblemSolverResult({
       ...policyResult,
-      evidence: [entry],
+      evidence: [legacyEntry],
     })).toBe(false);
   });
 
@@ -155,7 +176,7 @@ describe("central Problem Solver client release gate", () => {
   it("withholds a malformed answer rather than rendering it", () => {
     const result = formatClinicProblemSolverReply({
       ...answer,
-      evidence: [{ ...entry, source_locator: "" }],
+      evidence: [{ ...claim, source_locator: "" }],
     }, "en");
     expect(result).toContain("withheld");
   });
