@@ -1,3 +1,9 @@
+import {
+  hasCredentialConsentProvenance,
+  hasIndependentCredentialVerifier,
+  isFullyVerifiedReviewerCredential,
+} from "../../shared/reviewerCredentialPolicy.ts";
+
 export const DECISION_MARKER = "HUMAN REVIEW BATCH #1 — decision: ";
 export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
 export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
@@ -87,15 +93,52 @@ export function credentialMatchesReviewer({
   return Boolean(
     credential &&
     userId &&
-    credential.verification_status === "verified" &&
+    isFullyVerifiedReviewerCredential(credential, userId) &&
     text(credential.reviewer_user_id) === userId &&
     text(credential.reviewer_email).toLowerCase() === email &&
     text(credential.discipline).toLowerCase() === discipline &&
-    text(credential.credential_reference) === credentialReference &&
-    text(credential.verified_by_user_id) &&
-    text(credential.verified_by_user_id) !== userId &&
-    text(credential.verified_at)
+    text(credential.credential_reference) === credentialReference
   );
+}
+
+/**
+ * Resolve who may register a reviewer credential.
+ * Non-admin reviewers may submit only for their own authenticated account.
+ * An administrator may register another account only with a recorded consent attestation.
+ */
+export function credentialRegistrationTarget(
+  user: any,
+  requestedReviewerId: unknown,
+): {
+  allowed: boolean;
+  reviewerUserId: string;
+  mode: "professional_self_submission" | "admin_attestation";
+} {
+  const actorId = text(user?.id);
+  const role = text(user?.role);
+  const requestedId = text(requestedReviewerId);
+  const denied = {
+    allowed: false,
+    reviewerUserId: "",
+    mode: "professional_self_submission" as const,
+  };
+  if (!actorId || !["admin", "user"].includes(role)) return denied;
+
+  if (role === "admin") {
+    if (!requestedId) return denied;
+    return {
+      allowed: true,
+      reviewerUserId: requestedId,
+      mode: requestedId === actorId ? "professional_self_submission" : "admin_attestation",
+    };
+  }
+
+  if (requestedId && requestedId !== actorId) return denied;
+  return {
+    allowed: true,
+    reviewerUserId: actorId,
+    mode: "professional_self_submission",
+  };
 }
 
 /** The person who registered a credential cannot be its independent verifier. */
@@ -103,10 +146,8 @@ export function canIndependentlyVerifyCredential(credential: any, user: any): bo
   const userId = text(user?.id);
   return Boolean(
     userId &&
-    text(credential?.reviewer_user_id) &&
-    text(credential?.reviewer_user_id) !== userId &&
-    text(credential?.registered_by_user_id) &&
-    text(credential?.registered_by_user_id) !== userId
+    hasCredentialConsentProvenance(credential) &&
+    hasIndependentCredentialVerifier(credential, userId)
   );
 }
 
@@ -338,15 +379,9 @@ export function reviewerCredentialActiveForNote(note: any, credentials: any[]): 
   const discipline = text(note?.reviewer_discipline).toLowerCase();
   return Boolean(
     credential &&
-    credential.verification_status === "verified" &&
-    text(credential.reviewer_user_id) === reviewerId &&
+    isFullyVerifiedReviewerCredential(credential, reviewerId) &&
     text(credential.discipline).toLowerCase() === discipline &&
-    text(credential.credential_reference) === text(note?.reviewer_qualification_ref) &&
-    text(credential.registered_by_user_id) &&
-    text(credential.verified_by_user_id) &&
-    text(credential.verified_by_user_id) !== reviewerId &&
-    text(credential.verified_by_user_id) !== text(credential.registered_by_user_id) &&
-    text(credential.verified_at)
+    text(credential.credential_reference) === text(note?.reviewer_qualification_ref)
   );
 }
 

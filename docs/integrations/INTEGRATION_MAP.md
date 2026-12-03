@@ -3,7 +3,7 @@
 **Audit date:** 2026-12-03  
 **Repository:** `Zubayda1990/dermaura`  
 **Base44 app:** `DermAura` (`6a4d6b6799f917a5e0c8e6ac`)  
-**Audited baseline:** `main` at `e642b2a1d78cdcecb001f4ede870e7a226770e68`
+**Audited baseline:** `main` at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`
 
 ## 1. Purpose and authority
 
@@ -84,13 +84,13 @@ The function obtains the connected Sheets account, creates the contact-inquiries
 - The Drive discovery/preparation functions are administrator-only and do not replace governed retrieval.
 - Factual answers require eligible, source-traceable, reviewed evidence and the required audit/reviewer state.
 - Missing, ambiguous, incomplete, stale, or unverified evidence must remain unavailable or escalate; it must not be filled with invented citations or model-generated interpretations.
-- The code-owned agent gateway proposed in PR #38 is not confirmed as released to Base44 main.
+- The replacement code-owned agent gateway is in draft PR #65 (`feat/central-problem-solver-rebased-dec03`); it is not merged or published. PR #38 remains an older, diverged draft and must not be merged as-is.
 - Product compatibility must remain fail-closed until a versioned, source-linked, independently reviewed product-rule registry and runtime checks exist. `UNKNOWN` does not mean safe or unsafe.
 - Consent-gated preference memory in PR #16 remains disabled while its feature, consent, retention, and data-transfer gates are unresolved.
 
-## 7. GitHub pull-request integration inventory
+## 7. Historical GitHub pull-request integration inventory
 
-After PR #55 and PR #56 were merged and old PRs #52 and #54 were closed, the current inventory contains 13 open application PRs plus this replacement documentation PR #57. The current GitHub main head is `6b5f830dbe2540a831934b969201fada4fc47cb8`. “CI” refers to workflow runs fetched for the exact observed PR head SHA, not an earlier commit mentioned in a PR description.
+The table below is retained as a historical snapshot from an earlier audit. It is superseded by Section 8, which records the 2026-12-03 baseline and the current replacement gateway PR #65. Do not use the old PR counts, branch-distance figures, or workflow observations below as current status. The current GitHub `main` baseline is `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`.
 
 | PR | Scope | Branch relationship | Current CI observation | Integration action |
 |---|---|---|---|---|
@@ -167,3 +167,42 @@ Do not:
 - claim the agent is production-ready based only on a repository build.
 
 **Definition of done:** one canonical patient-facing runtime; one governed patient-evidence retrieval boundary; one reviewed product-rule path (or explicit UNKNOWN/paused behavior); no duplicated or divergent review-version semantics; all required CI on exact integrated commits; human review recorded; Base44 authenticated runtime verification completed; integration map and project memory updated with the final commit IDs.
+
+## 8. Central agent gateway — 2026-12-03 handoff
+
+The latest implementation work is isolated in draft PR #65, created from the verified `main` baseline `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`.
+
+The proposed runtime is:
+
+```text
+Authenticated patient request
+        |
+        v
+runClinicProblemSolverAgent (AI Gateway orchestration)
+        |
+        | exactly one permitted tool call
+        v
+runClinicProblemSolver (deterministic policy gateway)
+        |-- safety / clarification / medication boundary
+        |-- source-conflict policy explanation (audited, no science retrieval)
+        |-- authenticated getAgentContext, only when necessary
+        |-- authenticated getGovernedKnowledge, only for evidence questions
+        |-- append ProblemSolverTrace; audit must commit before ANSWER
+        v
+Validated decision returned to Assistant UI
+        |
+        `-- client release gate and deterministic formatter
+```
+
+Controls implemented on PR #65:
+- The AI model cannot author the patient-facing answer, call general search, search Drive, or read entity data directly.
+- Scientific `ANSWER` requires approved, traceable evidence and a committed audit.
+- The only no-evidence `ANSWER` exception is a fixed source-conflict governance explanation. It has a distinct reason code, requires a committed audit, and must contain no evidence records.
+- Product compatibility remains fail-closed. The central route returns `CLARIFY`; it does not call the legacy product screen or infer GREEN/YELLOW/RED.
+- The former managed-agent configuration is retired on the branch, tool access is removed, and anonymous access is disabled.
+- Patient chat turns are held in UI session state rather than managed-agent conversation storage.
+- Live evaluation cases require central runtime traces and the expected internal tool outcomes.
+
+**Release boundary:** PR #65 is draft and unmerged. None of its branch configuration or code is confirmed on the live Base44 app. The current Base44 revision has not been verified or published as part of this work. Do not treat the code-owned gateway as live until the PR is reviewed, merged, and explicitly synchronized/published to Base44, followed by an authenticated end-to-end test.
+
+PR #38 is the stale/diverged predecessor. Its branch includes pre-#59 product-screen assumptions and must remain unmerged; use PR #65 as the replacement review surface.

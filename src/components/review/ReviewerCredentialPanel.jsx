@@ -39,6 +39,7 @@ export default function ReviewerCredentialPanel() {
   const [credentialReference, setCredentialReference] = useState("");
   const [credentialType, setCredentialType] = useState("");
   const [registrationNotes, setRegistrationNotes] = useState("");
+  const [registrationConsent, setRegistrationConsent] = useState(false);
   const [verificationDrafts, setVerificationDrafts] = useState({});
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState("");
@@ -81,7 +82,7 @@ export default function ReviewerCredentialPanel() {
 
   const register = async () => {
     const selectedUserId = reviewerUserId || manualUserId.trim();
-    if (!selectedUserId || credentialReference.trim().length < 2 || !credentialType.trim()) return;
+    if (!selectedUserId || credentialReference.trim().length < 2 || !credentialType.trim() || !registrationConsent) return;
     setSaving("register");
     setError("");
     setNotice("");
@@ -92,10 +93,12 @@ export default function ReviewerCredentialPanel() {
         credentialReference: credentialReference.trim(),
         credentialType: credentialType.trim(),
         registrationNotes: registrationNotes.trim(),
+        registrationConsent: true,
       });
       setCredentialReference("");
       setCredentialType("");
       setRegistrationNotes("");
+      setRegistrationConsent(false);
       setNotice(isAr
         ? "سُجّل المؤهل بحالة «بانتظار التحقق». لا يمكن استخدامه لاتخاذ قرار بعد."
         : "Credential registered as pending. It cannot support a review decision yet.");
@@ -212,15 +215,19 @@ export default function ReviewerCredentialPanel() {
                 <label className={labelClass}>{isAr ? "ملاحظات التسجيل (اختياري)" : "Registration notes (optional)"}</label>
                 <textarea value={registrationNotes} onChange={(e) => setRegistrationNotes(e.target.value)} className={inputClass} rows={2} />
               </div>
+              <label className="sm:col-span-2 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
+                <input type="checkbox" checked={registrationConsent} onChange={(e) => setRegistrationConsent(e.target.checked)} className="mt-0.5" />
+                <span>{isAr ? "أؤكد أن المختص وافق صراحةً على تسجيل مرجع مؤهله وربطه بحسابه للتحقق المستقل." : "I confirm that the professional has explicitly agreed to have this credential reference registered against their account for independent verification."}</span>
+              </label>
             </div>
-            <button type="button" onClick={register} disabled={saving === "register" || !(reviewerUserId || manualUserId.trim()) || credentialReference.trim().length < 2 || !credentialType.trim()} className="mt-3 inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+            <button type="button" onClick={register} disabled={saving === "register" || !(reviewerUserId || manualUserId.trim()) || credentialReference.trim().length < 2 || !credentialType.trim() || !registrationConsent} className="mt-3 inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
               {saving === "register" ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Plus className="w-4 h-4 me-2" />}
               {isAr ? "تسجيل بانتظار التحقق" : "Register as pending"}
             </button>
             <p className="mt-2 text-[10px] text-muted-foreground">
               {isAr
-                ? "سيتم جلب الاسم والبريد من حساب Base44. لا يوضع أي مؤهل بحالة موثّق عند التسجيل."
-                : "Name and email are resolved from the Base44 account. Registration never marks a credential as verified."}
+                ? "سيتم جلب الاسم والبريد من حساب Base44. هذا تأكيد تسجيل بموافقة المختص؛ يبقى المؤهل بانتظار تحقق مستقل من مسؤول آخر."
+                : "Name and email are resolved from the Base44 account. This records the administrator's consent attestation; the credential remains pending until a different administrator verifies it."}
             </p>
           </div>
 

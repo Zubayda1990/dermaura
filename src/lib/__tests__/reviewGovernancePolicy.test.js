@@ -5,6 +5,7 @@ import {
   hasCurrentEvidenceOutcome,
   hasVerifiedFinalApproval,
   canIndependentlyVerifyCredential,
+  credentialRegistrationTarget,
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
@@ -46,8 +47,14 @@ const verifiedCredential = {
   credential_reference: "LIC-12345",
   verification_status: "verified",
   registered_by_user_id: "user-registration-admin",
+  registration_consent: true,
+  registration_consent_at: "2026-11-19T09:00:00.000Z",
+  registration_consent_method: "admin_attestation",
+  registration_consent_recorded_by_user_id: "user-registration-admin",
   verified_by_user_id: "user-independent-admin",
   verified_at: "2026-11-19T10:00:00.000Z",
+  verification_source: "Official professional registry",
+  verification_notes: "Matched licence number and current registration status.",
 };
 
 const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
@@ -212,6 +219,15 @@ describe("protected reviewer credential policy", () => {
     ["missing verifier", { verified_by_user_id: "" }],
     ["self verified", { verified_by_user_id: user.id }],
     ["missing verification time", { verified_at: "" }],
+    ["missing verification source", { verification_source: "" }],
+    ["short verification notes", { verification_notes: "checked" }],
+    ["missing consent", { registration_consent: false }],
+    ["missing consent timestamp", { registration_consent_at: "" }],
+    ["consent actor mismatch", { registration_consent_recorded_by_user_id: "another-actor" }],
+    ["missing consent method", { registration_consent_method: "" }],
+    ["self-submission registered by another account", { registration_consent_method: "professional_self_submission" }],
+    ["admin attestation registered by reviewer", { registration_consent_method: "admin_attestation", registered_by_user_id: user.id, registration_consent_recorded_by_user_id: user.id }],
+    ["verifier is registrar", { verified_by_user_id: "user-registration-admin" }],
   ])("rejects credential mismatch: %s", (_label, patch) => {
     expect(credentialMatchesReviewer({
       credential: { ...verifiedCredential, ...patch },
@@ -498,8 +514,14 @@ describe("credential-bound evidence preparation", () => {
       credential_reference: "ref-cosmetic_scientist",
       verification_status: "verified",
       registered_by_user_id: "registrar-1",
+      registration_consent: true,
+      registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation",
+      registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "independent-verifier-1",
       verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry",
+      verification_notes: "Matched licence number and current registration status.",
     };
     const credentials = [activeCredential];
     expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", credentials)).toBe(true);
@@ -526,13 +548,19 @@ describe("current reviewer credential registry controls decision validity", () =
       id: "credential-dermatologist", reviewer_user_id: "user-dermatologist",
       discipline: "dermatologist", credential_reference: "ref-dermatologist",
       verification_status: "verified", registered_by_user_id: "registrar-1",
+      registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry", verification_notes: "Matched licence and current status.",
     },
     {
       id: "credential-cosmetic_scientist", reviewer_user_id: "user-cosmetic_scientist",
       discipline: "cosmetic_scientist", credential_reference: "ref-cosmetic_scientist",
       verification_status: "verified", registered_by_user_id: "registrar-2",
+      registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-2",
       verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry", verification_notes: "Matched licence and current status.",
     },
   ];
   const notes = [
@@ -549,6 +577,112 @@ describe("current reviewer credential registry controls decision validity", () =
     expect(reviewerQueueClaims([{ ...multiRoleClaim, status: "in_review" }], notes, ["cosmetic_scientist"], revoked)
       .map((claim) => claim.claim_id)).toEqual(["ZG-TEST-001"]);
   });
+
+  it.each([
+    ["missing consent", { registration_consent: false }],
+    ["missing consent timestamp", { registration_consent_at: "" }],
+    ["consent actor mismatch", { registration_consent_recorded_by_user_id: "other-registrar" }],
+    ["wrong self-submission provenance", { registration_consent_method: "professional_self_submission" }],
+    ["missing verification source", { verification_source: "" }],
+    ["missing verification notes", { verification_notes: "" }],
+    ["verifier is registrar", { verified_by_user_id: "registrar-2" }],
+  ])("does not count a prior decision when the linked credential has %s", (_label, patch) => {
+    const invalidCredentials = activeCredentials.map((item) =>
+      item.discipline === "cosmetic_scientist" ? { ...item, ...patch } : item
+    );
+    expect(pendingVerifiedRoles(multiRoleClaim, notes, invalidCredentials)).toEqual(["cosmetic_scientist"]);
+    expect(verifiedFinalStatusFor(multiRoleClaim, notes, invalidCredentials)).toBeNull();
+  });
 });
 
+});
+
+describe("reviewer credential self-registration and consent boundary", () => {
+  it("allows an authenticated professional to register only their own account", () => {
+    expect(credentialRegistrationTarget(
+      { id: "professional-1", role: "user" },
+      "professional-1"
+    )).toEqual({
+      allowed: true,
+      reviewerUserId: "professional-1",
+      mode: "professional_self_submission",
+    });
+    expect(credentialRegistrationTarget(
+      { id: "professional-1", role: "user" },
+      "another-user"
+    ).allowed).toBe(false);
+    expect(credentialRegistrationTarget(
+      { id: "professional-1", role: "user" },
+      ""
+    )).toEqual({
+      allowed: true,
+      reviewerUserId: "professional-1",
+      mode: "professional_self_submission",
+    });
+  });
+
+  it("allows an administrator to register another account only as an attested submission", () => {
+    expect(credentialRegistrationTarget(
+      { id: "admin-1", role: "admin" },
+      "professional-1"
+    )).toEqual({
+      allowed: true,
+      reviewerUserId: "professional-1",
+      mode: "admin_attestation",
+    });
+    expect(credentialRegistrationTarget(
+      { id: "admin-1", role: "admin" },
+      "admin-1"
+    ).mode).toBe("professional_self_submission");
+    expect(credentialRegistrationTarget(
+      { id: "admin-1", role: "admin" },
+      ""
+    ).allowed).toBe(false);
+  });
+
+  it("allows a separate administrator to verify a professional's self-submitted credential", () => {
+    const selfSubmitted = {
+      reviewer_user_id: "professional-1",
+      registered_by_user_id: "professional-1",
+      registration_consent: true,
+      registration_consent_at: "2026-12-03T10:00:00.000Z",
+      registration_consent_method: "professional_self_submission",
+      registration_consent_recorded_by_user_id: "professional-1",
+    };
+    expect(canIndependentlyVerifyCredential(selfSubmitted, {
+      id: "admin-1",
+      role: "admin",
+    })).toBe(true);
+    expect(canIndependentlyVerifyCredential(selfSubmitted, {
+      id: "professional-1",
+      role: "user",
+    })).toBe(false);
+    expect(canIndependentlyVerifyCredential({
+      ...selfSubmitted,
+      registration_consent: false,
+    }, { id: "admin-2", role: "admin" })).toBe(false);
+  });
+
+  it("supports an administrator's explicit consent attestation only with a third-party verifier", () => {
+    const adminAttested = {
+      reviewer_user_id: "professional-2",
+      registered_by_user_id: "admin-registrar",
+      registration_consent: true,
+      registration_consent_at: "2026-12-03T10:00:00.000Z",
+      registration_consent_method: "admin_attestation",
+      registration_consent_recorded_by_user_id: "admin-registrar",
+    };
+    expect(canIndependentlyVerifyCredential(adminAttested, {
+      id: "admin-verifier",
+      role: "admin",
+    })).toBe(true);
+    expect(canIndependentlyVerifyCredential(adminAttested, {
+      id: "admin-registrar",
+      role: "admin",
+    })).toBe(false);
+    expect(canIndependentlyVerifyCredential(adminAttested, {
+      id: "professional-2",
+      role: "user",
+    })).toBe(false);
+  });
 });

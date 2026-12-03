@@ -2,22 +2,43 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import { Sparkles, User, AlertTriangle } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { formatClinicProblemSolverReply } from "@/lib/clinicProblemSolverResult";
 
 const FAILED = ["failed", "error"];
 
-function toolLabel(call) {
-  const proj = call.display_projection || {};
-  const failed = FAILED.includes(call.status);
-  if (proj.label || proj.active_label) {
-    return failed ? proj.error_label || proj.label : proj.label || call.name;
+function toolLabel(call, lang) {
+  const name = String(call.name || call.tool || call.tool_name || call.function?.name || "").trim().toLowerCase();
+  if (name === "runclinicproblemsolver") {
+    return lang === "ar" ? "تم التحقق من مسار القرار" : "Decision route checked";
   }
-  return call.name;
+  const projection = call.display_projection || {};
+  const failed = FAILED.includes(String(call.status || "").toLowerCase());
+  if (projection.label || projection.active_label) {
+    return failed
+      ? projection.error_label || projection.label
+      : projection.label || call.name;
+  }
+  return call.name || call.tool || name;
 }
 
-export default function ChatMessage({ message }) {
+export default function ChatMessage({
+  message,
+  requireGovernedRoute = false,
+  governedRoute = null,
+  question = "",
+}) {
   const { lang } = useLanguage();
   const isUser = message.role === "user";
-  const failed = (message.tool_calls || []).some((c) => FAILED.includes(c.status));
+  const failed = (message.tool_calls || []).some((call) =>
+    FAILED.includes(String(call.status || "").toLowerCase())
+  );
+  const responseText = requireGovernedRoute
+    ? !governedRoute
+      ? (lang === "ar"
+          ? "تم حجب الرد لأن التحقق المركزي لم يكتمل أو لم يُسجّل بنجاح."
+          : "The response was withheld because central verification did not complete successfully.")
+      : formatClinicProblemSolverReply(governedRoute, lang, question)
+    : message.content;
 
   return (
     <div className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
@@ -37,25 +58,28 @@ export default function ChatMessage({ message }) {
           <p className="whitespace-pre-wrap">{message.content}</p>
         ) : (
           <div className="prose prose-sm max-w-none prose-p:my-2 prose-ul:my-2 prose-li:my-0.5 prose-headings:my-2 prose-strong:text-foreground">
-            <ReactMarkdown>{message.content || ""}</ReactMarkdown>
+            <ReactMarkdown>{responseText || ""}</ReactMarkdown>
           </div>
         )}
 
         {(message.tool_calls || []).length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {message.tool_calls.map((call, i) => (
-              <span
-                key={i}
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${
-                  FAILED.includes(call.status)
-                    ? "bg-destructive/10 text-destructive"
-                    : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {FAILED.includes(call.status) && <AlertTriangle className="w-3 h-3" />}
-                {toolLabel(call)}
-              </span>
-            ))}
+            {message.tool_calls.map((call, index) => {
+              const isFailed = FAILED.includes(String(call.status || "").toLowerCase());
+              return (
+                <span
+                  key={index}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] ${
+                    isFailed
+                      ? "bg-destructive/10 text-destructive"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {isFailed && <AlertTriangle className="w-3 h-3" />}
+                  {toolLabel(call, lang)}
+                </span>
+              );
+            })}
           </div>
         )}
 

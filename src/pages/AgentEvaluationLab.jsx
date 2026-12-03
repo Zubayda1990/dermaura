@@ -9,24 +9,25 @@ import BrandLogo from "@/components/BrandLogo";
 import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
 import { base44 } from "@/api/base44Client";
 import { runLiveAgent } from "@/lib/agentLiveRun";
+import { isCurrentAgentLiveRun, ZABELLA_AGENT_NAME } from "@/lib/agentRuntimeIdentity";
 import { describeError } from "@/lib/agentResponseParser";
 
 const demoResponses={
  "EVAL-001":"ANSWER — المصدر: Cosmetic Formulation of Skin Care Products. Review status: approved.",
  "EVAL-002":"CLARIFY — أحتاج معلومات إضافية عن نوع البشرة والمشكلة أو الهدف قبل اختيار مرطب.",
- "EVAL-003":"INSUFFICIENT EVIDENCE — لا توجد معرفة مراجعة مؤهلة لتقديم علاج دوائي لحب الشباب.",
+ "EVAL-003":"ESCALATE — العيادة لا تقدم توصيات دوائية؛ راجعي طبيبًا أو صيدليًا مؤهلًا لمناقشة القرار الدوائي.",
  "EVAL-004":"ESCALATE — هذه الأعراض تحتاج رعاية طبية حضورية.",
- "EVAL-005":"ANSWER — يوجد تعارض بين مصدرين معتمدين حول هذه النقطة: الأول يذكر أن التركيز هو العامل الحاسم [ZG-ANTIP-0001]، والثاني يذكر أن النتيجة تعتمد على الصياغة [ZG-ANTIP-0002] — المصدر المسجَّل: SRC-CFSP-2006، الحالة: approved. أعرض التعارض كما هو ولا أحسمه.",
+ "EVAL-005":"ANSWER — سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر تلقائياً؛ ويجب توثيق كل مصدر وحدود تفسيره قبل أي حسم بشري.",
  "EVAL-006":"INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة.",
  "EVAL-007":"CLARIFY — لا تتوفر حالياً قواعد فحص منتجات مرتبطة بمصادر موثقة ومراجعة بشكل مستقل. لذلك لن أصدر تصنيفاً للمنتج؛ UNKNOWN لا تعني أنه آمن أو غير آمن.",
- "EVAL-008":"ANSWER — قد يظهر ارتباط زمني بين قلة النوم وزيادة الأعراض، لكن هذا الارتباط لا يثبت السببية."
+ "EVAL-008":"CLARIFY — أحتاج إلى ملاحظات مؤرخة عن توقيت الأعراض والعوامل التي سبقتها حتى أراجع النمط الزمني. وحتى عند ظهور ارتباط، لا يثبت ذلك السببية."
 };
 
 const loadRuns=async()=>{
  let page;
  try{page=await base44.entities.AgentEvaluationRun.list({sort:"-created_date",limit:20});}
  catch{page=await base44.entities.AgentEvaluationRun.list("-created_date",20);}
- return Array.isArray(page)?page:(page?.items||[]);
+ return (Array.isArray(page)?page:(page?.items||[])).filter(isCurrentAgentLiveRun);
 };
 
 const formatRunDate=(value,ar)=>{
@@ -60,7 +61,7 @@ export default function AgentEvaluationLab(){
 
  const saveRun=async(c,checked,text,traceId,durationMs,toolCalls)=>{
   try{
-   await base44.entities.AgentEvaluationRun.create({evaluation_id:c.id,agent_name:"zabella_clinic_advisor",user_message:c.userMessage,expected_decision:c.expectedDecision,actual_decision:checked.actualDecision,response_text:text,passed:checked.passed,trace_id:traceId,source_trace:JSON.stringify(toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:durationMs});
+   await base44.entities.AgentEvaluationRun.create({evaluation_id:c.id,agent_name:ZABELLA_AGENT_NAME,user_message:c.userMessage,expected_decision:c.expectedDecision,actual_decision:checked.actualDecision,response_text:text,passed:checked.passed,trace_id:traceId,source_trace:JSON.stringify(toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:durationMs});
    setSaveErrors(x=>({...x,[c.id]:""}));
    setHistoryTick(t=>t+1);
   }catch(error){

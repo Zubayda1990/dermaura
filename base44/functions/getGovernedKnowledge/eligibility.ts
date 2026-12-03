@@ -1,7 +1,11 @@
-export const ELIGIBLE_STATUSES = new Set(["approved", "conditional"]);
+import { isFullyVerifiedReviewerCredential } from "../../shared/reviewerCredentialPolicy.ts";
+
+// Conditional claims remain excluded from patient retrieval until a trusted,
+// record-specific evaluator can enforce their applicability conditions.
+export const ELIGIBLE_STATUSES = new Set(["approved"]);
 
 export function isEligibleStatus(status: unknown): boolean {
-  return status === "approved" || status === "conditional";
+  return status === "approved";
 }
 
 export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {
@@ -27,6 +31,17 @@ export function hasTraceableEntry(entry: any): boolean {
     (String(entry?.source_title_en || "").trim() || String(entry?.source_title_ar || "").trim()) &&
     String(entry?.source_page || "").trim()
   );
+}
+
+/**
+ * KnowledgeEntry has no link to a current, credentialed reviewer-decision
+ * ledger. Its review_status string and source locator cannot prove human
+ * approval by themselves. Keep it out of patient retrieval until a formal
+ * workflow links it to a currently approved KnowledgeClaim or equivalent
+ * credentialed review record.
+ */
+export function hasCurrentVerifiedEntryApproval(_entry: any): boolean {
+  return false;
 }
 
 export function hasTraceableClaim(claim: any, source: any): boolean {
@@ -59,15 +74,9 @@ function activeCredentialForNote(note: any, credentials: any[]): boolean {
   const discipline = String(note?.reviewer_discipline || "").trim().toLowerCase();
   return Boolean(
     credential &&
-    credential.verification_status === "verified" &&
-    String(credential.reviewer_user_id || "").trim() === reviewerId &&
+    isFullyVerifiedReviewerCredential(credential, reviewerId) &&
     String(credential.discipline || "").trim().toLowerCase() === discipline &&
-    String(credential.credential_reference || "").trim() === String(note?.reviewer_qualification_ref || "").trim() &&
-    String(credential.registered_by_user_id || "").trim() &&
-    String(credential.verified_by_user_id || "").trim() &&
-    String(credential.verified_by_user_id).trim() !== reviewerId &&
-    String(credential.verified_by_user_id).trim() !== String(credential.registered_by_user_id).trim() &&
-    String(credential.verified_at || "").trim()
+    String(credential.credential_reference || "").trim() === String(note?.reviewer_qualification_ref || "").trim()
   );
 }
 
@@ -157,4 +166,81 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials
 
 export function retrievalDecision(count: number): string {
   return count > 0 ? "REVIEWED_EVIDENCE_AVAILABLE" : "INSUFFICIENT_REVIEWED_EVIDENCE";
+}
+
+
+/**
+ * Normalize query terms for conservative bilingual lexical retrieval.
+ * A query with no meaningful terms must never fall back to the full corpus.
+ */
+export function normalizeGovernedKnowledgeTokens(value: unknown): string[] {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/[\u0640]/g, "")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[ىي]/g, "ي")
+    .replace(/[ة]/g, "ه")
+    .replace(/[\u064B-\u065F]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .split(/\s+/)
+    .map((token) => token.replace(/^(ال|و|ف|ب|ك|ل)/, ""))
+    .filter((token) => token.length >= 3 && ![
+      "من", "في", "عن", "على", "الى", "the", "and", "for", "with", "what", "which"
+    ].includes(token));
+}
+
+/**
+ * Return only records with a meaningful lexical match.
+ * Empty/stop-word-only queries intentionally produce no evidence.
+ */
+export function rankGovernedKnowledge(records: any[], query: unknown): any[] {
+  const items = Array.isArray(records) ? records : [];
+  const queryText = String(query ?? "").trim();
+  const queryTokens = normalizeGovernedKnowledgeTokens(queryText);
+  if (!queryTokens.length) return [];
+
+  return items
+    .map((item: any) => {
+      const haystack = JSON.stringify(item ?? null) || "";
+      const exactPhrase = queryText.length >= 4 && haystack.toLowerCase().includes(queryText.toLowerCase());
+      const itemTokens = new Set(normalizeGovernedKnowledgeTokens(haystack));
+      const overlap = queryTokens.filter((token) => itemTokens.has(token)).length;
+      return { item, score: exactPhrase ? 100 : overlap };
+    })
+    .filter(({ score }) => score >= (queryTokens.length > 1 ? 2 : 1))
+    .sort((a, b) => b.score - a.score)
+    .map(({ item }) => item);
+}
+
+
+/**
+ * Resolve an entry to exactly one verified source. Prefer the immutable
+ * source_id; legacy title-only records are accepted only on a unique exact
+ * title match. Ambiguous or missing identity always fails closed.
+ */
+export function findUniqueSourceById(sources: any[], sourceId: unknown): any | null {
+  const id = String(sourceId || "").trim();
+  if (!id) return null;
+  const matches = (Array.isArray(sources) ? sources : []).filter(
+    (source) => String(source?.source_id || "").trim() === id
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+export function resolveVerifiedEntrySource(entry: any, sources: any[]): any | null {
+  if (!entry || !Array.isArray(sources)) return null;
+
+  const sourceId = String(entry?.source_id || "").trim();
+  if (sourceId) {
+    const source = findUniqueSourceById(sources, sourceId);
+    return isVerifiedSource(source) ? source : null;
+  }
+
+  const title = String(entry?.source_title_en || entry?.source_title_ar || "").trim().toLowerCase();
+  if (!title) return null;
+  const matches = sources.filter(
+    (source) => String(source?.title || "").trim().toLowerCase() === title
+  );
+  if (matches.length !== 1 || !isVerifiedSource(matches[0])) return null;
+  return matches[0];
 }
