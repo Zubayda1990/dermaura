@@ -320,6 +320,12 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The first run at the preceding code head exposed two stale credential fixtures in `src/lib/governedKnowledgeEligibility.test.js`; these fixtures were updated with explicit consent provenance, and both workflows then passed on the exact head above.
 - PR #65 remains open, Draft, unmerged, and mergeable. The passed runs are evidence for this PR head only; they do not establish that the code is running in Base44.
 
+### Follow-up on Application CI run `47178823492`
+
+- Job `144512116136` failed at head `01520d5562d0ed46eebca62a896f75b412087aa1` because two assertions in `src/lib/governedKnowledgeEligibility.test.js` supplied credential fixtures without the consent provenance and independent verification evidence required by the shared policy. The fixture corrections are already present in the current branch; no application-code change was needed in this follow-up.
+- Local validation on checkout `fcc74cc`: `npm ci` succeeded; `npm test` passed (21 files, 277 tests); `npm run lint` passed; `npm run build` passed. `npm run typecheck` reported 327 repository-wide diagnostics and is non-blocking in the Application CI workflow. `npm ci` reported 18 dependency advisories; no dependency changes were made.
+- No Base44 publish/deploy or production data changes were performed.
+
 ### Release boundary and next sequence
 
 - Base44 live was last observed at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; no merge, Base44 sync, publish/deploy, production schema change, or patient/knowledge/reviewer record mutation occurred in this validation.
