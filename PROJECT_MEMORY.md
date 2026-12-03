@@ -242,3 +242,47 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The current checked-out descendant `b376f95` contains the evaluation-contract corrections: source-conflict policy wording is recognized as answer substance, supported record citation formats are collected, and the independent `sources` matcher is present. No application-code change was needed in this follow-up.
 - Focused local validation: `npm test -- --run src/lib/__tests__/agentEvaluation.test.js` passed (44 tests). Governance CI run `47170056814` on `b376f9572ba7c6e7d41db3a05a9a773daf7d5462` passed tests, ESLint, build, protected Deno checks, and its informational repository TypeScript check. Application CI run `47170056759` on the same commit also passed.
 - This follow-up changed only project handoff documentation. No Base44 publish/deploy or production data change was performed.
+
+
+## 13. Verified readiness audit after PR #65 CI recovery — 2026-12-03
+
+### GitHub and validation state
+
+- GitHub `main` remains at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`.
+- PR #65 remains open, Draft, and unmerged on `feat/central-problem-solver-rebased-dec03`, head `98636a328d591f794d5868f7f27481bcc8c9a107`. It is reported mergeable. The PR has 27 changed files and no submitted reviews or inline review threads at this audit.
+- Exact-head **Application CI Validation** run `47173235090` and **Governance hardening checks** run `47173235211` both completed successfully.
+- The successful Governance workflow on the PR branch runs Deno checks over `problemSolverDecision.ts`, `clinicProblemSolverAgent.ts`, both central gateway functions, protected review functions, and governed retrieval functions. This is already included on the PR branch; do not duplicate the change.
+- The medication-advice regression is now aligned: EVAL-003 expects `ESCALATE` and a qualified clinician/pharmacist referral. The separate insufficient-evidence case remains distinct.
+- Both exact-head CI installs reported **18 npm audit advisories (7 moderate, 10 high, 1 critical)** during `npm ci`. This does not fail the current workflows and has not been remediated. Obtain the detailed `npm audit` report and assess compatible updates before changing dependency versions; do not run `npm audit fix --force` blindly.
+- PRs #62, #63, and #64 remain open Draft documentation-only PRs. Each changes only `PROJECT_MEMORY.md` and records historical CI/failure follow-up. They are not additional application fixes. Reconcile their unique historical information before deciding whether to close them as superseded; do not merge the three copies as a batch.
+
+### Base44 live state — read-only observation
+
+- The DermAura app reports `ready` at revision `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`, matching GitHub `main`, not PR #65. The code-owned gateway is therefore not confirmed in the live app.
+- App profile: Vite SPA, current backend runtime, custom auth enabled, backend functions entitlement available, and Workflows entitlement unavailable on the observed plan. Do not promise scheduled workflows/reminders as a currently available capability.
+- Base44's GitHub source connection is active, can push, and has its webhook enabled. Google Drive and Google Sheets connectors are active. Connection state does not by itself prove a fresh Drive search or a successful Sheets transaction.
+- The live `KnowledgeEntry` schema does not yet contain `source_id`; all 71 existing `KnowledgeEntry` records currently have no `source_id`. The live schema list does not contain `ProblemSolverTrace`. PR #65 adds the source-id field and the new trace entity on its branch. Confirm both after an authorized merge and Base44 synchronization; do not create production schema/data manually as a workaround.
+- No new central-agent production runtime test was performed during this audit. Do not treat GitHub CI as proof that the PR branch is running in Base44.
+
+### Live evidence-governance data snapshot — read only
+
+- `KnowledgeClaim`: 32 records — 7 currently marked `approved`, 25 `draft`.
+- The 7 approved claims all point to `SRC-CFSP-2006`. Five require the cosmetic-scientist discipline; two require both cosmetic-scientist and dermatologist review.
+- `ReviewerCredential`: 0 records. `ReviewNote`: 101 records, with no observed committed formal decisions, audit-log commitments, or evidence-outcome commitments in the queried fields. `ReviewLog`: 72 historical log records (71 claim records and 1 source record); a log entry alone is not a current credentialed reviewer decision.
+- Therefore the 7 approved labels do **not** currently satisfy the branch's stricter credentialed, current-round approval gate. Do not assume they are patient-retrievable merely because their status says `approved`; do not fabricate reviewer identities, qualifications, approvals, or credentials.
+- `KnowledgeEntry`: 71 records, all `Pending scientific review`. None has `source_id` populated.
+- `KnowledgeSource`: 6 records: 2 are `verified / internally_verified`; 1 is `verified` with identity status missing; 2 require access; 1 remains unverified with an external-corroboration/internal-identity gap. Only explicitly internally verified sources can satisfy the current source-identity gate.
+- `EvidencePreparation`: 26 records — 19 direct-evidence findings, 6 partial findings, 1 not found in the current file; 15 are marked sufficient for a complete claim. Evidence-preparation results are not reviewer approvals and do not change claim status.
+- `AgentEvaluationRun`: 29 existing records still name the legacy `zabella_clinic_advisor`; the latest observed record is from 2026-11-18. These historical evaluations are not a live acceptance test of the new code-owned gateway.
+- The current evidence/governance state means a safe patient-facing factual `ANSWER` may be withheld until qualified reviewer credentials, current formal decisions, complete traceable records, and approved source identity are established. This is an intentional fail-closed result, not a reason to weaken the gate.
+
+### Next safe sequence
+
+1. Complete human review of PR #65's full diff. Keep it Draft until the reviewer approves the architecture, authorization path, evidence gate, and release scope.
+2. After an authorized merge, verify the Base44 GitHub sync and the live `ProblemSolverTrace` / `KnowledgeEntry.source_id` schemas and deployed central functions. Checkpoint the Base44 state before any further Builder-side edit. Do not publish/deploy without a separate explicit release decision.
+3. Use the existing protected reviewer-credential workflow with real qualified reviewers and independent verification. The reviewer must not verify their own credential. No agent or coding assistant may invent or attest qualifications.
+4. Review the 71 pending knowledge entries and remaining source identity/access gaps through the established human workflow. Do not bulk-promote records or convert preparation notes into decisions.
+5. Only after the live schema/functions and human governance prerequisites are confirmed, run authenticated synthetic end-to-end tests for ANSWER, CLARIFY, INSUFFICIENT_EVIDENCE, ESCALATE, audit-failure handling, and forbidden tool calls. Do not use real patient data in fixtures.
+6. Obtain the detailed npm audit report and remediate dependencies in a separate reviewable change. Keep Workflows-dependent features out of the release plan until the entitlement changes or an approved non-Workflows design is chosen.
+
+**Release boundary:** No PR was merged or closed, no Base44 publish/deploy was performed, no production schema or records were modified, and no reviewer credential or decision was created in this audit.
