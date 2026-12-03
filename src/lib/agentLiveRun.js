@@ -1,47 +1,103 @@
 import { base44 } from "@/api/base44Client";
 import { makeTraceId } from "@/lib/agentDecisionContract";
-import { describeError, waitForAssistantReply } from "@/lib/agentResponseParser";
+import {
+  formatClinicProblemSolverReply,
+  isCentralProblemSolverResult,
+} from "@/lib/clinicProblemSolverResult";
 
-export const ZABELLA_AGENT_NAME = "zabella_clinic_advisor";
+export const ZABELLA_AGENT_NAME = "zabella_code_problem_solver";
 export const LIVE_RUN_TIMEOUT_MS = 90000;
 
+function unwrapFunctionResult(value) {
+  let current = value;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (current?.data && typeof current.data === "object") {
+      current = current.data;
+      continue;
+    }
+    if (current?.result && typeof current.result === "object" && !current.decision) {
+      current = current.result;
+      continue;
+    }
+    break;
+  }
+  return current;
+}
+
+function buildToolTrace(result) {
+  const trace = [{
+    tool: "runClinicProblemSolver",
+    status: "completed",
+    outcome: String(result.outcome || result.decision || ""),
+  }];
+
+  const allowedInternalTools = new Set(["getAgentContext", "getGovernedKnowledge"]);
+  if (Array.isArray(result.internal_tool_trace)) {
+    for (const event of result.internal_tool_trace) {
+      const tool = String(event?.tool || "").trim();
+      const status = String(event?.status || "").trim().toLowerCase();
+      if (!allowedInternalTools.has(tool) || !["completed", "failed"].includes(status)) continue;
+      trace.push({
+        tool,
+        status,
+        ...(event?.outcome ? { outcome: String(event.outcome) } : {}),
+      });
+    }
+  }
+  return trace;
+}
+
+function inferLanguage(userMessage, language) {
+  if (String(language || "").toLowerCase() === "ar") return "ar";
+  if (String(language || "").toLowerCase() === "en") return "en";
+  return /[\\u0600-\\u06FF]/.test(String(userMessage || "")) ? "ar" : "en";
+}
+
 /**
- * Runs one real agent turn and returns the assistant text.
- * Never fakes a response: if the agent does not answer, this throws.
+ * Runs one authenticated code-owned agent turn. The AI Gateway may orchestrate
+ * the call, but only the validated central backend result supplies patient copy.
+ * No managed-agent conversation is created or persisted.
  */
-export async function runLiveAgent({ userMessage, metadata = {}, timeoutMs = LIVE_RUN_TIMEOUT_MS }) {
-  const traceId = makeTraceId("LIVE");
+export async function runLiveAgent({ userMessage, language }) {
+  const errorTraceId = makeTraceId("LIVE");
   const started = performance.now();
-  let phase = "create the conversation";
+  const question = String(userMessage || "").trim();
+  const responseLanguage = inferLanguage(question, language);
+
+  if (!question || question.length > 2500) {
+    const failure = new Error("A question between 1 and 2500 characters is required.");
+    failure.traceId = errorTraceId;
+    failure.durationMs = Math.round(performance.now() - started);
+    throw failure;
+  }
 
   try {
-    const conversation = await base44.agents.createConversation({
-      agent_name: ZABELLA_AGENT_NAME,
-      metadata: {
-        ...metadata,
-        trace_id: traceId,
-        run_mode: "live",
-      },
+    const response = await base44.functions.invoke("runClinicProblemSolverAgent", {
+      question,
+      language: responseLanguage,
     });
+    const result = unwrapFunctionResult(response);
 
-    phase = "send the user message";
-    await base44.agents.addMessage(conversation, { role: "user", content: userMessage });
-
-    phase = "wait for the assistant reply";
-    const reply = await waitForAssistantReply(conversation.id, { timeoutMs });
+    if (
+      result?.agent_runtime !== "code_owned_ai_gateway" ||
+      !isCentralProblemSolverResult(result)
+    ) {
+      throw new Error("The code-owned agent returned no valid central decision.");
+    }
 
     return {
-      conversationId: conversation.id,
-      traceId,
-      text: reply.text || "",
-      toolCalls: reply.toolCalls || [],
+      conversationId: null,
+      traceId: String(result.trace_id),
+      text: formatClinicProblemSolverReply(result, responseLanguage, question),
+      result,
+      toolCalls: buildToolTrace(result),
       durationMs: Math.round(performance.now() - started),
     };
   } catch (error) {
     const failure = new Error(
-      `Live run failed while trying to ${phase} (trace ${traceId}): ${describeError(error)}`
+      `Code-owned agent run failed (trace ${errorTraceId}): ${String(error?.message || error || "Unknown error")}`
     );
-    failure.traceId = traceId;
+    failure.traceId = errorTraceId;
     failure.durationMs = Math.round(performance.now() - started);
     throw failure;
   }
