@@ -2,9 +2,9 @@ const ALLOWED_DECISIONS = new Set(["ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE",
 
 function cleanText(value) {
   return String(value ?? "")
-    .replace(/\\[object Object\\]/g, " ")
-    .replace(/[ \\t]+\\n/g, "\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/\[object Object\]/g, " ")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
@@ -112,10 +112,10 @@ function formatEvidenceItem(item, ar) {
   const citation = ar
     ? `المصدر: ${cleanText(item.record_id)} — ${cleanText(item.source_title)}، ${cleanText(item.source_locator)} (الحالة: approved)`
     : `Source: ${cleanText(item.record_id)} — ${cleanText(item.source_title)}, ${cleanText(item.source_locator)} (status: approved)`;
-  return [statement, ...notes, citation].join("\\n\\n");
+  return [statement, ...notes, citation].join("\n\n");
 }
 
-const CONFLICT_QUESTION = /(?:\\bconflict\\b|\\bdisagree(?:ment|d)?\\b|\\bdiffer(?:ence|ent)\\b|تعارض|متعارض|اختلف|اختلاف|مختلف)/i;
+const CONFLICT_QUESTION = /(?:\bconflict\b|\bdisagree(?:ment|d)?\b|\bdiffer(?:ence|ent)\b|تعارض|متعارض|اختلف|اختلاف|مختلف)/i;
 
 /**
  * Produces patient-facing copy exclusively from the validated deterministic
@@ -169,5 +169,5 @@ export function formatClinicProblemSolverReply(result, language = "en", question
   output.push(ar
     ? "هذه معلومات تثقيفية عامة وليست تشخيصًا أو خطة علاج."
     : "This is general educational information, not a diagnosis or treatment plan.");
-  return output.join("\\n\\n");
+  return output.join("\n\n");
 }
