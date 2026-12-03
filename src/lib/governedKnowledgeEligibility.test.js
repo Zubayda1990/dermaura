@@ -144,6 +144,8 @@ describe("governed knowledge eligibility", () => {
       registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1",
       verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry",
+      verification_notes: "Matched licence number and current registration status.",
     };
     const credentials = [credential];
     expect(hasCurrentVerifiedApproval(validClaim, [note], credentials)).toBe(true);
@@ -218,6 +220,7 @@ describe("governed knowledge eligibility", () => {
       registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
       registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry", verification_notes: "Matched licence and current status.",
     };
     const scientistCredential = {
       id: "credential-cosmetic_scientist", reviewer_user_id: "same-reviewer",
@@ -226,6 +229,7 @@ describe("governed knowledge eligibility", () => {
       registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
       registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-2",
       verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry", verification_notes: "Matched licence and current status.",
     };
     expect(hasCurrentVerifiedApproval(claim, [dermatologist, scientist, evidence], [dermatologistCredential, scientistCredential])).toBe(false);
     const separate = { ...scientist, reviewer_user_id: "reviewer-2" };
