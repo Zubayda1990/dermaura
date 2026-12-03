@@ -4,8 +4,10 @@ import {
   hasTraceableClaim,
   hasTraceableEntry,
   isEligibleStatus,
-  isVerifiedSource,
   retrievalDecision,
+  rankGovernedKnowledge,
+  findUniqueSourceById,
+  resolveVerifiedEntrySource,
 } from "./eligibility.ts";
 
 function text(value: unknown): string {
@@ -25,18 +27,15 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const base44 = createClientFromRequest(req);
-    // This function is intentionally callable by the anonymous patient-facing
-    // agent. It exposes only the curated, patient-facing whitelist below through
-    // service-role reads; raw knowledge entities remain admin-only under RLS.
-    // Authentication is not used as the evidence boundary here because the
-    // agent itself is configured for anonymous access.
-    // Anonymous demo sessions are supported by design: this function is the
-    // patient-facing evidence boundary, it returns only the whitelist built
-    // below, and it never reads or returns account-bound data. No gate below
-    // depends on who is asking — the release rules are identical for a guest
-    // and for a signed-in patient.
-    const sessionUser = await base44.auth.me().catch(() => null);
-
+    const user = await base44.auth.me().catch((error: any) =>
+      error?.status === 401 ? null : Promise.reject(error)
+    );
+    if (!user?.id) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    // This endpoint is called by the authenticated central Problem Solver.
+    // It exposes only the curated patient-facing whitelist through service-role
+    // reads; raw knowledge entities remain admin-only under RLS.
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
     const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
@@ -54,20 +53,17 @@ export default async function(req: Request): Promise<Response> {
     const sources = listItems(sourceResult);
     const reviewNotes = listItems(noteResult);
     const reviewerCredentials = listItems(credentialResult);
-    const sourceById = new Map<string, any>(sources.map((source: any): [string, any] => [text(source?.source_id), source]));
-    const sourceByTitle = new Map<string, any>(
-      sources
-        .filter((source: any) => text(source?.title))
-        .map((source: any): [string, any] => [text(source.title).toLowerCase(), source])
-    );
-
     const eligibleEntries = entries
-      .filter((entry: any) => {
-        if (!isEligibleStatus(entry?.review_status) || !hasTraceableEntry(entry)) return false;
-        const title = (text(entry?.source_title_en) || text(entry?.source_title_ar)).toLowerCase();
-        return isVerifiedSource(sourceByTitle.get(title));
-      })
       .map((entry: any) => ({
+        entry,
+        source: resolveVerifiedEntrySource(entry, sources),
+      }))
+      .filter(({ entry, source }: any) =>
+        isEligibleStatus(entry?.review_status) &&
+        hasTraceableEntry(entry) &&
+        Boolean(source)
+      )
+      .map(({ entry, source }: any) => ({
         record_type: "knowledge_entry",
         record_id: text(entry.knowledge_id),
         status: entry.review_status,
@@ -76,21 +72,21 @@ export default async function(req: Request): Promise<Response> {
         scientific_information: lang === "ar" ? text(entry.scientific_information_ar) : text(entry.scientific_information_en),
         practical_application: lang === "ar" ? text(entry.practical_application_ar) : text(entry.practical_application_en),
         safety_warnings: lang === "ar" ? text(entry.safety_warnings_ar) : text(entry.safety_warnings_en),
-        source_title: lang === "ar" ? (text(entry.source_title_ar) || text(entry.source_title_en)) : (text(entry.source_title_en) || text(entry.source_title_ar)),
+        source_title: text(source?.title),
         source_locator: text(entry.source_page),
       }));
 
     const eligibleClaims = claims
       .filter((claim: any) => {
         const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
-        const source = sourceById.get(sourceId);
+        const source = findUniqueSourceById(sources, sourceId);
         return isEligibleStatus(claim?.status) &&
           hasTraceableClaim(claim, source) &&
           hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials);
       })
       .map((claim: any) => {
         const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
-        const source = sourceById.get(sourceId);
+        const source = findUniqueSourceById(sources, sourceId);
         return ({
         record_type: "knowledge_claim",
         record_id: text(claim.claim_id),
@@ -122,63 +118,17 @@ export default async function(req: Request): Promise<Response> {
 
     const all = [...eligibleEntries, ...eligibleClaims];
 
-    // Retrieval is deliberately lexical and conservative: exact phrase matching
-    // is attempted first, then normalized token overlap. This avoids returning
-    // unrelated evidence while allowing natural Arabic/English question wording
-    // to find the reviewed record (e.g. "مضاد التعرق" vs "مضادات التعرق").
-    const normalizeForSearch = (value: string): string[] => {
-      return value
-        .toLowerCase()
-        .replace(/[\u0640]/g, "")
-        .replace(/[أإآ]/g, "ا")
-        .replace(/[ىي]/g, "ي")
-        .replace(/[ة]/g, "ه")
-        .replace(/[\u064B-\u065F]/g, "")
-        .replace(/[^\p{L}\p{N}]+/gu, " ")
-        .split(/\s+/)
-        .map((token) => token.replace(/^(ال|و|ف|ب|ك|ل)/, ""))
-        .filter((token) => token.length >= 3 && !["من", "في", "عن", "على", "الى", "the", "and", "for", "with", "what", "which"].includes(token));
-    };
-
-    const queryTokens = normalizeForSearch(query);
-    const filtered = queryTokens.length
-      ? all
-          .map((item: any) => {
-            const haystack = JSON.stringify(item);
-            const haystackLower = haystack.toLowerCase();
-            const exactPhrase = query.trim().length >= 4 && haystackLower.includes(query.trim().toLowerCase());
-            const itemTokens = new Set(normalizeForSearch(haystack));
-            const overlap = queryTokens.filter((token) => itemTokens.has(token)).length;
-            const score = exactPhrase ? 100 : overlap;
-            return { item, score };
-          })
-          .filter(({ score }) => score >= (queryTokens.length > 1 ? 2 : 1))
-          .sort((a, b) => b.score - a.score)
-          .map(({ item }) => item)
-      : all;
-
-    const approvedOrConditionalClaims = claims.filter((claim: any) => isEligibleStatus(claim?.status)).length;
+    // Retrieval is deliberately lexical and conservative. Queries without
+    // meaningful Arabic/English terms return no evidence; they never receive
+    // the full corpus as a fallback.
+    const filtered = rankGovernedKnowledge(all, query);
 
     return Response.json({
       decision: retrievalDecision(filtered.length),
-      access: {
-        mode: sessionUser?.id ? "authenticated" : "anonymous_demo",
-        read_only: true,
-        account_bound_data_used: false,
-      },
       counts: {
         eligible_entries: eligibleEntries.length,
         eligible_claims: eligibleClaims.length,
         returned: filtered.length,
-      },
-      // Counts only, so an empty answer can be explained honestly without
-      // releasing anything: withheld records are never returned, quoted or
-      // summarised by this function.
-      release_pipeline: {
-        approved_or_conditional_claims: approvedOrConditionalClaims,
-        released_claims: eligibleClaims.length,
-        withheld_claims: approvedOrConditionalClaims - eligibleClaims.length,
-        entries_pending_review: entries.filter((entry: any) => !isEligibleStatus(entry?.review_status)).length,
       },
       evidence: filtered.slice(0, 40),
       governance: {
