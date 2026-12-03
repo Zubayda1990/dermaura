@@ -64,9 +64,10 @@ If this memory conflicts with live code, current Base44 state, or `AGENTS.md`, d
 - The legacy managed agent is `zabella_clinic_advisor`; on the PR #65 branch its configuration is retired, has no tools, disables anonymous access, and has platform memory disabled. Do not route patient requests through this managed agent.
 - `base44/functions/runClinicProblemSolverAgent/entry.ts` is the authenticated AI Gateway orchestration endpoint. It exposes exactly one permitted tool and returns only a validated central decision.
 - `base44/functions/runClinicProblemSolver/entry.ts` is the deterministic decision gateway. It authenticates the caller, evaluates safety/context, invokes governed retrieval, and commits a `ProblemSolverTrace` before releasing an answer.
-- `base44/functions/getGovernedKnowledge/entry.ts` is independently authenticated and is callable directly by signed-in users. It returns only exact-`approved`, traceable `KnowledgeClaim` records with current credentialed multidisciplinary approval. `conditional` claims and all legacy `KnowledgeEntry` records are excluded at this endpoint.
-- `base44/functions/record-review-action/entry.ts` owns reviewer credential registration, independent verification, reviewer queue access, formal decisions, reopening, and status reconciliation.
-- `base44/functions/getAgentContext/entry.ts` authenticates the requester, derives the user from `base44.auth.me()`, and queries the caller's own `SkinProfile`, `SkinFactorLog`, and `SymptomLog` records when invoked by the central gateway.
+- `base44/functions/getGovernedKnowledge/entry.ts` is independently authenticated and callable directly by signed-in users. It allows only exact-`approved` `KnowledgeClaim` records with current credentialed multidisciplinary approval and verified source evidence. Conditional claims and all legacy `KnowledgeEntry` records are excluded at this endpoint.
+- `base44/functions/record-review-action/index.ts` owns reviewer credential registration, independent verification, reviewer queue access, formal decisions, reopening, and status reconciliation. Direct client writes to reviewer credentials, review notes, and review logs are disabled by entity RLS.
+- `base44/functions/getAgentContext/entry.ts` authenticates the requester, derives the user from `base44.auth.me()`, and queries the caller's own `SkinProfile`, `SkinFactorLog`, and `SymptomLog` records only when the central gateway needs personal context.
+- The AI Gateway is an orchestration layer, not the source of patient-facing science. It is restricted to one central tool call and receives only the decision/trace result from that tool; deterministic formatting builds the patient reply.
 - Other backend functions and entities must be inspected before changing behavior. Do not infer unlisted APIs or schemas.
 
 ### Existing data entities relevant to personalization
@@ -93,7 +94,7 @@ The current agent configuration requires the following:
 ### Verified current state at the PR #65 branch
 
 - The retired managed-agent configuration has `memory_config.enabled: false` and `include_other_conversation_context: false`.
-- The code-owned Assistant UI holds messages in React component state for the active page session; PR #65 routes requests through the central gateway instead of managed-agent conversation persistence.
+- The code-owned Assistant UI holds messages in React component state for the active page session; it does not load or persist managed-agent conversation history through PR #65.
 - `getAgentContext` retrieves user-owned structured context for a signed-in user. It is not a separate preference-memory feature and is not evidence for clinical claims.
 - No `CarePreferenceMemory` entity or completed user-facing communication-preference memory-management feature is implemented.
 
@@ -417,3 +418,11 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - No merge, Base44 sync/publish/deploy, production schema mutation, patient data change, knowledge status change, reviewer credential creation, or formal decision was performed.
 
 **Remaining gate:** human review of the complete 36-file PR diff; then authorized merge approval; then a separate, verified Base44 synchronization and authenticated synthetic end-to-end runtime test. Do not treat green CI as production readiness.
+
+
+## 23. Architecture handoff correction — 2026-12-03
+
+- Reconciled the opening architecture map with the PR #65 implementation: the previous managed-agent tools `getGovernedKnowledge`, `getAgentContext`, and `screenTonightProduct` are not configured tools on the branch. The legacy managed-agent configuration is retired.
+- The supported patient route is `Assistant.jsx` → `runLiveAgent` → authenticated `runClinicProblemSolverAgent` → one tool call to `runClinicProblemSolver` → authenticated `getGovernedKnowledge` when factual evidence is needed.
+- The AI Gateway is orchestration only. It does not generate patient-facing scientific content; the deterministic UI formatter releases validated approved evidence or a fixed audited governance response.
+- The Assistant message list is component state for the active page session, not persisted managed-agent conversation history. Structured profile context remains separate and is fetched only for questions requiring personal/temporal context.
