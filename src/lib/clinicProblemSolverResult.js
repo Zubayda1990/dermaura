@@ -21,10 +21,8 @@ function isApprovedEvidenceItem(item) {
     !hasText(item.source_locator)
   ) return false;
 
-  if (item.record_type === "knowledge_entry") {
-    return hasText(item.scientific_information) || hasText(item.practical_application);
-  }
-
+  // No client-side path may accept legacy KnowledgeEntry records. They lack
+  // a credentialed reviewer approval ledger and remain excluded from release.
   if (item.record_type === "knowledge_claim") {
     return Boolean(
       (hasText(item.claim_ar) || hasText(item.claim_en)) &&
@@ -82,13 +80,7 @@ function formatEvidenceItem(item, ar) {
   let statement = "";
   const notes = [];
 
-  if (item.record_type === "knowledge_entry") {
-    statement = cleanText(item.scientific_information || item.practical_application);
-    const topic = cleanText(item.topic);
-    if (topic && statement) statement = `**${topic}:** ${statement}`;
-    const warning = cleanText(item.safety_warnings);
-    if (warning) notes.push(ar ? `تنبيه مسجل: ${warning}` : `Recorded safety note: ${warning}`);
-  } else if (item.record_type === "knowledge_claim") {
+  if (item.record_type === "knowledge_claim") {
     // The permitted interpretation is the release boundary; broader claim
     // wording is never substituted for it.
     statement = cleanText(item.permitted_interpretation);
