@@ -56,6 +56,7 @@ const CompetitionDeck = lazy(() => import('@/pages/CompetitionDeck'));
 const CompetitionCommandCenter = lazy(() => import('@/pages/CompetitionCommandCenter'));
 const AgentControlRoom = lazy(() => import('@/pages/AgentControlRoom'));
 const AgentEvaluationLab = lazy(() => import('@/pages/AgentEvaluationLab'));
+const AIArchitecture = lazy(() => import('@/pages/AIArchitecture'));
 const DailyCare = lazy(() => import('@/pages/DailyCare'));
 const Reminders = lazy(() => import('@/pages/Reminders'));
 const TonightLab = lazy(() => import('@/pages/TonightLab'));
@@ -169,6 +170,7 @@ const AuthenticatedApp = () => {
               <Route path="/competition-command" element={<CompetitionCommandCenter />} />
               <Route path="/agent-control-room" element={<AgentControlRoom />} />
               <Route path="/agent-evaluation-lab" element={<AgentEvaluationLab />} />
+              <Route path="/ai-architecture" element={<AIArchitecture />} />
               <Route path="/daily-care" element={<DailyCare />} />
               <Route path="/reminders" element={<Reminders />} />
               <Route path="/tonight-lab" element={<TonightLab />} />
