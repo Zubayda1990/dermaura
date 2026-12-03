@@ -41,6 +41,7 @@ Zabella is designed to provide skincare education grounded in reviewed evidence.
 ### Claim review and approval are human-governed
 
 - Never promote, approve, conditionally approve, reject, or otherwise change a knowledge claim's review status automatically.
+- Legacy `KnowledgeEntry` records do not yet have a formal credentialed reviewer-decision ledger or a link to a current `KnowledgeClaim`. Never release them to patient retrieval based only on `review_status`, source title, or page locator. The backend retrieval route, central answer filter, and client release gate must all exclude them until a formal workflow links them to a current approved `KnowledgeClaim` or an equivalent current-round credentialed decision with verified source evidence.
 - Never edit a claim's scientific wording, evidence, source locator, safety limitation, reviewer decision, or approval status unless the user explicitly asks for that specific change and the required qualified human review remains intact.
 - Required reviewer disciplines must be derived from the current governance fields `reviewer_roles_required` and `reviewer_role_required`, deduplicated. Do not bypass a required discipline or treat one reviewer's decision as a substitute for another's.
 - A formal decision must be recorded through the protected `record-review-action` backend function. UI-supplied reviewer names and credential references are not proof of identity or qualification.

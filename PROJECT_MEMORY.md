@@ -381,3 +381,16 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Base44 live remains at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`. No merge, sync, publish/deploy, production schema mutation, patient data change, knowledge status change, reviewer credential, or formal review decision was performed.
 
 **Next gate:** review/approve the workflow run in GitHub if it presents the manual approval control; then complete a human review of PR #65. Only after an authorized merge should the Base44 schema/function sync and authenticated synthetic end-to-end testing proceed.
+
+
+## 20. KnowledgeEntry patient-release gate — 2026-12-03
+
+- Final review found that the legacy `KnowledgeEntry` schema has a simple `review_status` field and source metadata, but no current credentialed reviewer-decision ledger and no link to a `KnowledgeClaim` review round. Therefore an `approved` string alone cannot establish a qualified human approval.
+- Added `hasCurrentVerifiedEntryApproval` in `base44/functions/getGovernedKnowledge/eligibility.ts`, intentionally fail-closed until a formal entry review workflow exists. The patient retrieval endpoint excludes all KnowledgeEntry records and reports how many are held outside patient release.
+- Added defense in depth: `base44/shared/problemSolverDecision.ts` refuses KnowledgeEntry records even if a malformed retrieval response contains one, and `src/lib/clinicProblemSolverResult.js` independently rejects them at the client release boundary. Removed the KnowledgeEntry patient formatter path.
+- Regression tests now prove that an entry with `review_status: approved`, an internally verified source, a page locator, and educational text is still rejected without credentialed reviewer approval. Positive ANSWER fixtures now use formally reviewed KnowledgeClaim records.
+- Exact code head `4417b14617743e22ec60b1515a2112bad4930e04` passed **Application CI Validation** run `47184469348` and **Governance hardening checks** run `47184469363`. Both unit test suites, ESLint, and production build passed; Governance Deno checks for protected review/retrieval functions passed; frontend/repository-wide TypeScript diagnostic steps completed as configured.
+- This is a release restriction, not a change to existing records: no KnowledgeEntry or KnowledgeClaim status was modified. Entries may remain available for restricted administration/source preparation, but patient-facing factual release must use current approved KnowledgeClaim records until an equivalent credentialed entry workflow is implemented.
+- PR #65 remains open, Draft, unmerged, and mergeable. Base44 live remains on `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; no sync, publish/deploy, production schema mutation, patient data change, credential registration, or formal review decision was performed.
+
+**Next release gate:** complete a human review of the full PR diff, then obtain authorized merge approval; verify Base44 sync separately; test only with authenticated synthetic records. Do not bulk-promote the 71 legacy KnowledgeEntry records.
