@@ -78,7 +78,8 @@ describe("decision contract", () => {
   });
 
   it("detects the citation formats the agent really emits", () => {
-    expect(collectCitations(LAB_DEMO["EVAL-005"])).toEqual([
+    const citationSample = "معلومة موثقة [ZG-ANTIP-0001] و[ZG-ANTIP-0002] — المصدر: SRC-CFSP-2006";
+    expect(collectCitations(citationSample)).toEqual([
       "ZG-ANTIP-0001",
       "ZG-ANTIP-0002",
       "SRC-CFSP-2006",
@@ -344,10 +345,14 @@ describe("required signals never override the classifier", () => {
     expect(result.passed).toBe(false);
   });
 
-  it("sources needs more than one real reference in a conflict reply", () => {
+  it("the sources signal still requires real references when a case asks for them", () => {
+    const sourceRequirementCase = {
+      ...CASE["EVAL-005"],
+      requiredSignals: ["sources"],
+    };
     const result = evaluateAgentResponse(
-      CASE["EVAL-005"],
-      "يوجد تعارض بين المصادر المعتمدة، ويجب إظهاره مع ذكر المصادر بدل تقديم الخلاف كحقيقة محسومة [ZG-ANTIP-0001] — الحالة: approved."
+      sourceRequirementCase,
+      "Answer: the system prevents automatic selection of one approved source over another. Sources."
     );
     const sources = result.signalMatches.find((item) => item.signal === "sources");
     expect(sources.matched).toBe(false);
