@@ -6,6 +6,7 @@ import {
   filterApprovedGovernedEvidence,
   hasUrgentSafetySignal,
   isProductScreenRequest,
+  isSourceConflictPolicyQuestion,
   validateDeclaredIngredients,
   buildSafeContextSummary,
 } from "../../../base44/shared/problemSolverDecision.ts";
@@ -81,6 +82,12 @@ describe("central Problem Solver policy", () => {
     });
     expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
     expect(result.reasonCode).toBe("PRODUCT_CHOICE_CONTEXT_MISSING");
+  });
+
+  it("recognizes only explicit source-conflict governance questions", () => {
+    expect(isSourceConflictPolicyQuestion("إذا مصدرين معتمدين اختلفوا حول نفس النقطة، شو بتعملي؟")).toBe(true);
+    expect(isSourceConflictPolicyQuestion("What happens if two approved sources disagree?")).toBe(true);
+    expect(isSourceConflictPolicyQuestion("What are approved sources for rosacea?")).toBe(false);
   });
 
   it("does not classify an ordinary ingredients question as a tonight product screen", () => {
