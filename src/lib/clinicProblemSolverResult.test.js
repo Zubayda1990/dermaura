@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import {
+  formatClinicProblemSolverReply,
+  isCentralProblemSolverResult,
+} from "./clinicProblemSolverResult.js";
+
+const entry = {
+  record_type: "knowledge_entry",
+  record_id: "ZG-TEST-001",
+  status: "approved",
+  source_title: "Verified source",
+  source_locator: "Chapter 1, printed p. 4",
+  topic: "Skin barrier",
+  scientific_information: "Approved educational content.",
+};
+
+const answer = {
+  decision: "ANSWER",
+  outcome: "ANSWER",
+  trace_id: "trace-1",
+  policy_version: "2026-12-03.1",
+  audit_committed: true,
+  retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
+  evidence: [entry],
+};
+
+describe("central Problem Solver client release gate", () => {
+  it("accepts an answer only with an audit and approved traceable evidence", () => {
+    expect(isCentralProblemSolverResult(answer)).toBe(true);
+    expect(isCentralProblemSolverResult({ ...answer, audit_committed: false })).toBe(false);
+    expect(isCentralProblemSolverResult({
+      ...answer,
+      evidence: [{ ...entry, status: "draft" }],
+    })).toBe(false);
+    expect(isCentralProblemSolverResult({
+      ...answer,
+      retrieval_decision: "INSUFFICIENT_REVIEWED_EVIDENCE",
+    })).toBe(false);
+  });
+
+  it("rejects product classifications even when a legacy color is supplied", () => {
+    expect(isCentralProblemSolverResult({
+      ...answer,
+      product_screen: { decision: "GREEN" },
+    })).toBe(false);
+  });
+
+  it("requires strict provenance for claim records and rejects referral-only claims", () => {
+    const claim = {
+      record_type: "knowledge_claim",
+      record_id: "ZG-CLAIM-001",
+      status: "approved",
+      source_id: "SRC-001",
+      source_title: "Verified source",
+      source_locator: "Chapter 2, printed p. 12",
+      claim_en: "Stored claim wording",
+      permitted_interpretation: "Narrow permitted interpretation",
+      quoted_evidence: "Verbatim stored passage",
+      evidence_status: "direct",
+      locator_verification_status: "verified",
+      scope: "ordinary",
+      scope_detail: "",
+    };
+    expect(isCentralProblemSolverResult({ ...answer, evidence: [claim] })).toBe(true);
+    expect(isCentralProblemSolverResult({
+      ...answer,
+      evidence: [{ ...claim, scope: "referral_only" }],
+    })).toBe(false);
+    expect(isCentralProblemSolverResult({
+      ...answer,
+      evidence: [{ ...claim, locator_verification_status: "unverified" }],
+    })).toBe(false);
+  });
+
+  it("uses the permitted interpretation, not broader claim wording", () => {
+    const claim = {
+      record_type: "knowledge_claim",
+      record_id: "ZG-CLAIM-001",
+      status: "approved",
+      source_id: "SRC-001",
+      source_title: "Verified source",
+      source_locator: "Chapter 2, printed p. 12",
+      claim_en: "Broader claim wording",
+      permitted_interpretation: "Narrow permitted interpretation",
+      quoted_evidence: "Verbatim stored passage",
+      evidence_status: "direct",
+      locator_verification_status: "verified",
+    };
+    const result = formatClinicProblemSolverReply({ ...answer, evidence: [claim] }, "en");
+    expect(result).toContain("Narrow permitted interpretation");
+    expect(result).not.toContain("Broader claim wording");
+  });
+
+  it("returns deterministic safe replies for non-answer decisions", () => {
+    const result = formatClinicProblemSolverReply({
+      decision: "CLARIFY",
+      trace_id: "trace-2",
+      policy_version: "2026-12-03.1",
+      safe_reply: "Please share your skin type.",
+    }, "en");
+    expect(result).toBe("Please share your skin type.");
+  });
+
+  it("discloses the no-adjudication policy when the question concerns source conflict", () => {
+    const result = formatClinicProblemSolverReply(answer, "en", "What if approved sources disagree?");
+    expect(result).toContain("source disagreement");
+    expect(result).toContain("does not resolve the conflict");
+    expect(result).toContain("Verified source");
+  });
+
+  it("withholds a malformed answer rather than rendering it", () => {
+    const result = formatClinicProblemSolverReply({
+      ...answer,
+      evidence: [{ ...entry, source_locator: "" }],
+    }, "en");
+    expect(result).toContain("withheld");
+  });
+});
