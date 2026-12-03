@@ -141,7 +141,7 @@ describe("patient retrieval requires consented independently verified reviewers"
     evidence_quote_snapshot: claim.quoted_evidence,
     source_id: claim.primary_source_id,
     created_date: "2026-12-02T10:00:00.000Z",
-    note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\\nThe evidence supports the scoped test claim.",
+    note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\nThe evidence supports the scoped test claim.",
     evidence_preparation_snapshot: {
       claim_wording: claim.claim_en,
       source_id: claim.primary_source_id,
@@ -157,6 +157,29 @@ describe("patient retrieval requires consented independently verified reviewers"
 
   it("accepts a current self-submitted credential verified by a different administrator", () => {
     expect(hasCurrentVerifiedApproval(claim, [note], [credential])).toBe(true);
+  });
+
+
+  it("accepts an administrator-attested credential when a different administrator verifies it", () => {
+    const adminAttestedCredential = {
+      ...credential,
+      reviewer_user_id: "reviewer-test-2",
+      registered_by_user_id: "admin-registrar-1",
+      registration_consent_method: "admin_attestation",
+      registration_consent_recorded_by_user_id: "admin-registrar-1",
+      verified_by_user_id: "admin-verifier-2",
+    };
+    const adminAttestedNote = {
+      ...note,
+      reviewer_user_id: adminAttestedCredential.reviewer_user_id,
+      reviewer_credential_id: adminAttestedCredential.id,
+      reviewer_qualification_ref: adminAttestedCredential.credential_reference,
+    };
+    expect(hasCurrentVerifiedApproval(claim, [adminAttestedNote], [adminAttestedCredential])).toBe(true);
+    expect(hasCurrentVerifiedApproval(claim, [adminAttestedNote], [{
+      ...adminAttestedCredential,
+      verified_by_user_id: "admin-registrar-1",
+    }])).toBe(false);
   });
 
   it.each([
