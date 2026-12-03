@@ -97,10 +97,7 @@ export function credentialMatchesReviewer({
     text(credential.reviewer_user_id) === userId &&
     text(credential.reviewer_email).toLowerCase() === email &&
     text(credential.discipline).toLowerCase() === discipline &&
-    text(credential.credential_reference) === credentialReference &&
-    hasCredentialConsentProvenance(credential) &&
-    hasIndependentCredentialVerifier(credential, text(credential.verified_by_user_id)) &&
-    text(credential.verified_at)
+    text(credential.credential_reference) === credentialReference
   );
 }
 
