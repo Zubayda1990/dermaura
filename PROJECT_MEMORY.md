@@ -2,9 +2,30 @@
 
 > **Purpose:** A durable, non-sensitive engineering handoff for coding sessions.
 > **Authority:** `AGENTS.md` remains the single source of truth for project rules. This file records verified project state; it does not override governance or code.
-> **Snapshot date:** 2026-11-25
-> **Snapshot baseline:** default branch `main`, commit `aed301d3b87ddc3a9d247322389913a6a6db4139`
-> **Current documentation branch:** `docs/project-memory` (this memory change is not merged into `main`).
+> **Snapshot date:** 2026-12-03
+> **Snapshot baseline:** default branch `main`, commit `dd825c6b0bafd3a95ed280697c945a45b37ebbf9
+> **Current implementation branch:** `feat/central-problem-solver-rebased-dec03` — draft PR #65; not merged or published.
+
+## 0. Latest verified handoff — 2026-12-03
+
+- Latest verified GitHub `main` baseline: `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`.
+- Central agent gateway work is isolated in draft [PR #65](https://github.com/Zubayda1990/dermaura/pull/65), based on that `main` SHA.
+- PR #65 is not merged. No Base44 publish/deploy or live-revision confirmation has been performed for it.
+- PR #38 is the stale predecessor: its head is diverged from current main and contains older overlapping product-screen and parser work. Do not merge PR #38 as-is.
+- PR #65 introduces `runClinicProblemSolverAgent` (authenticated AI Gateway orchestration) and `runClinicProblemSolver` (deterministic decision policy), with `ProblemSolverTrace` audit and a client-side response release gate.
+- The only no-evidence `ANSWER` path is a narrow, fixed source-conflict governance explanation with a distinct reason code and a committed audit. Scientific answers still require approved, traceable evidence.
+- Product compatibility remains fail-closed until independently reviewed, source-linked product rules exist. The central patient path returns `CLARIFY` without invoking the old product-screen tool.
+- PR #65 retires the legacy managed agent on the branch, disables anonymous access, removes its tools, and routes the Assistant UI through the authenticated gateway. New chat messages are session-only in the UI.
+- Initial exact-head CI identified two stale evaluation-test assertions (citation format tied to the policy-only sample, and an obsolete `sources` requirement). Those assertions were updated; recheck the latest exact-head Governance and Application CI runs before treating the branch as validated.
+- No patient, reviewer, knowledge, or production records were modified during this work.
+
+### Release sequence still required
+
+1. Obtain green Governance and Application CI on the latest PR #65 head.
+2. Review backend authentication, evidence gating, AI Gateway tool invocation, and UI behavior.
+3. Merge PR #65 only after explicit approval.
+4. Synchronize/publish the reviewed configuration and functions to Base44 only with explicit approval.
+5. Verify the actual live Base44 revision and run an authenticated synthetic end-to-end acceptance test; do not use real patient data for test fixtures.
 
 ## 1. Project identity
 
