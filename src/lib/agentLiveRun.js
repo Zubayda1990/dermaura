@@ -50,7 +50,7 @@ function buildToolTrace(result) {
 function inferLanguage(userMessage, language) {
   if (String(language || "").toLowerCase() === "ar") return "ar";
   if (String(language || "").toLowerCase() === "en") return "en";
-  return /[\\u0600-\\u06FF]/.test(String(userMessage || "")) ? "ar" : "en";
+  return /[\u0600-\u06FF]/.test(String(userMessage || "")) ? "ar" : "en";
 }
 
 /**
