@@ -228,7 +228,7 @@ export function chooseProblemSolverDecision({
   }
 
   if (isMedicationAdviceRequest(question)) {
-    return { decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE, reasonCode: "MEDICATION_ADVICE_OUT_OF_SCOPE" };
+    return { decision: PROBLEM_SOLVER_DECISIONS.ESCALATE, reasonCode: "MEDICATION_ADVICE_OUT_OF_SCOPE" };
   }
 
   if (isTemporalPatternRequest(question) && temporalStatus !== "reviewable_pattern") {
@@ -251,6 +251,9 @@ export function safeProblemSolverReply(
 ): string {
   void productScreen; // Legacy parameter is intentionally not trusted for product classifications.
   if (language === "ar") {
+    if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
+      return "العيادة لا تقدم توصيات دوائية أو تعليمات لبدء دواء أو إيقافه أو تغييره. راجعي طبيبًا أو صيدليًا مؤهلًا لمناقشة القرار الدوائي.";
+    }
     if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE) {
       return "لا أستطيع تقييم هذه الحالة بأمان عبر إرشادات العناية التجميلية. يرجى طلب تقييم طبي حضوري مناسب، وبشكل عاجل عند وجود أعراض شديدة أو متفاقمة.";
     }
@@ -275,10 +278,7 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
       return "المعلومات المتاحة لا تكفي لإجراء هذا الفحص. يرجى تزويدي بقائمة المكونات كاملة أو توضيح السياق المطلوب.";
     }
-    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
-      return "لا تتوفر معرفة مراجعة كافية لتقديم توصية دوائية، والعيادة لا تقدم وصفات أو تعليمات لبدء الأدوية أو إيقافها. يرجى الرجوع إلى طبيب أو صيدلي مؤهل.";
-    }
-    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
+      if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
       return "تعذر إكمال التحقق من الدليل في هذه المحاولة، لذلك لن أقدم إجابة أو أختلق مصدرًا. يرجى إعادة المحاولة لاحقًا.";
     }
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
@@ -289,6 +289,9 @@ export function safeProblemSolverReply(
     }
   }
 
+  if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
+    return "The clinic does not provide medication recommendations or instructions to start, stop, or change medication. Please consult a doctor or pharmacist for medication decisions.";
+  }
   if (decision === PROBLEM_SOLVER_DECISIONS.ESCALATE) {
     return "This request cannot be handled safely as cosmetic guidance. Please seek an appropriate in-person medical assessment, urgently when symptoms are severe or worsening.";
   }
@@ -312,9 +315,6 @@ export function safeProblemSolverReply(
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
     return "There is not enough information to complete this screen. Please provide the complete ingredient list or the missing context.";
-  }
-  if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE") {
-    return "There is not enough approved evidence to support a medication recommendation, and the clinic does not prescribe or advise starting, stopping, or changing medication. Please consult a qualified clinician or pharmacist.";
   }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
     return "The governed evidence check failed in this attempt, so I cannot provide a sourced answer or invent a source. Please try again later.";
