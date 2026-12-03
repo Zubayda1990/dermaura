@@ -246,7 +246,7 @@
         "retired"
       ],
       "default": "draft",
-      "description": "Only approved or conditional claims may ever reach patients",
+      "description": "Conditional is an internal review outcome only. Direct patient retrieval permits exact approved status and additionally requires current credentialed multidisciplinary decisions, verified source identity, direct claim-level evidence, and a verified printed locator. Conditional claims remain excluded until a trusted, record-specific applicability evaluator is implemented and tested.",
       "rls": { "write": false }
     },
     "reviewer_role_required": {

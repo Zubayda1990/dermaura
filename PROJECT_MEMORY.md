@@ -453,3 +453,11 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The authenticated central backend writes traces using `asServiceRole`, so normal patient requests retain their audit path without granting an admin browser session direct trace-creation rights.
 - Updated the PR #65 Base44 synchronization checklist to match this stricter RLS contract.
 - No Live schema or data was changed; apply this entity policy only after authorized merge and Base44 synchronization.
+
+
+## 27. KnowledgeClaim status documentation aligned with patient release — 2026-12-03
+
+- Corrected the `KnowledgeClaim.status` description: `conditional` remains a valid internal review outcome, but it is not patient-release authorization.
+- Direct patient retrieval permits only exact `approved` status and additionally requires current credentialed multidisciplinary decisions, verified source identity, direct claim-level evidence and a verified printed locator. Conditional claims remain excluded until a trusted record-specific applicability evaluator is implemented and tested.
+- Updated the Base44 release checklist to identify this as a schema-description clarification, not a structural field migration.
+- No production schema, knowledge record or review decision was changed.
