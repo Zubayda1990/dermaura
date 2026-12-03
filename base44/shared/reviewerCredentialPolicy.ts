@@ -55,6 +55,8 @@ export function isFullyVerifiedReviewerCredential(
     String(credential?.reviewer_user_id || "").trim() === reviewerId &&
     hasCredentialConsentProvenance(credential) &&
     hasIndependentCredentialVerifier(credential, credential?.verified_by_user_id) &&
-    String(credential?.verified_at || "").trim()
+    String(credential?.verified_at || "").trim() &&
+    String(credential?.verification_source || "").trim().length >= 8 &&
+    String(credential?.verification_notes || "").trim().length >= 15
   );
 }
