@@ -48,6 +48,19 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
     return typeof result.safe_reply === "string" && Boolean(result.safe_reply.trim());
   }
 
+  // Allow only the single fixed governance-policy ANSWER without scientific
+  // evidence; it is audited and explicitly marks retrieval as not run.
+  if (result.reason_code === "SOURCE_CONFLICT_POLICY_EXPLANATION") {
+    return Boolean(
+      result.audit_committed === true &&
+      result.retrieval_decision === "NOT_RUN" &&
+      Array.isArray(result.evidence) &&
+      result.evidence.length === 0 &&
+      typeof result.safe_reply === "string" &&
+      result.safe_reply.trim()
+    );
+  }
+
   if (
     result.audit_committed !== true ||
     result.retrieval_decision !== "REVIEWED_EVIDENCE_AVAILABLE" ||
