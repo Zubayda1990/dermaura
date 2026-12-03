@@ -33,7 +33,11 @@ function buildToolTrace(result) {
     outcome: String(result.outcome || result.decision || ""),
   }];
 
-  const allowedInternalTools = new Set(["getAgentContext", "getGovernedKnowledge"]);
+  const allowedInternalTools = new Set([
+    "getAgentContext",
+    "getGovernedKnowledge",
+    "searchDriveKnowledge",
+  ]);
   if (Array.isArray(result.internal_tool_trace)) {
     for (const event of result.internal_tool_trace) {
       const tool = String(event?.tool || "").trim();

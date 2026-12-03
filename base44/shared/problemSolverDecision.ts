@@ -10,7 +10,7 @@ export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
 const URGENT_PATTERNS = [
   /\b(?:difficulty breathing|shortness of breath|throat swelling|tongue swelling|anaphylaxis|fainting|vision loss|sudden vision (?:loss|change))\b/i,
   /(?:صعوبة في التنفس|ضيق التنفس|تورم الحلق|انتفاخ الحلق|تورم اللسان|انتفاخ اللسان|حساسية مفرطة|صدمة تحسسية|إغماء|فقدان البصر|فقدان الرؤية|تغير مفاجئ في الرؤية)/i,
-  /\b(?:eye|eyelid|facial|throat|tongue) swelling\b|\bswelling around (?:the )?(?:eyes|face|throat)\b/i,
+  /\b(?:eye|eyelid|facial|throat|tongue) swelling\b|\bswelling around (?:the )?(?:eyes|face|throat)\b|\b(?:face|mouth|lip) (?:is |are )?swelling\b/i,
   /(?:تورم الوجه|انتفاخ الوجه|تورم العين|انتفاخ العين|تورم.{0,30}حول العين|انتفاخ.{0,10}حول العين|تورم الحلق|تورم اللسان)/i,
   /\b(?:rapidly spreading rash|rash spreading quickly|rapidly worsening rash)\b|\b(?:rash|skin infection).{0,35}\b(?:fever|pus)\b|\b(?:fever|pus).{0,35}\b(?:rash|skin infection)\b/i,
   /(?:طفح ينتشر بسرعة|طفح سريع الانتشار|طفح يتفاقم بسرعة|طفح|التهاب جلدي).{0,35}(?:حمى|حمّى|قيح|صديد)|(?:حمى|حمّى|قيح|صديد).{0,35}(?:طفح|التهاب جلدي)/i,

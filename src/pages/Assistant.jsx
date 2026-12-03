@@ -111,7 +111,9 @@ export default function Assistant() {
           // Patient chat displays only the central decision event; internal
           // backend steps remain available to restricted evaluation screens.
           tool_calls: run.toolCalls.filter((event) =>
-            String(event?.tool || "").toLowerCase() === "runclinicproblemsolver"
+            ["runclinicproblemsolver", "searchdriveknowledge"].includes(
+              String(event?.tool || "").toLowerCase()
+            )
           ),
         },
       ]);

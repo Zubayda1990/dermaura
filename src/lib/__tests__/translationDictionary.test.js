@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const sourcePath = resolve(process.cwd(), "src/lib/LanguageContext.jsx");
+const sourcePath = resolve("src/lib/LanguageContext.jsx");
 const sourceText = readFileSync(sourcePath, "utf8");
 const sourceFile = ts.createSourceFile(
   sourcePath,
