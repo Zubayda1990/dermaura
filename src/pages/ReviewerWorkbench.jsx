@@ -115,7 +115,7 @@ export default function ReviewerWorkbench() {
 
 
   const submitOwnCredential = async () => {
-    if (!user?.id || credentialReference.trim().length < 2 || !credentialType.trim() || !credentialConsent) return;
+    if (!user?.id || credentialReference.trim().length < 2 || !credentialType.trim() || !credentialConsent || myCredentials.some((item) => item.discipline === credentialDiscipline && ["pending", "verified"].includes(item.verification_status))) return;
     setCredentialSaving(true);
     setCredentialError("");
     setCredentialNotice("");
@@ -184,6 +184,9 @@ export default function ReviewerWorkbench() {
 
   const labelFor = (role) =>
     DISCIPLINES.find((item) => item.key === role)?.[isAr ? "ar" : "en"] || role;
+  const existingCredentialForDiscipline = myCredentials.find((item) =>
+    item.discipline === credentialDiscipline && ["pending", "verified"].includes(item.verification_status)
+  );
 
   const handleDecision = () => {
     loadQueue();
@@ -322,10 +325,17 @@ export default function ReviewerWorkbench() {
                 : "I confirm this is my own current professional credential and consent to storing its reference against my account for independent verification by a clinic administrator."}</span>
             </label>
 
-            <button type="button" onClick={submitOwnCredential} disabled={credentialSaving || credentialReference.trim().length < 2 || !credentialType.trim() || !credentialConsent} className="inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+            <button type="button" onClick={submitOwnCredential} disabled={credentialSaving || credentialReference.trim().length < 2 || !credentialType.trim() || !credentialConsent || Boolean(existingCredentialForDiscipline)} className="inline-flex items-center justify-center rounded-xl bg-primary px-3 py-2.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
               {credentialSaving ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Plus className="w-4 h-4 me-2" />}
               {isAr ? "إرسال المؤهل بانتظار التحقق" : "Submit credential for verification"}
             </button>
+            {existingCredentialForDiscipline && (
+              <p className="text-[11px] text-muted-foreground">
+                {existingCredentialForDiscipline.verification_status === "pending"
+                  ? (isAr ? "لديك مؤهل مسجل لهذا التخصص بانتظار التحقق؛ لا حاجة لإرسال نسخة ثانية." : "A credential for this discipline is already pending verification; a duplicate submission is not needed.")
+                  : (isAr ? "هذا التخصص موثّق بالفعل لهذا الحساب." : "This discipline is already verified for this account.")}
+              </p>
+            )}
             {credentialError && <p className="rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs text-destructive">{credentialError}</p>}
             {credentialNotice && <p className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-xs text-emerald-700 dark:text-emerald-400">{credentialNotice}</p>}
           </section>
