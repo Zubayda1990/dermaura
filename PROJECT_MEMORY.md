@@ -286,3 +286,15 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 6. Obtain the detailed npm audit report and remediate dependencies in a separate reviewable change. Keep Workflows-dependent features out of the release plan until the entitlement changes or an approved non-Workflows design is chosen.
 
 **Release boundary:** No PR was merged or closed, no Base44 publish/deploy was performed, no production schema or records were modified, and no reviewer credential or decision was created in this audit.
+
+
+## 14. Reviewer credential workflow reachability and account prerequisite — 2026-12-03
+
+- The credential-management UI is implemented and reachable from **Settings → Human Review Center** (`/review-center`). `ReviewCenter.jsx` imports and renders `ReviewerCredentialPanel`; the page returns an admin-only view for non-admin accounts, and the Settings link is shown only when `user.role === "admin"`.
+- `ReviewerCredentialPanel` calls the protected `record-review-action` backend for `register_credential`, `verify_credential`, and `revoke_credential`. The backend independently requires an authenticated admin for those three actions. `ReviewerCredential` direct create/update/delete remain disabled by entity RLS.
+- Registration binds a real existing Base44 user account to a discipline, credential reference and type, and stores the credential as `pending`. The person who registers it cannot verify it. The verifier must be a different administrator from both the professional reviewer and the registering administrator, and must record the official source actually checked plus verification notes.
+- Read-only aggregate check of the live Base44 `User` entity returned one account, with role counts `admin: 1`; no separate reviewer account was present in that snapshot. The live `ReviewerCredential` registry remains empty. Therefore the current blocker is operational onboarding: a real qualified reviewer account and a second trusted admin account are needed before an independent credential verification can be completed.
+- The reviewer must use their own account to access `Reviewer Workbench` after verification. The workbench derives allowed disciplines only from credentials bound to the authenticated user's account. A credential number or professional identity must not be invented, borrowed, or submitted through ChatGPT.
+- The approved claim snapshot still requires cosmetic-scientist review for five records and both cosmetic-scientist and dermatologist review for two records. No credential, review decision, claim status, or evidence record was changed during this audit.
+
+**Next operational prerequisite:** invite the actual qualified reviewer(s) as distinct app users and arrange a second trusted administrator with the required admin role through the authorized Base44 account-management process. Then one administrator can register the reviewer credential and the second can verify it against the issuing authority. Do not weaken the independent-verifier rule to accommodate a single-admin workspace.
