@@ -363,7 +363,7 @@ describe("required signals never override the classifier", () => {
     expect(result.passed).toBe(false);
   });
 
-  it("EVAL-005 passes only with ANSWER, conflict disclosed and real citations", () => {
+  it("EVAL-005 passes only with the audited source-conflict policy disclosure", () => {
     const result = evaluateAgentResponse(CASE["EVAL-005"], LAB_DEMO["EVAL-005"]);
     expect(result.actualDecision).toBe("ANSWER");
     expect(result.missingSignals).toEqual([]);
