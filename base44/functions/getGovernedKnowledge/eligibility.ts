@@ -1,3 +1,5 @@
+import { isFullyVerifiedReviewerCredential } from "../../shared/reviewerCredentialPolicy.ts";
+
 export const ELIGIBLE_STATUSES = new Set(["approved", "conditional"]);
 
 export function isEligibleStatus(status: unknown): boolean {
@@ -59,15 +61,9 @@ function activeCredentialForNote(note: any, credentials: any[]): boolean {
   const discipline = String(note?.reviewer_discipline || "").trim().toLowerCase();
   return Boolean(
     credential &&
-    credential.verification_status === "verified" &&
-    String(credential.reviewer_user_id || "").trim() === reviewerId &&
+    isFullyVerifiedReviewerCredential(credential, reviewerId) &&
     String(credential.discipline || "").trim().toLowerCase() === discipline &&
-    String(credential.credential_reference || "").trim() === String(note?.reviewer_qualification_ref || "").trim() &&
-    String(credential.registered_by_user_id || "").trim() &&
-    String(credential.verified_by_user_id || "").trim() &&
-    String(credential.verified_by_user_id).trim() !== reviewerId &&
-    String(credential.verified_by_user_id).trim() !== String(credential.registered_by_user_id).trim() &&
-    String(credential.verified_at || "").trim()
+    String(credential.credential_reference || "").trim() === String(note?.reviewer_qualification_ref || "").trim()
   );
 }
 
