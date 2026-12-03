@@ -329,3 +329,14 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Dependency remediation in PR #46 remains a separate review item: it includes a React Router major upgrade and an older base. Its prior zero-advisory result must not be assumed to validate current main or PR #65.
 
 **No patient records, clinical knowledge statuses, reviewer credentials, or formal review decisions were changed by this validation.**
+
+
+## 16. Verification-source evidence required for credential eligibility — 2026-12-03
+
+- Tightened `base44/shared/reviewerCredentialPolicy.ts`: a reviewer credential is now eligible only when it has both a non-empty verification-source reference of at least 8 characters and verification notes of at least 15 characters, in addition to consent provenance, `verified` status, verification timestamp, user binding, and a verifier different from both reviewer and registrar.
+- The protected `verify_credential` action already enforces these minimum lengths and writes `verification_source` and `verification_notes`; the shared eligibility helper now checks that the evidence remains present when used by reviewer queue access and patient-facing governed retrieval.
+- Added negative tests for missing verification source and insufficient verification notes, and updated legacy test fixtures to include realistic, clearly synthetic verification evidence. No real professional identity, licence number, or live credential was created.
+- Exact code head `fcc74ccaa9e1e0d117227b9186b38457a4f048fb` passed both **Application CI Validation** run `47179704776` and **Governance hardening checks** run `47179704834`. Both unit-test suites, ESLint, and production build passed; Governance Deno type-check and repository-wide informational TypeScript also passed.
+- PR #65 remains open/Draft/unmerged. Base44 live remains on `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; no Base44 sync, publish/deploy, production schema update, or clinical/reviewer record mutation was performed.
+
+**Operational release prerequisite remains unchanged:** after an authorized merge and Base44 sync, a real reviewer must submit their own current credential, and an administrator must check the issuing registry and record the verification source and what was matched. The clinic must not issue reviewer assignments or patient-facing factual answers on the basis of incomplete or unverified credential records.
