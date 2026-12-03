@@ -298,3 +298,34 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The approved claim snapshot still requires cosmetic-scientist review for five records and both cosmetic-scientist and dermatologist review for two records. No credential, review decision, claim status, or evidence record was changed during this audit.
 
 **Next operational prerequisite after authorized merge and Base44 sync:** invite the actual qualified reviewer as a normal app user. The professional signs into Reviewer Workbench, submits their own current credential, and records consent. The existing administrator then checks the relevant official issuer/registry and independently verifies the pending record in Human Review Center. Do not use a copied or borrowed account, and do not enable review assignments before verification.
+
+
+## 15. Shared reviewer-credential invariant and latest validation — 2026-12-03
+
+### Canonical enforcement
+
+- Added `base44/shared/reviewerCredentialPolicy.ts` as the single canonical policy for consent provenance and independent verification:
+  - `hasCredentialConsentProvenance` requires an explicit consent flag, timestamp, and actor equal to the registrar. `professional_self_submission` requires registrar = reviewer; `admin_attestation` requires registrar ≠ reviewer.
+  - `hasIndependentCredentialVerifier` requires a verifier id distinct from both reviewer and registrar.
+  - `isFullyVerifiedReviewerCredential` combines consent, reviewer binding, verified status, independent verifier, and verification timestamp.
+- `base44/functions/record-review-action/policy.ts` uses this shared rule for reviewer queue access, credential matching, and the protected verification action.
+- `base44/functions/getGovernedKnowledge/eligibility.ts` uses the same shared rule when deciding whether historic/current reviewer notes may support patient-facing retrieval. This removes the earlier mismatch where reviewer queue access and patient retrieval had slightly different credential requirements.
+- Direct `ReviewerCredential` entity writes remain disabled. Credential registration and verification continue through the protected backend only.
+- Added regression coverage for self-submission, administrator attestation, missing/incorrect consent provenance, and a verifier who is the reviewer or registrar. Updated the legacy duplicate test file's credential fixtures to contain the required consent provenance; the initial CI run correctly failed until those outdated fixtures were aligned. No production credential records were changed.
+
+### Exact-head CI — code head `8a8e97a5ad1fc080054debfe393fe536a9063cc9`
+
+- **Application CI Validation** run `47179012630`: passed. Locked dependency install, unit tests, ESLint, frontend TypeScript diagnostic baseline, and production build all succeeded. Deno-specific checks in this workflow are intentionally skipped.
+- **Governance hardening checks** run `47179012656`: passed. Unit tests, ESLint, production build, protected review/patient-retrieval Deno type-check, and repository-wide informational TypeScript step all succeeded.
+- The first run at the preceding code head exposed two stale credential fixtures in `src/lib/governedKnowledgeEligibility.test.js`; these fixtures were updated with explicit consent provenance, and both workflows then passed on the exact head above.
+- PR #65 remains open, Draft, unmerged, and mergeable. The passed runs are evidence for this PR head only; they do not establish that the code is running in Base44.
+
+### Release boundary and next sequence
+
+- Base44 live was last observed at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; no merge, Base44 sync, publish/deploy, production schema change, or patient/knowledge/reviewer record mutation occurred in this validation.
+- After an authorized merge and verified Base44 sync, confirm that `ProblemSolverTrace`, `KnowledgeEntry.source_id`, the shared credential policy, and both dependent backend functions are present in the live app. Use a Base44 checkpoint before any Builder-side change; do not publish until a separate release decision.
+- Invite the real qualified professional as a normal app user. They submit their own current credential via Reviewer Workbench; an administrator verifies it against the actual issuing registry in Human Review Center. Do not fabricate, borrow, or auto-verify credentials.
+- Continue source identity/access review and human review of pending knowledge records. Do not bulk-promote entries or claims. Run authenticated synthetic end-to-end tests only after code sync; do not use real patient data in fixtures.
+- Dependency remediation in PR #46 remains a separate review item: it includes a React Router major upgrade and an older base. Its prior zero-advisory result must not be assumed to validate current main or PR #65.
+
+**No patient records, clinical knowledge statuses, reviewer credentials, or formal review decisions were changed by this validation.**
