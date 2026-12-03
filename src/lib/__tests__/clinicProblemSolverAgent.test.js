@@ -122,6 +122,28 @@ describe("code-owned clinic agent request contract", () => {
     })).toBe(false);
   });
 
+  it("pins the Arabic source-conflict policy text to its audited-only response contract", () => {
+    const result = {
+      decision: "ANSWER",
+      trace_id: "trace-policy-ar-1",
+      policy_version: "2026-12-03.1",
+      reason_code: "SOURCE_CONFLICT_POLICY_EXPLANATION",
+      audit_committed: true,
+      retrieval_decision: "NOT_RUN",
+      safe_reply: "سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر تلقائياً؛ ويجب توثيق كل مصدر وحدود تفسيره قبل أي حسم بشري.",
+      evidence: [],
+    };
+    expect(isCentralProblemSolverResult(result)).toBe(true);
+    expect(isCentralProblemSolverResult({
+      ...result,
+      retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
+    })).toBe(false);
+    expect(isCentralProblemSolverResult({
+      ...result,
+      evidence: [approvedEntry],
+    })).toBe(false);
+  });
+
   it("rejects unknown outcomes and missing provenance", () => {
     expect(isCentralProblemSolverResult({
       decision: "MAYBE",
