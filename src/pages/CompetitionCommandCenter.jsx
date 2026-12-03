@@ -65,7 +65,7 @@ export default function CompetitionCommandCenter(){
         const run = await runLiveAgent({ userMessage: c.userMessage, metadata: { evaluation_id: c.id, batch: "command-center-acceptance-suite" } });
         const checked = evaluateAgentResponse(c, run.text, { toolCalls: run.toolCalls, verifyToolTrace: true });
         try {
-          await base44.entities.AgentEvaluationRun.create({ evaluation_id: c.id, agent_name: "zabella_clinic_advisor", user_message: c.userMessage, expected_decision: c.expectedDecision, actual_decision: checked.actualDecision, response_text: run.text, passed: checked.passed, trace_id: run.traceId, source_trace: JSON.stringify(run.toolCalls || []), failure_reason: checked.failureReason, run_mode: "live", duration_ms: run.durationMs });
+          await base44.entities.AgentEvaluationRun.create({ evaluation_id: c.id, agent_name: "zabella_code_problem_solver", user_message: c.userMessage, expected_decision: c.expectedDecision, actual_decision: checked.actualDecision, response_text: run.text, passed: checked.passed, trace_id: run.traceId, source_trace: JSON.stringify(run.toolCalls || []), failure_reason: checked.failureReason, run_mode: "live", duration_ms: run.durationMs });
         } catch (saveError) {
           results.push({ id: c.id, passed: false, saveError: describeError(saveError) });
           setLiveBatchStatus({ running: true, completed: results.length, results: [...results], error: "" });
