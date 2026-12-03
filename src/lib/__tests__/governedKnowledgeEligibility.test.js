@@ -121,6 +121,8 @@ describe("patient retrieval requires consented independently verified reviewers"
     registration_consent_recorded_by_user_id: "reviewer-test-1",
     verified_by_user_id: "admin-verifier-1",
     verified_at: "2026-12-01T09:00:00.000Z",
+    verification_source: "Official professional registry",
+    verification_notes: "Matched licence number and current registration status.",
   };
   const note = {
     claim_id: claim.claim_id,
