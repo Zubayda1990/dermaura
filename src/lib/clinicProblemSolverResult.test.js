@@ -128,6 +128,23 @@ describe("central Problem Solver client release gate", () => {
     })).toBe(false);
   });
 
+  it("renders the exact bounded Arabic governance response only after a committed audit", () => {
+    const safeReply = "سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر تلقائياً؛ ويجب توثيق كل مصدر وحدود تفسيره قبل أي حسم بشري.";
+    const result = {
+      decision: "ANSWER",
+      trace_id: "trace-policy-ar-1",
+      policy_version: "2026-12-03.1",
+      reason_code: "SOURCE_CONFLICT_POLICY_EXPLANATION",
+      audit_committed: true,
+      retrieval_decision: "NOT_RUN",
+      safe_reply: safeReply,
+      evidence: [],
+    };
+    expect(isCentralProblemSolverResult(result)).toBe(true);
+    expect(formatClinicProblemSolverReply(result, "ar")).toBe(safeReply);
+    expect(isCentralProblemSolverResult({ ...result, audit_committed: false })).toBe(false);
+  });
+
   it("discloses the no-adjudication policy when the question concerns source conflict", () => {
     const result = formatClinicProblemSolverReply(answer, "en", "What if approved sources disagree?");
     expect(result).toContain("source disagreement");
