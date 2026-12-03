@@ -1,3 +1,9 @@
+import {
+  hasCredentialConsentProvenance,
+  hasIndependentCredentialVerifier,
+  isFullyVerifiedReviewerCredential,
+} from "../../shared/reviewerCredentialPolicy.ts";
+
 export const DECISION_MARKER = "HUMAN REVIEW BATCH #1 — decision: ";
 export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
 export const REOPEN_MARKER = "HUMAN REVIEW BATCH #1 — reopened for review: ";
@@ -87,13 +93,13 @@ export function credentialMatchesReviewer({
   return Boolean(
     credential &&
     userId &&
-    credential.verification_status === "verified" &&
+    isFullyVerifiedReviewerCredential(credential, userId) &&
     text(credential.reviewer_user_id) === userId &&
     text(credential.reviewer_email).toLowerCase() === email &&
     text(credential.discipline).toLowerCase() === discipline &&
     text(credential.credential_reference) === credentialReference &&
-    text(credential.verified_by_user_id) &&
-    text(credential.verified_by_user_id) !== userId &&
+    hasCredentialConsentProvenance(credential) &&
+    hasIndependentCredentialVerifier(credential, text(credential.verified_by_user_id)) &&
     text(credential.verified_at)
   );
 }
@@ -143,10 +149,8 @@ export function canIndependentlyVerifyCredential(credential: any, user: any): bo
   const userId = text(user?.id);
   return Boolean(
     userId &&
-    text(credential?.reviewer_user_id) &&
-    text(credential?.reviewer_user_id) !== userId &&
-    text(credential?.registered_by_user_id) &&
-    text(credential?.registered_by_user_id) !== userId
+    hasCredentialConsentProvenance(credential) &&
+    hasIndependentCredentialVerifier(credential, userId)
   );
 }
 
