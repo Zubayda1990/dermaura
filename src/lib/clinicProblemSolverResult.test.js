@@ -101,6 +101,33 @@ describe("central Problem Solver client release gate", () => {
     expect(result).toBe("Please share your skin type.");
   });
 
+  it("accepts only the audited, fixed source-conflict policy response without science evidence", () => {
+    const policyResult = {
+      decision: "ANSWER",
+      trace_id: "trace-policy-1",
+      policy_version: "2026-12-03.1",
+      reason_code: "SOURCE_CONFLICT_POLICY_EXPLANATION",
+      audit_committed: true,
+      retrieval_decision: "NOT_RUN",
+      safe_reply: "The system does not automatically resolve conflicts between approved sources.",
+      evidence: [],
+    };
+    expect(isCentralProblemSolverResult(policyResult)).toBe(true);
+    expect(formatClinicProblemSolverReply(policyResult, "en")).toBe(policyResult.safe_reply);
+    expect(isCentralProblemSolverResult({
+      ...policyResult,
+      audit_committed: false,
+    })).toBe(false);
+    expect(isCentralProblemSolverResult({
+      ...policyResult,
+      reason_code: "OTHER",
+    })).toBe(false);
+    expect(isCentralProblemSolverResult({
+      ...policyResult,
+      evidence: [entry],
+    })).toBe(false);
+  });
+
   it("discloses the no-adjudication policy when the question concerns source conflict", () => {
     const result = formatClinicProblemSolverReply(answer, "en", "What if approved sources disagree?");
     expect(result).toContain("source disagreement");
