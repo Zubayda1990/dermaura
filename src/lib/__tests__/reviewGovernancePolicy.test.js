@@ -633,5 +633,32 @@ describe("reviewer credential self-registration and consent boundary", () => {
       id: "professional-1",
       role: "user",
     })).toBe(false);
+    expect(canIndependentlyVerifyCredential({
+      ...selfSubmitted,
+      registration_consent: false,
+    }, { id: "admin-2", role: "admin" })).toBe(false);
+  });
+
+  it("supports an administrator's explicit consent attestation only with a third-party verifier", () => {
+    const adminAttested = {
+      reviewer_user_id: "professional-2",
+      registered_by_user_id: "admin-registrar",
+      registration_consent: true,
+      registration_consent_at: "2026-12-03T10:00:00.000Z",
+      registration_consent_method: "admin_attestation",
+      registration_consent_recorded_by_user_id: "admin-registrar",
+    };
+    expect(canIndependentlyVerifyCredential(adminAttested, {
+      id: "admin-verifier",
+      role: "admin",
+    })).toBe(true);
+    expect(canIndependentlyVerifyCredential(adminAttested, {
+      id: "admin-registrar",
+      role: "admin",
+    })).toBe(false);
+    expect(canIndependentlyVerifyCredential(adminAttested, {
+      id: "professional-2",
+      role: "user",
+    })).toBe(false);
   });
 });
