@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findUniqueSourceById,
   resolveVerifiedEntrySource,
+  hasCurrentVerifiedEntryApproval,
   rankGovernedKnowledge,
   hasCurrentVerifiedApproval,
 } from "../../../base44/functions/getGovernedKnowledge/eligibility.ts";
@@ -193,5 +194,32 @@ describe("patient retrieval requires consented independently verified reviewers"
     ["verifier is registrar", { verified_by_user_id: "reviewer-test-1" }],
   ])("rejects an approval with %s", (_label, patch) => {
     expect(hasCurrentVerifiedApproval(claim, [note], [{ ...credential, ...patch }])).toBe(false);
+  });
+});
+
+
+describe("KnowledgeEntry patient-release gate", () => {
+  it("never treats an Approved status plus a verified source as a credentialed reviewer approval", () => {
+    const approvedLegacyEntry = {
+      knowledge_id: "ZG-ENTRY-001",
+      review_status: "approved",
+      source_id: verifiedSource.source_id,
+      source_title_en: verifiedSource.title,
+      source_page: "Printed p. 10",
+      scientific_information_en: "Synthetic educational text.",
+      evidence_type: "direct",
+    };
+    expect(resolveVerifiedEntrySource(approvedLegacyEntry, [verifiedSource])).toEqual(verifiedSource);
+    expect(hasCurrentVerifiedEntryApproval(approvedLegacyEntry)).toBe(false);
+  });
+
+  it("continues to withhold pending entries even when source metadata is complete", () => {
+    expect(hasCurrentVerifiedEntryApproval({
+      knowledge_id: "ZG-ENTRY-002",
+      review_status: "Pending scientific review",
+      source_id: verifiedSource.source_id,
+      source_title_en: verifiedSource.title,
+      source_page: "Printed p. 11",
+    })).toBe(false);
   });
 });
