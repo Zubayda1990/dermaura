@@ -379,15 +379,9 @@ export function reviewerCredentialActiveForNote(note: any, credentials: any[]): 
   const discipline = text(note?.reviewer_discipline).toLowerCase();
   return Boolean(
     credential &&
-    credential.verification_status === "verified" &&
-    text(credential.reviewer_user_id) === reviewerId &&
+    isFullyVerifiedReviewerCredential(credential, reviewerId) &&
     text(credential.discipline).toLowerCase() === discipline &&
-    text(credential.credential_reference) === text(note?.reviewer_qualification_ref) &&
-    text(credential.registered_by_user_id) &&
-    text(credential.verified_by_user_id) &&
-    text(credential.verified_by_user_id) !== reviewerId &&
-    text(credential.verified_by_user_id) !== text(credential.registered_by_user_id) &&
-    text(credential.verified_at)
+    text(credential.credential_reference) === text(note?.reviewer_qualification_ref)
   );
 }
 
