@@ -3,6 +3,7 @@ import {
   findUniqueSourceById,
   resolveVerifiedEntrySource,
   rankGovernedKnowledge,
+  hasCurrentVerifiedApproval,
 } from "../../../base44/functions/getGovernedKnowledge/eligibility.ts";
 
 const verifiedSource = {
@@ -83,5 +84,89 @@ describe("governed knowledge query ranking", () => {
       .toEqual(["ZG-DRY-001"]);
     expect(rankGovernedKnowledge(records, "acne care").map((item) => item.record_id))
       .toEqual(["ZG-ACNE-001"]);
+  });
+});
+
+
+describe("patient retrieval requires consented independently verified reviewers", () => {
+  const claim = {
+    id: "claim-record-1",
+    claim_id: "ZG-TEST-CLAIM-001",
+    status: "approved",
+    claim_en: "A scoped test claim.",
+    claim_ar: "ادعاء اختباري محدد النطاق.",
+    version: 1,
+    review_round_started_at: "2026-12-01T00:00:00.000Z",
+    reviewer_roles_required: ["cosmetic_scientist"],
+    reviewer_role_required: "cosmetic_scientist",
+    primary_source_id: "SRC-TEST-001",
+    source_locator: "Printed p. 10",
+    locator_verification_status: "verified",
+    evidence_status: "direct",
+    quoted_evidence: "A verbatim test quotation from the source.",
+    scope: "formulation",
+    scope_detail: "cosmetic_formulation",
+  };
+  const credential = {
+    id: "credential-test-1",
+    reviewer_user_id: "reviewer-test-1",
+    reviewer_email: "reviewer@example.test",
+    discipline: "cosmetic_scientist",
+    credential_reference: "LIC-TEST-001",
+    verification_status: "verified",
+    registered_by_user_id: "reviewer-test-1",
+    registration_consent: true,
+    registration_consent_at: "2026-12-01T08:00:00.000Z",
+    registration_consent_method: "professional_self_submission",
+    registration_consent_recorded_by_user_id: "reviewer-test-1",
+    verified_by_user_id: "admin-verifier-1",
+    verified_at: "2026-12-01T09:00:00.000Z",
+  };
+  const note = {
+    claim_id: claim.claim_id,
+    claim_record_id: claim.id,
+    claim_snapshot_en: claim.claim_en,
+    claim_snapshot_ar: claim.claim_ar,
+    claim_version_at_note: claim.version,
+    reviewer_discipline: "cosmetic_scientist",
+    reviewer_user_id: credential.reviewer_user_id,
+    reviewer_credential_id: credential.id,
+    reviewer_qualification_ref: credential.credential_reference,
+    reviewer_qualification_verified: true,
+    decision_committed: true,
+    audit_log_committed: true,
+    evidence_outcome_committed: true,
+    evidence_outcome: "direct",
+    evidence_preparation_id: "preparation-test-1",
+    evidence_quote_snapshot: claim.quoted_evidence,
+    source_id: claim.primary_source_id,
+    created_date: "2026-12-02T10:00:00.000Z",
+    note_text: "HUMAN REVIEW BATCH #1 — decision: approve · supported\\nThe evidence supports the scoped test claim.",
+    evidence_preparation_snapshot: {
+      claim_wording: claim.claim_en,
+      source_id: claim.primary_source_id,
+      recorded_locator: claim.source_locator,
+      scope: claim.scope,
+      scope_detail: claim.scope_detail,
+      locator_check: "locator_verified",
+      evidence_status: "direct_evidence_found",
+      evidence_strength: "direct",
+      sufficient_for_complete_claim: true,
+    },
+  };
+
+  it("accepts a current self-submitted credential verified by a different administrator", () => {
+    expect(hasCurrentVerifiedApproval(claim, [note], [credential])).toBe(true);
+  });
+
+  it.each([
+    ["missing consent", { registration_consent: false }],
+    ["missing consent timestamp", { registration_consent_at: "" }],
+    ["consent actor mismatch", { registration_consent_recorded_by_user_id: "another-user" }],
+    ["wrong self-submission registrar", { registered_by_user_id: "another-user", registration_consent_recorded_by_user_id: "another-user" }],
+    ["verifier is reviewer", { verified_by_user_id: "reviewer-test-1" }],
+    ["verifier is registrar", { verified_by_user_id: "reviewer-test-1" }],
+  ])("rejects an approval with %s", (_label, patch) => {
+    expect(hasCurrentVerifiedApproval(claim, [note], [{ ...credential, ...patch }])).toBe(false);
   });
 });
