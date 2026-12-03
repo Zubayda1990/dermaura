@@ -16,7 +16,8 @@
 - The only no-evidence `ANSWER` path is a narrow, fixed source-conflict governance explanation with a distinct reason code and a committed audit. Scientific answers still require approved, traceable evidence.
 - Product compatibility remains fail-closed until independently reviewed, source-linked product rules exist. The central patient path returns `CLARIFY` without invoking the old product-screen tool.
 - PR #65 retires the legacy managed agent on the branch, disables anonymous access, removes its tools, and routes the Assistant UI through the authenticated gateway. New chat messages are session-only in the UI.
-- Initial exact-head CI identified two stale evaluation-test assertions (citation format tied to the policy-only sample, and an obsolete `sources` requirement). Those assertions were updated; recheck the latest exact-head Governance and Application CI runs before treating the branch as validated.
+- Governance run 47173067061 failed because EVAL-003's updated medication-escalation contract conflicted with stale test expectations: the case still expected `INSUFFICIENT_EVIDENCE`, and a treatment-only reply was incorrectly expected to pass without professional referral. The test expectations were aligned in commits `e20f127` and `98636a3`; exact-head Governance run 47173235211 on `98636a3` passed all workflow steps.
+- Locally, `npm test` passed (256 tests), `npm run lint` passed, and `npm run build` passed with existing configuration/style warnings. `npm run typecheck` still reports TypeScript errors; the workflow treats this repository-wide check as informational (`continue-on-error`).
 - No patient, reviewer, knowledge, or production records were modified during this work.
 
 ### Release sequence still required
