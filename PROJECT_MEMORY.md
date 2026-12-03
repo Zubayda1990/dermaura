@@ -445,3 +445,11 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The runbook records the exact schema additions, backend functions and agent configuration to synchronize, RLS that must be preserved, and safe negative/positive acceptance tests.
 - The Base44 app currently has only its `main` branch. No branch-specific PR preview is available; no Live entity schema, function, agent config, patient record, reviewer credential, knowledge status or production data was changed.
 - Base44 Live remains at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; PR #65 remains unmerged. Run the checklist only after independent human review, authorized merge, and confirmation of the exact merged commit.
+
+
+## 26. ProblemSolverTrace is service-role-write only — 2026-12-03
+
+- Tightened `base44/entities/ProblemSolverTrace.jsonc`: direct client `create`, `update`, and `delete` are now all explicitly denied; read remains admin-only.
+- The authenticated central backend writes traces using `asServiceRole`, so normal patient requests retain their audit path without granting an admin browser session direct trace-creation rights.
+- Updated the PR #65 Base44 synchronization checklist to match this stricter RLS contract.
+- No Live schema or data was changed; apply this entity policy only after authorized merge and Base44 synchronization.

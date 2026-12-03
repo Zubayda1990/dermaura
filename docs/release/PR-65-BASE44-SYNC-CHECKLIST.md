@@ -18,7 +18,7 @@
 
 | Entity | Base44 Live observation | PR #65 change required after authorized merge |
 |---|---|---|
-| `ProblemSolverTrace` | Entity does not exist in the Live schema registry | Create the entity from `base44/entities/ProblemSolverTrace.jsonc`. Preserve admin-only read/create and deny update/delete. The runtime writes through service role; clients must not write traces. |
+| `ProblemSolverTrace` | Entity does not exist in the Live schema registry | Create the entity from `base44/entities/ProblemSolverTrace.jsonc`. Preserve admin-only read; deny direct client create, update and delete. The backend appends trace records through the service-role function only. The runtime writes through service role; clients must not write traces. |
 | `ReviewerCredential` | Existing entity lacks consent-provenance fields | Add `registration_consent` (boolean, default false), `registration_consent_at` (date-time), `registration_consent_method` (enum `professional_self_submission` / `admin_attestation`), and `registration_consent_recorded_by_user_id` (string). Make all four fields required as defined in the branch schema. Preserve admin-only read and deny direct client create/update/delete; preserve protected field write rules. |
 | `KnowledgeEntry` | Existing entity lacks `source_id` | Add optional `source_id` string as defined in `base44/entities/KnowledgeEntry.jsonc`. Preserve admin-only CRUD. This does not make legacy entries eligible for patient retrieval; the backend deliberately excludes them until a credentialed entry-review workflow exists. |
 
@@ -46,7 +46,7 @@ Do not separately hand-edit Live security rules from memory. Compare the synchro
 
 - Anonymous invocation of `runClinicProblemSolverAgent`, `runClinicProblemSolver`, and `getGovernedKnowledge` returns an authentication failure and no evidence.
 - A signed-in ordinary user can use only the central patient route; no direct entity read or write is granted by this release.
-- Direct client create/update/delete attempts against `ReviewerCredential`, `ReviewNote`, `ReviewLog`, and `ProblemSolverTrace` are denied.
+- Direct client create/update/delete attempts against `ReviewerCredential`, `ReviewNote`, `ReviewLog`, and `ProblemSolverTrace` are denied; `ProblemSolverTrace` is service-role-write only.
 - Administrative audit access to `ProblemSolverTrace` works; a patient account cannot read another user's profile, logs, reviewer records or audit registry.
 
 ### Evidence and decision gates
