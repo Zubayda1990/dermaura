@@ -169,7 +169,7 @@ export default async function(req: Request): Promise<Response> {
       const reasonCode = "SOURCE_CONFLICT_POLICY_EXPLANATION";
       const safeReply = language === "ar"
         ? "سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر تلقائياً؛ ويجب توثيق كل مصدر وحدود تفسيره قبل أي حسم بشري."
-        : "When approved sources disagree, the clinic presents each record with its source and interpretation limits. The system does not automatically prefer one source or resolve the conflict; documented human review remains responsible for adjudication.";
+        : "The approved-source conflict policy prevents the system from automatically preferring one source over another; each source and its interpretation limits must be documented before a human reviewer adjudicates the conflict.";
       const durationMs = Math.round(performance.now() - started);
       let auditCommitted = false;
       try {
