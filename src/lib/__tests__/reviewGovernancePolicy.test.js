@@ -5,6 +5,7 @@ import {
   hasCurrentEvidenceOutcome,
   hasVerifiedFinalApproval,
   canIndependentlyVerifyCredential,
+  credentialRegistrationTarget,
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
@@ -551,4 +552,63 @@ describe("current reviewer credential registry controls decision validity", () =
   });
 });
 
+});
+
+describe("reviewer credential self-registration and consent boundary", () => {
+  it("allows an authenticated professional to register only their own account", () => {
+    expect(credentialRegistrationTarget(
+      { id: "professional-1", role: "user" },
+      "professional-1"
+    )).toEqual({
+      allowed: true,
+      reviewerUserId: "professional-1",
+      mode: "professional_self_submission",
+    });
+    expect(credentialRegistrationTarget(
+      { id: "professional-1", role: "user" },
+      "another-user"
+    ).allowed).toBe(false);
+    expect(credentialRegistrationTarget(
+      { id: "professional-1", role: "user" },
+      ""
+    )).toEqual({
+      allowed: true,
+      reviewerUserId: "professional-1",
+      mode: "professional_self_submission",
+    });
+  });
+
+  it("allows an administrator to register another account only as an attested submission", () => {
+    expect(credentialRegistrationTarget(
+      { id: "admin-1", role: "admin" },
+      "professional-1"
+    )).toEqual({
+      allowed: true,
+      reviewerUserId: "professional-1",
+      mode: "admin_attestation",
+    });
+    expect(credentialRegistrationTarget(
+      { id: "admin-1", role: "admin" },
+      "admin-1"
+    ).mode).toBe("professional_self_submission");
+    expect(credentialRegistrationTarget(
+      { id: "admin-1", role: "admin" },
+      ""
+    ).allowed).toBe(false);
+  });
+
+  it("allows a separate administrator to verify a professional's self-submitted credential", () => {
+    const selfSubmitted = {
+      reviewer_user_id: "professional-1",
+      registered_by_user_id: "professional-1",
+    };
+    expect(canIndependentlyVerifyCredential(selfSubmitted, {
+      id: "admin-1",
+      role: "admin",
+    })).toBe(true);
+    expect(canIndependentlyVerifyCredential(selfSubmitted, {
+      id: "professional-1",
+      role: "user",
+    })).toBe(false);
+  });
 });
