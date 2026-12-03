@@ -47,6 +47,10 @@ const verifiedCredential = {
   credential_reference: "LIC-12345",
   verification_status: "verified",
   registered_by_user_id: "user-registration-admin",
+  registration_consent: true,
+  registration_consent_at: "2026-11-19T09:00:00.000Z",
+  registration_consent_method: "admin_attestation",
+  registration_consent_recorded_by_user_id: "user-registration-admin",
   verified_by_user_id: "user-independent-admin",
   verified_at: "2026-11-19T10:00:00.000Z",
 };
@@ -213,6 +217,13 @@ describe("protected reviewer credential policy", () => {
     ["missing verifier", { verified_by_user_id: "" }],
     ["self verified", { verified_by_user_id: user.id }],
     ["missing verification time", { verified_at: "" }],
+    ["missing consent", { registration_consent: false }],
+    ["missing consent timestamp", { registration_consent_at: "" }],
+    ["consent actor mismatch", { registration_consent_recorded_by_user_id: "another-actor" }],
+    ["missing consent method", { registration_consent_method: "" }],
+    ["self-submission registered by another account", { registration_consent_method: "professional_self_submission" }],
+    ["admin attestation registered by reviewer", { registration_consent_method: "admin_attestation", registered_by_user_id: user.id, registration_consent_recorded_by_user_id: user.id }],
+    ["verifier is registrar", { verified_by_user_id: "user-registration-admin" }],
   ])("rejects credential mismatch: %s", (_label, patch) => {
     expect(credentialMatchesReviewer({
       credential: { ...verifiedCredential, ...patch },
@@ -499,6 +510,10 @@ describe("credential-bound evidence preparation", () => {
       credential_reference: "ref-cosmetic_scientist",
       verification_status: "verified",
       registered_by_user_id: "registrar-1",
+      registration_consent: true,
+      registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation",
+      registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "independent-verifier-1",
       verified_at: "2026-11-24T09:00:00.000Z",
     };
@@ -527,12 +542,16 @@ describe("current reviewer credential registry controls decision validity", () =
       id: "credential-dermatologist", reviewer_user_id: "user-dermatologist",
       discipline: "dermatologist", credential_reference: "ref-dermatologist",
       verification_status: "verified", registered_by_user_id: "registrar-1",
+      registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
     },
     {
       id: "credential-cosmetic_scientist", reviewer_user_id: "user-cosmetic_scientist",
       discipline: "cosmetic_scientist", credential_reference: "ref-cosmetic_scientist",
       verification_status: "verified", registered_by_user_id: "registrar-2",
+      registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-2",
       verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
     },
   ];
@@ -601,6 +620,10 @@ describe("reviewer credential self-registration and consent boundary", () => {
     const selfSubmitted = {
       reviewer_user_id: "professional-1",
       registered_by_user_id: "professional-1",
+      registration_consent: true,
+      registration_consent_at: "2026-12-03T10:00:00.000Z",
+      registration_consent_method: "professional_self_submission",
+      registration_consent_recorded_by_user_id: "professional-1",
     };
     expect(canIndependentlyVerifyCredential(selfSubmitted, {
       id: "admin-1",
