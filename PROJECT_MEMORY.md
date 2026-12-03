@@ -349,3 +349,10 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - PR #65 remains open/Draft/unmerged. Base44 live remains on `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; no Base44 sync, publish/deploy, production schema update, or clinical/reviewer record mutation was performed.
 
 **Operational release prerequisite remains unchanged:** after an authorized merge and Base44 sync, a real reviewer must submit their own current credential, and an administrator must check the issuing registry and record the verification source and what was matched. The clinic must not issue reviewer assignments or patient-facing factual answers on the basis of incomplete or unverified credential records.
+
+## 17. Follow-up on Governance CI run `47178585257` — 2026-12-03
+
+- Job `144511193375` failed at code head `0a773963ffb088f784ba6633c0a29e6be12be221` in unit tests: two assertions in `src/lib/governedKnowledgeEligibility.test.js` supplied legacy credential fixtures without consent provenance. The shared policy correctly rejected them; weakening the policy would violate the reviewer-credential invariant.
+- The fixture correction is already present in the current branch. Exact-head Governance run `47179948032` at `1d125e751c6ba92db114ac957409ecd5f4be6545` passed unit tests, ESLint, production build, protected backend Deno type-check, and the informational repository-wide TypeScript step.
+- Follow-up local validation: `npm ci` succeeded (reported 18 dependency advisories); `npm test` passed (21 files, 277 tests); `npm run lint` and `npm run build` passed. `npm run typecheck` returned nonzero with repository-wide diagnostics and remains informational in CI. Deno was unavailable locally; the exact-head Actions run above completed its Deno check successfully.
+- No application-code change was needed in this follow-up because the fix was already in the branch. No Base44 publish/deploy or production data changes were performed.
