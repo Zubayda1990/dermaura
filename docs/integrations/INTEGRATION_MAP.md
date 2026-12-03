@@ -88,9 +88,9 @@ The function obtains the connected Sheets account, creates the contact-inquiries
 - Product compatibility must remain fail-closed until a versioned, source-linked, independently reviewed product-rule registry and runtime checks exist. `UNKNOWN` does not mean safe or unsafe.
 - Consent-gated preference memory in PR #16 remains disabled while its feature, consent, retention, and data-transfer gates are unresolved.
 
-## 7. GitHub pull-request integration inventory
+## 7. Historical GitHub pull-request integration inventory
 
-After PR #55 and PR #56 were merged and old PRs #52 and #54 were closed, the current inventory contains 13 open application PRs plus this replacement documentation PR #57. The current GitHub main head is `6b5f830dbe2540a831934b969201fada4fc47cb8`. “CI” refers to workflow runs fetched for the exact observed PR head SHA, not an earlier commit mentioned in a PR description.
+The table below is retained as a historical snapshot from an earlier audit. It is superseded by Section 8, which records the 2026-12-03 baseline and the current replacement gateway PR #65. Do not use the old PR counts, branch-distance figures, or workflow observations below as current status. The current GitHub `main` baseline is `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`.
 
 | PR | Scope | Branch relationship | Current CI observation | Integration action |
 |---|---|---|---|---|
