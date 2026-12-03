@@ -37,16 +37,20 @@ const validClaim = {
 };
 
 describe("governed knowledge eligibility", () => {
-  it.each(["approved", "conditional"])("allows exact eligible status %s", (status) => {
-    expect(isEligibleStatus(status)).toBe(true);
+  it("allows only exact approved status for direct patient retrieval", () => {
+    expect(isEligibleStatus("approved")).toBe(true);
   });
 
-  it.each(["pending", "draft", "rejected", "blocked", "in_review", "retired", "APPROVED", " approved "])(
+  it.each(["conditional", "pending", "draft", "rejected", "blocked", "in_review", "retired", "APPROVED", " approved "])(
     "blocks non-exact or ineligible status %s",
     (status) => {
       expect(isEligibleStatus(status)).toBe(false);
     }
   );
+
+  it("blocks conditional claims until a record-specific applicability evaluator exists", () => {
+    expect(hasTraceableClaim({ ...validClaim, status: "conditional" }, verifiedSource)).toBe(false);
+  });
 
   it("blocks referral-only claims from ordinary evidence retrieval", () => {
     expect(isReferralOnly("clinical_background_referral_only", "safety")).toBe(true);

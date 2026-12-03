@@ -1,9 +1,11 @@
 import { isFullyVerifiedReviewerCredential } from "../../shared/reviewerCredentialPolicy.ts";
 
-export const ELIGIBLE_STATUSES = new Set(["approved", "conditional"]);
+// Conditional claims remain excluded from patient retrieval until a trusted,
+// record-specific evaluator can enforce their applicability conditions.
+export const ELIGIBLE_STATUSES = new Set(["approved"]);
 
 export function isEligibleStatus(status: unknown): boolean {
-  return status === "approved" || status === "conditional";
+  return status === "approved";
 }
 
 export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {

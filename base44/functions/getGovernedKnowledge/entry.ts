@@ -135,7 +135,8 @@ export default async function(req: Request): Promise<Response> {
       },
       evidence: filtered.slice(0, 40),
       governance: {
-        allowed_statuses: ["approved", "conditional"],
+        allowed_statuses: ["approved"],
+        conditional_statuses_excluded_until_applicability_evaluator: true,
         pending_and_other_statuses_excluded: true,
         referral_only_excluded_from_ordinary_claim_retrieval: true,
         records_without_required_provenance_excluded: true,

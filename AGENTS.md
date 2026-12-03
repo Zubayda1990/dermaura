@@ -64,7 +64,7 @@ Zabella is designed to provide skincare education grounded in reviewed evidence.
 
 Preserve the application's established decision outcomes. Do not invent a new user-facing outcome or collapse distinct outcomes into a generic answer.
 
-- `ANSWER`: use only when eligible reviewed knowledge supports the answer and all applicable governance conditions are satisfied. Respect any conditions attached to conditional knowledge.
+- `ANSWER`: use only when currently approved, credential-reviewed knowledge supports the answer and all governance conditions are satisfied. Conditional claims must remain excluded from patient retrieval until a trusted, record-specific applicability evaluator exists and is tested; do not rely on the central answer filter alone, because authenticated users can invoke the retrieval function directly.
 - `CLARIFY`: ask the smallest necessary question when missing user context materially affects a safe, relevant response.
 - `INSUFFICIENT_EVIDENCE`: withhold a substantive claim when reviewed evidence is missing, inadequate, conflicting, or unverifiable. State the limitation plainly; do not fill the gap with a guess.
 - `ESCALATE`: route requests that need a qualified clinician, pharmacist, regulatory reviewer, or other human decision-maker. This includes diagnosis, urgent or concerning symptoms, individualized medical treatment decisions, medication changes, and situations outside the product's approved scope.

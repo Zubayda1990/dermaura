@@ -3,6 +3,8 @@ import {
   findUniqueSourceById,
   resolveVerifiedEntrySource,
   hasCurrentVerifiedEntryApproval,
+  isEligibleStatus,
+  hasTraceableClaim,
   rankGovernedKnowledge,
   hasCurrentVerifiedApproval,
 } from "../../../base44/functions/getGovernedKnowledge/eligibility.ts";
@@ -221,5 +223,25 @@ describe("KnowledgeEntry patient-release gate", () => {
       source_title_en: verifiedSource.title,
       source_page: "Printed p. 11",
     })).toBe(false);
+  });
+});
+
+
+describe("direct patient retrieval status gate", () => {
+  it("excludes conditional KnowledgeClaim records before they leave getGovernedKnowledge", () => {
+    expect(isEligibleStatus("approved")).toBe(true);
+    expect(isEligibleStatus("conditional")).toBe(false);
+    expect(hasTraceableClaim({
+      claim_id: "ZG-CONDITIONAL-001",
+      status: "conditional",
+      claim_en: "A conditional test claim.",
+      source_ids: [verifiedSource.source_id],
+      source_locator: "Printed p. 20",
+      quoted_evidence: "A short, traceable evidence quote.",
+      locator_verification_status: "verified",
+      evidence_status: "direct",
+      scope: "formulation",
+      scope_detail: "cosmetic_formulation",
+    }, verifiedSource)).toBe(false);
   });
 });

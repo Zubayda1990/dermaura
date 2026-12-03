@@ -82,7 +82,7 @@ If this memory conflicts with live code, current Base44 state, or `AGENTS.md`, d
 The current agent configuration requires the following:
 
 - Use `getGovernedKnowledge` for factual skincare evidence; do not use general model knowledge, web results, direct entity reads, or memory as substitutes for reviewed evidence.
-- Only eligible records with normalized status exactly `approved` or `conditional` can support factual answers, within their recorded interpretation limits.
+- Only records with normalized status exactly `approved` can support factual answers. Conditional claims remain blocked until a trusted, record-specific applicability evaluator exists; a central-agent-only filter is insufficient because authenticated users can invoke the retrieval function directly.
 - Preserve the distinct decision outcomes: `ANSWER`, `CLARIFY`, `INSUFFICIENT_EVIDENCE`, and `ESCALATE`.
 - Do not diagnose, prescribe, recommend medication changes, or present a skin scan as disease confirmation.
 - Escalate potentially serious, worsening, or unusual symptoms to an appropriate healthcare professional.
@@ -394,3 +394,15 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - PR #65 remains open, Draft, unmerged, and mergeable. Base44 live remains on `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; no sync, publish/deploy, production schema mutation, patient data change, credential registration, or formal review decision was performed.
 
 **Next release gate:** complete a human review of the full PR diff, then obtain authorized merge approval; verify Base44 sync separately; test only with authenticated synthetic records. Do not bulk-promote the 71 legacy KnowledgeEntry records.
+
+
+## 21. Direct retrieval must exclude conditional claims — 2026-12-03
+
+- Final security review found that `getGovernedKnowledge` authenticates the caller but is itself callable by any signed-in user. Its `isEligibleStatus` helper still allowed both `approved` and `conditional` KnowledgeClaim records to leave the backend endpoint.
+- The central Problem Solver already filtered conditional records before formatting patient answers, but that downstream check did not protect a caller who invoked `getGovernedKnowledge` directly. The API therefore exposed conditional evidence to authenticated direct callers despite the policy that conditional content is unavailable until applicability conditions can be evaluated.
+- Changed the backend eligibility set and helper to allow only exact `approved` status. The response's governance metadata now reports `allowed_statuses: ["approved"]` and explicitly discloses that conditional records are excluded until a record-specific applicability evaluator is active.
+- Added regression tests at both the eligibility-policy and backend retrieval layers. A conditional claim with an otherwise verified source, quote, locator and evidence state is now rejected before the endpoint returns evidence.
+- Kept the internal formal-decision parser capable of representing a conditional reviewer outcome; this does not imply patient release. The direct retrieval gate is the separate and stricter control.
+- No claim status, source, reviewer credential, patient record, or Base44 production data was changed.
+
+**Security invariant:** every authenticated endpoint that returns patient-facing evidence must enforce the same status eligibility itself; never rely only on a downstream UI or orchestration filter.
