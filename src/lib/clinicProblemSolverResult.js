@@ -57,6 +57,18 @@ export function isCentralProblemSolverResult(value) {
 
   if (value.decision !== "ANSWER") return hasText(value.safe_reply);
 
+  // A fixed governance-policy explanation is the only non-evidence ANSWER
+  // allowed. It is explicitly scoped, audit-gated, and cannot carry evidence.
+  if (value.reason_code === "SOURCE_CONFLICT_POLICY_EXPLANATION") {
+    return Boolean(
+      value.audit_committed === true &&
+      value.retrieval_decision === "NOT_RUN" &&
+      Array.isArray(value.evidence) &&
+      value.evidence.length === 0 &&
+      hasText(value.safe_reply)
+    );
+  }
+
   return Boolean(
     value.audit_committed === true &&
     value.retrieval_decision === "REVIEWED_EVIDENCE_AVAILABLE" &&
