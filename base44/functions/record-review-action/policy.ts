@@ -98,6 +98,46 @@ export function credentialMatchesReviewer({
   );
 }
 
+/**
+ * Resolve who may register a reviewer credential.
+ * Non-admin reviewers may submit only for their own authenticated account.
+ * An administrator may register another account only with a recorded consent attestation.
+ */
+export function credentialRegistrationTarget(
+  user: any,
+  requestedReviewerId: unknown,
+): {
+  allowed: boolean;
+  reviewerUserId: string;
+  mode: "professional_self_submission" | "admin_attestation";
+} {
+  const actorId = text(user?.id);
+  const role = text(user?.role);
+  const requestedId = text(requestedReviewerId);
+  const denied = {
+    allowed: false,
+    reviewerUserId: "",
+    mode: "professional_self_submission" as const,
+  };
+  if (!actorId || !["admin", "user"].includes(role)) return denied;
+
+  if (role === "admin") {
+    if (!requestedId) return denied;
+    return {
+      allowed: true,
+      reviewerUserId: requestedId,
+      mode: requestedId === actorId ? "professional_self_submission" : "admin_attestation",
+    };
+  }
+
+  if (requestedId && requestedId !== actorId) return denied;
+  return {
+    allowed: true,
+    reviewerUserId: actorId,
+    mode: "professional_self_submission",
+  };
+}
+
 /** The person who registered a credential cannot be its independent verifier. */
 export function canIndependentlyVerifyCredential(credential: any, user: any): boolean {
   const userId = text(user?.id);
