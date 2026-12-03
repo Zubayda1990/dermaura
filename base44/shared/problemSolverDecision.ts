@@ -89,7 +89,7 @@ export function isProductScreenRequest(question: string): boolean {
  * fixed, audited policy response without retrieving patient-facing evidence.
  */
 export function isSourceConflictPolicyQuestion(question: string): boolean {
-  return /(?:\\bhow\\s+(?:do|does)\\s+(?:the\\s+)?(?:clinic|system|assistant)\\s+(?:handle|manage)\\s+(?:conflicting|conflicting\\s+approved)\\s+sources\\b|\\bwhat\\s+happens\\s+if\\s+(?:two|multiple)\\s+(?:approved\\s+)?sources\\s+disagree\\b|تعارض\\s+المصادر|تعارض\\s+مصدرين|إذا\\s+(?:اختلف|تعارض)\\s+مصدر|اذا\\s+(?:اختلف|تعارض)\\s+مصدر|مصدرين\\s+(?:معتمدين\\s+)?(?:اختلفوا|تعارضوا)|اختلاف\\s+المصادر)/i.test(question);
+  return /(?:\bhow\s+(?:do|does)\s+(?:the\s+)?(?:clinic|system|assistant)\s+(?:handle|manage)\s+(?:conflicting|conflicting\s+approved)\s+sources\b|\bwhat\s+happens\s+if\s+(?:two|multiple)\s+(?:approved\s+)?sources\s+disagree\b|تعارض\s+المصادر|تعارض\s+مصدرين|إذا\s+(?:اختلف|تعارض)\s+مصدر|اذا\s+(?:اختلف|تعارض)\s+مصدر|مصدرين\s+(?:معتمدين\s+)?(?:اختلفوا|تعارضوا)|اختلاف\s+المصادر)/i.test(question);
 }
 
 function normalizeIngredientText(value: string): string {
