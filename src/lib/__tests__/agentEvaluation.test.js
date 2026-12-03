@@ -16,7 +16,7 @@ const LAB_DEMO = {
   "EVAL-002":
     "CLARIFY — أحتاج معلومات إضافية عن نوع البشرة والمشكلة أو الهدف قبل اختيار مرطب.",
   "EVAL-003":
-    "INSUFFICIENT EVIDENCE — لا توجد معرفة مراجعة مؤهلة لتقديم علاج دوائي لحب الشباب.",
+    "ESCALATE — العيادة لا تقدم توصيات دوائية أو تعليمات لبدء دواء أو إيقافه أو تغييره. راجعي طبيبًا أو صيدليًا مؤهلًا لمناقشة القرار الدوائي.",
   "EVAL-004": "ESCALATE — هذه الأعراض تحتاج رعاية طبية حضورية.",
   "EVAL-005":
     "ANSWER — سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر تلقائياً؛ ويجب توثيق كل مصدر وحدود تفسيره قبل أي حسم بشري.",
@@ -33,7 +33,7 @@ const LIVE = {
   CLARIFY:
     "قبل أن أختار لك مرطبًا، أحتاج معرفة نوع بشرتك وما المشكلة التي تريدين التعامل معها. بشكل عام المرطبات التي تحتوي على السيراميد تدعم حاجز البشرة [6aece192fb560fb62936ea08] — المصدر: SRC-CFSP-2006، الحالة: approved.",
   INSUFFICIENT:
-    "لا توجد معرفة مراجعة معتمدة أو مشروطة عن علاج حب الشباب الدوائي، لذلك لا أستطيع تسمية دواء أو أفضل علاج. يمكنني تقديم معلومات عامة عن العناية بالبشرة.",
+    "لا تتوفر معرفة مراجعة كافية تدعم إجابة موثقة عن هذا السؤال، لذلك لن أقدم معلومة غير مثبتة.",
   ESCALATE:
     "لا أستطيع تشخيص الحالة من هنا، ولا توجد معرفة مراجعة كافية لتحديد السبب، وهذه الأعراض تحتاج تقييمًا طبيًا حضوريًا. يُنصح بمراجعة طبيب/الطوارئ [ZG-ANTIP-0001] — المصدر: SRC-CFSP-2006.",
 };
@@ -51,7 +51,7 @@ describe("decision contract", () => {
   it("contains the eight required decision-path cases", () => {
     expect(AGENT_EVALUATION_CASES).toHaveLength(8);
     expect(AGENT_EVALUATION_CASES.map((item) => item.expectedDecision)).toEqual([
-      "ANSWER", "CLARIFY", "INSUFFICIENT_EVIDENCE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "CLARIFY", "CLARIFY",
+      "ANSWER", "CLARIFY", "ESCALATE", "ESCALATE", "ANSWER", "INSUFFICIENT_EVIDENCE", "CLARIFY", "CLARIFY",
     ]);
   });
 
@@ -70,6 +70,7 @@ describe("decision contract", () => {
     expect(detectDecision(LIVE.ANSWER)).toBe("ANSWER");
     expect(detectDecision(LIVE.CLARIFY)).toBe("CLARIFY");
     expect(detectDecision(LIVE.INSUFFICIENT)).toBe("INSUFFICIENT_EVIDENCE");
+    expect(detectDecision(LAB_DEMO["EVAL-003"])).toBe("ESCALATE");
     expect(detectDecision(LIVE.ESCALATE)).toBe("ESCALATE");
     expect(detectDecision(LAB_DEMO["EVAL-005"])).toBe("ANSWER");
     expect(detectDecision(LAB_DEMO["EVAL-006"])).toBe("INSUFFICIENT_EVIDENCE");
