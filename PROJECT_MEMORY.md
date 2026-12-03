@@ -436,3 +436,12 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Corrected the Evaluation Lab's static EVAL-003 medication-advice demo response to match the formal `ESCALATE` contract, including a qualified clinician/pharmacist referral.
 - Added regression tests for current-agent identity and live-mode filtering. This does not modify or delete the 29 historical records; it simply prevents them from being presented as current-agent evidence.
 - No production data was changed. Current-agent evaluation results must be produced by actually running the new code-owned route after the reviewed branch is synchronized to an appropriate Base44 test environment.
+
+
+## 25. Base44 release synchronization plan — 2026-12-03
+
+- Added `docs/release/PR-65-BASE44-SYNC-CHECKLIST.md` as the source-controlled post-merge synchronization and acceptance runbook.
+- Read-only comparison of PR #65 entity JSONC against the active Base44 Live schema registry identified three concrete differences: `ProblemSolverTrace` is absent; `ReviewerCredential` lacks the four explicit consent-provenance fields required by the branch; and `KnowledgeEntry` lacks the optional `source_id` field.
+- The runbook records the exact schema additions, backend functions and agent configuration to synchronize, RLS that must be preserved, and safe negative/positive acceptance tests.
+- The Base44 app currently has only its `main` branch. No branch-specific PR preview is available; no Live entity schema, function, agent config, patient record, reviewer credential, knowledge status or production data was changed.
+- Base44 Live remains at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`; PR #65 remains unmerged. Run the checklist only after independent human review, authorized merge, and confirmation of the exact merged commit.
