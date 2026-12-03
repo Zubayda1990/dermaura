@@ -577,6 +577,22 @@ describe("current reviewer credential registry controls decision validity", () =
     expect(reviewerQueueClaims([{ ...multiRoleClaim, status: "in_review" }], notes, ["cosmetic_scientist"], revoked)
       .map((claim) => claim.claim_id)).toEqual(["ZG-TEST-001"]);
   });
+
+  it.each([
+    ["missing consent", { registration_consent: false }],
+    ["missing consent timestamp", { registration_consent_at: "" }],
+    ["consent actor mismatch", { registration_consent_recorded_by_user_id: "other-registrar" }],
+    ["wrong self-submission provenance", { registration_consent_method: "professional_self_submission" }],
+    ["missing verification source", { verification_source: "" }],
+    ["missing verification notes", { verification_notes: "" }],
+    ["verifier is registrar", { verified_by_user_id: "registrar-2" }],
+  ])("does not count a prior decision when the linked credential has %s", (_label, patch) => {
+    const invalidCredentials = activeCredentials.map((item) =>
+      item.discipline === "cosmetic_scientist" ? { ...item, ...patch } : item
+    );
+    expect(pendingVerifiedRoles(multiRoleClaim, notes, invalidCredentials)).toEqual(["cosmetic_scientist"]);
+    expect(verifiedFinalStatusFor(multiRoleClaim, notes, invalidCredentials)).toBeNull();
+  });
 });
 
 });
