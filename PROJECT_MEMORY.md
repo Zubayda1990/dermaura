@@ -352,6 +352,13 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 
 **Operational release prerequisite remains unchanged:** after an authorized merge and Base44 sync, a real reviewer must submit their own current credential, and an administrator must check the issuing registry and record the verification source and what was matched. The clinic must not issue reviewer assignments or patient-facing factual answers on the basis of incomplete or unverified credential records.
 
+## 18. Follow-up on Governance CI run `47178562553` — 2026-12-03
+
+- Job `144511121949` failed at code head `1f1e8823b1d46479553a93ad597e3468c15b4c23` during `npm test`: four positive assertions in `src/lib/__tests__/reviewGovernancePolicy.test.js` used a credential fixture without the consent provenance required by `hasCredentialConsentProvenance`. The policy correctly failed closed.
+- The current checkout (`5338b6019d806870450883a7ef7b6632141b493b`, PR #65) already has the fixture's consent provenance and verification evidence. No additional application-code change was needed in this follow-up.
+- Local verification: the focused policy test passed (52 tests), `npm test` passed (21 files, 277 tests), `npm run lint` passed, and `npm run build` passed with existing Base44 configuration, CSS import-order, Browserslist, and chunk-size warnings. `npm run typecheck` reported 327 repository-wide diagnostics and is informational in the Governance workflow. The protected-backend Deno check was not run locally because Deno is not installed.
+- `npm ci` succeeded and reported 18 dependency advisories; no dependency changes were made. No Base44 publish/deploy or production data change was performed.
+
 ## 17. Follow-up on Governance CI run `47178585257` — 2026-12-03
 
 - Job `144511193375` failed at code head `0a773963ffb088f784ba6633c0a29e6be12be221` in unit tests: two assertions in `src/lib/governedKnowledgeEligibility.test.js` supplied legacy credential fixtures without consent provenance. The shared policy correctly rejected them; weakening the policy would violate the reviewer-credential invariant.
