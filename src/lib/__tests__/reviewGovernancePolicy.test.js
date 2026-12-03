@@ -53,6 +53,8 @@ const verifiedCredential = {
   registration_consent_recorded_by_user_id: "user-registration-admin",
   verified_by_user_id: "user-independent-admin",
   verified_at: "2026-11-19T10:00:00.000Z",
+  verification_source: "Official professional registry",
+  verification_notes: "Matched licence number and current registration status.",
 };
 
 const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
@@ -217,6 +219,8 @@ describe("protected reviewer credential policy", () => {
     ["missing verifier", { verified_by_user_id: "" }],
     ["self verified", { verified_by_user_id: user.id }],
     ["missing verification time", { verified_at: "" }],
+    ["missing verification source", { verification_source: "" }],
+    ["short verification notes", { verification_notes: "checked" }],
     ["missing consent", { registration_consent: false }],
     ["missing consent timestamp", { registration_consent_at: "" }],
     ["consent actor mismatch", { registration_consent_recorded_by_user_id: "another-actor" }],
@@ -516,6 +520,8 @@ describe("credential-bound evidence preparation", () => {
       registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "independent-verifier-1",
       verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry",
+      verification_notes: "Matched licence number and current registration status.",
     };
     const credentials = [activeCredential];
     expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", credentials)).toBe(true);
@@ -545,6 +551,7 @@ describe("current reviewer credential registry controls decision validity", () =
       registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
       registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry", verification_notes: "Matched licence and current status.",
     },
     {
       id: "credential-cosmetic_scientist", reviewer_user_id: "user-cosmetic_scientist",
@@ -553,6 +560,7 @@ describe("current reviewer credential registry controls decision validity", () =
       registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
       registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-2",
       verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
+      verification_source: "Official professional registry", verification_notes: "Matched licence and current status.",
     },
   ];
   const notes = [
