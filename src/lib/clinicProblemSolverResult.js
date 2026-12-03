@@ -129,6 +129,9 @@ export function formatClinicProblemSolverReply(result, language = "en", question
 
   if (!isCentralProblemSolverResult(result)) return withheld;
   if (result.decision !== "ANSWER") return cleanText(result.safe_reply) || withheld;
+  if (result.reason_code === "SOURCE_CONFLICT_POLICY_EXPLANATION") {
+    return cleanText(result.safe_reply) || withheld;
+  }
 
   const blocks = result.evidence.slice(0, 6).map((item) => formatEvidenceItem(item, ar));
   if (!blocks.length || blocks.some((block) => !block)) return withheld;
