@@ -31,6 +31,17 @@ export function hasTraceableEntry(entry: any): boolean {
   );
 }
 
+/**
+ * KnowledgeEntry has no link to a current, credentialed reviewer-decision
+ * ledger. Its review_status string and source locator cannot prove human
+ * approval by themselves. Keep it out of patient retrieval until a formal
+ * workflow links it to a currently approved KnowledgeClaim or equivalent
+ * credentialed review record.
+ */
+export function hasCurrentVerifiedEntryApproval(_entry: any): boolean {
+  return false;
+}
+
 export function hasTraceableClaim(claim: any, source: any): boolean {
   const sourceIds = Array.isArray(claim?.source_ids) ? claim.source_ids.filter(Boolean) : [];
   const sourceId = String(claim?.primary_source_id || sourceIds[0] || "").trim();
