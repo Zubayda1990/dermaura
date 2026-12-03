@@ -36,8 +36,8 @@ const approvedClaim = {
 
 const validRetrieval = {
   decision: "REVIEWED_EVIDENCE_AVAILABLE",
-  counts: { eligible_entries: 1, eligible_claims: 0, returned: 1 },
-  evidence: [approvedEntry],
+  counts: { eligible_entries: 0, eligible_claims: 1, returned: 1 },
+  evidence: [approvedClaim],
 };
 
 describe("central Problem Solver policy", () => {
@@ -180,20 +180,30 @@ describe("central Problem Solver policy", () => {
       decision: "REVIEWED_EVIDENCE_AVAILABLE",
       evidence: [
         approvedEntry,
+        approvedClaim,
         { ...approvedEntry, record_id: "ZG-COND-001", status: "conditional" },
         { ...approvedClaim, record_id: "ZG-REF-001", scope_detail: "referral_only" },
         { ...approvedClaim, record_id: "ZG-BAD-001", locator_verification_status: "unverified" },
       ],
     });
     expect(retrieval.decision).toBe("REVIEWED_EVIDENCE_AVAILABLE");
-    expect(retrieval.evidence.map((item) => item.record_id)).toEqual(["ZG-SKIN-TEST-001"]);
+    expect(retrieval.evidence.map((item) => item.record_id)).toEqual(["ZG-CLAIM-TEST-001"]);
     expect(retrieval.counts.returned).toBe(1);
+  });
+
+  it("fails closed when only KnowledgeEntry records are returned, even if marked approved", () => {
+    const retrieval = filterApprovedGovernedEvidence({
+      decision: "REVIEWED_EVIDENCE_AVAILABLE",
+      evidence: [approvedEntry],
+    });
+    expect(retrieval.decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
+    expect(retrieval.evidence).toEqual([]);
   });
 
   it("fails closed when no eligible approved evidence remains", () => {
     const retrieval = filterApprovedGovernedEvidence({
       decision: "REVIEWED_EVIDENCE_AVAILABLE",
-      evidence: [{ ...approvedEntry, status: "conditional" }],
+      evidence: [{ ...approvedClaim, status: "conditional" }],
     });
     expect(retrieval.decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
     expect(retrieval.evidence).toEqual([]);
