@@ -153,13 +153,26 @@ describe("central Problem Solver policy", () => {
     expect(result.reasonCode).toBe("PRODUCT_SCREEN_RULES_UNAVAILABLE");
   });
 
-  it("blocks medication advice even if approved records happen to be returned", () => {
+  it("escalates medication advice even if approved records happen to be returned", () => {
     const result = chooseProblemSolverDecision({
       question: "What is the best medicine for acne?",
       retrieval: validRetrieval,
     });
-    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE);
+    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.ESCALATE);
     expect(result.reasonCode).toBe("MEDICATION_ADVICE_OUT_OF_SCOPE");
+
+    const arabicReply = safeProblemSolverReply(
+      PROBLEM_SOLVER_DECISIONS.ESCALATE,
+      "ar",
+      "MEDICATION_ADVICE_OUT_OF_SCOPE"
+    );
+    const englishReply = safeProblemSolverReply(
+      PROBLEM_SOLVER_DECISIONS.ESCALATE,
+      "en",
+      "MEDICATION_ADVICE_OUT_OF_SCOPE"
+    );
+    expect(arabicReply).toContain("طبيبًا أو صيدليًا");
+    expect(englishReply).toContain("consult a doctor or pharmacist");
   });
 
   it("filters conditional, referral-only, and incomplete records out of the answer set", () => {
