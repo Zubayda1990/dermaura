@@ -51,7 +51,7 @@ export default function AgentControlRoom(){
    setLiveResult({response:run.text,durationMs:run.durationMs,passed:checked?.passed??false,actualDecision:checked?.actualDecision||"UNKNOWN",failureReason:checked?.failureReason||"",failed:false});
    if(evalCase){
     try{
-     await base44.entities.AgentEvaluationRun.create({evaluation_id:evalCase.id,agent_name:"zabella_clinic_advisor",user_message:question,expected_decision:evalCase.expectedDecision,actual_decision:checked.actualDecision,response_text:run.text,passed:checked.passed,trace_id:run.traceId,source_trace:JSON.stringify(run.toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:run.durationMs});
+     await base44.entities.AgentEvaluationRun.create({evaluation_id:evalCase.id,agent_name:"zabella_code_problem_solver",user_message:question,expected_decision:evalCase.expectedDecision,actual_decision:checked.actualDecision,response_text:run.text,passed:checked.passed,trace_id:run.traceId,source_trace:JSON.stringify(run.toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:run.durationMs});
     }catch(saveErr){
      setSaveError(describeError(saveErr));
     }
