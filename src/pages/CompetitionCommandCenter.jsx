@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Target, Bot, BarChart3, BriefcaseBu
 import { base44 } from "@/api/base44Client";
 import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
 import { runLiveAgent } from "@/lib/agentLiveRun";
+import { isCurrentAgentLiveRun, ZABELLA_AGENT_NAME } from "@/lib/agentRuntimeIdentity";
 import { describeError } from "@/lib/agentResponseParser";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -47,7 +48,7 @@ export default function CompetitionCommandCenter(){
           base44.entities.AgentEvaluationRun.list("-created_date",500)
         ]);
         const latestLive = new Map();
-        (live || []).filter(x => x?.run_mode === "live" && /^EVAL-00[1-4]$/.test(String(x?.evaluation_id || ""))).forEach(row => {
+        (live || []).filter(x => isCurrentAgentLiveRun(x) && /^EVAL-00[1-4]$/.test(String(x?.evaluation_id || ""))).forEach(row => {
           if (!latestLive.has(row.evaluation_id)) latestLive.set(row.evaluation_id, row);
         });
         setCounts({evidence:e?.length||0,claims:c?.length||0,validation:v?.length||0,liveRuns:latestLive.size,livePasses:[...latestLive.values()].filter(x=>x.passed).length});
@@ -65,7 +66,7 @@ export default function CompetitionCommandCenter(){
         const run = await runLiveAgent({ userMessage: c.userMessage, metadata: { evaluation_id: c.id, batch: "command-center-acceptance-suite" } });
         const checked = evaluateAgentResponse(c, run.text, { toolCalls: run.toolCalls, verifyToolTrace: true });
         try {
-          await base44.entities.AgentEvaluationRun.create({ evaluation_id: c.id, agent_name: "zabella_code_problem_solver", user_message: c.userMessage, expected_decision: c.expectedDecision, actual_decision: checked.actualDecision, response_text: run.text, passed: checked.passed, trace_id: run.traceId, source_trace: JSON.stringify(run.toolCalls || []), failure_reason: checked.failureReason, run_mode: "live", duration_ms: run.durationMs });
+          await base44.entities.AgentEvaluationRun.create({ evaluation_id: c.id, agent_name: ZABELLA_AGENT_NAME, user_message: c.userMessage, expected_decision: c.expectedDecision, actual_decision: checked.actualDecision, response_text: run.text, passed: checked.passed, trace_id: run.traceId, source_trace: JSON.stringify(run.toolCalls || []), failure_reason: checked.failureReason, run_mode: "live", duration_ms: run.durationMs });
         } catch (saveError) {
           results.push({ id: c.id, passed: false, saveError: describeError(saveError) });
           setLiveBatchStatus({ running: true, completed: results.length, results: [...results], error: "" });
@@ -82,7 +83,7 @@ export default function CompetitionCommandCenter(){
     try {
       const live = await base44.entities.AgentEvaluationRun.list("-created_date", 500);
       const latestLive = new Map();
-      (live || []).filter(x => x?.run_mode === "live" && /^EVAL-00[1-4]$/.test(String(x?.evaluation_id || ""))).forEach(row => {
+      (live || []).filter(x => isCurrentAgentLiveRun(x) && /^EVAL-00[1-4]$/.test(String(x?.evaluation_id || ""))).forEach(row => {
         if (!latestLive.has(row.evaluation_id)) latestLive.set(row.evaluation_id, row);
       });
       setCounts(current => ({ ...current, liveRuns: latestLive.size, livePasses: [...latestLive.values()].filter(x => x.passed).length }));

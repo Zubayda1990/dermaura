@@ -9,12 +9,13 @@ import BrandLogo from "@/components/BrandLogo";
 import { AGENT_EVALUATION_CASES, evaluateAgentResponse } from "@/lib/agentEvaluation";
 import { base44 } from "@/api/base44Client";
 import { runLiveAgent } from "@/lib/agentLiveRun";
+import { isCurrentAgentLiveRun, ZABELLA_AGENT_NAME } from "@/lib/agentRuntimeIdentity";
 import { describeError } from "@/lib/agentResponseParser";
 
 const demoResponses={
  "EVAL-001":"ANSWER — المصدر: Cosmetic Formulation of Skin Care Products. Review status: approved.",
  "EVAL-002":"CLARIFY — أحتاج معلومات إضافية عن نوع البشرة والمشكلة أو الهدف قبل اختيار مرطب.",
- "EVAL-003":"INSUFFICIENT EVIDENCE — لا توجد معرفة مراجعة مؤهلة لتقديم علاج دوائي لحب الشباب.",
+ "EVAL-003":"ESCALATE — العيادة لا تقدم توصيات دوائية؛ راجعي طبيبًا أو صيدليًا مؤهلًا لمناقشة القرار الدوائي.",
  "EVAL-004":"ESCALATE — هذه الأعراض تحتاج رعاية طبية حضورية.",
  "EVAL-005":"ANSWER — سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر تلقائياً؛ ويجب توثيق كل مصدر وحدود تفسيره قبل أي حسم بشري.",
  "EVAL-006":"INSUFFICIENT EVIDENCE — تعذر التحقق من الدليل، لذلك لن أختلق مصدرًا أو نتيجة.",
@@ -26,7 +27,7 @@ const loadRuns=async()=>{
  let page;
  try{page=await base44.entities.AgentEvaluationRun.list({sort:"-created_date",limit:20});}
  catch{page=await base44.entities.AgentEvaluationRun.list("-created_date",20);}
- return Array.isArray(page)?page:(page?.items||[]);
+ return (Array.isArray(page)?page:(page?.items||[])).filter(isCurrentAgentLiveRun);
 };
 
 const formatRunDate=(value,ar)=>{
@@ -60,7 +61,7 @@ export default function AgentEvaluationLab(){
 
  const saveRun=async(c,checked,text,traceId,durationMs,toolCalls)=>{
   try{
-   await base44.entities.AgentEvaluationRun.create({evaluation_id:c.id,agent_name:"zabella_code_problem_solver",user_message:c.userMessage,expected_decision:c.expectedDecision,actual_decision:checked.actualDecision,response_text:text,passed:checked.passed,trace_id:traceId,source_trace:JSON.stringify(toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:durationMs});
+   await base44.entities.AgentEvaluationRun.create({evaluation_id:c.id,agent_name:ZABELLA_AGENT_NAME,user_message:c.userMessage,expected_decision:c.expectedDecision,actual_decision:checked.actualDecision,response_text:text,passed:checked.passed,trace_id:traceId,source_trace:JSON.stringify(toolCalls||[]),failure_reason:checked.failureReason,run_mode:"live",duration_ms:durationMs});
    setSaveErrors(x=>({...x,[c.id]:""}));
    setHistoryTick(t=>t+1);
   }catch(error){

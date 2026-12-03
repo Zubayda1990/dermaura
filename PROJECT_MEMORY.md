@@ -426,3 +426,13 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The supported patient route is `Assistant.jsx` → `runLiveAgent` → authenticated `runClinicProblemSolverAgent` → one tool call to `runClinicProblemSolver` → authenticated `getGovernedKnowledge` when factual evidence is needed.
 - The AI Gateway is orchestration only. It does not generate patient-facing scientific content; the deterministic UI formatter releases validated approved evidence or a fixed audited governance response.
 - The Assistant message list is component state for the active page session, not persisted managed-agent conversation history. Structured profile context remains separate and is fetched only for questions requiring personal/temporal context.
+
+
+## 24. Evaluation history must be scoped to the current agent — 2026-12-03
+
+- Read-only inspection of Base44 Live found 29 historical `AgentEvaluationRun` records; all 29 are `run_mode: live` but identify the retired `zabella_clinic_advisor`. Their PASS values are historical and do not demonstrate that `zabella_code_problem_solver` passed the same cases.
+- `CompetitionCommandCenter` previously counted `AgentEvaluationRun` entries by `run_mode` and evaluation ID only. It could therefore show a legacy managed-agent PASS as if it belonged to the new code-owned runtime. `AgentEvaluationLab` also displayed its latest run history without an agent identity filter.
+- Added shared `src/lib/agentRuntimeIdentity.js`. Competition scorecards now count only live records whose `agent_name` exactly matches `zabella_code_problem_solver`; the Evaluation Lab history uses the same filter. New writes in the Lab, Control Room, and Competition Center use the shared constant.
+- Corrected the Evaluation Lab's static EVAL-003 medication-advice demo response to match the formal `ESCALATE` contract, including a qualified clinician/pharmacist referral.
+- Added regression tests for current-agent identity and live-mode filtering. This does not modify or delete the 29 historical records; it simply prevents them from being presented as current-agent evidence.
+- No production data was changed. Current-agent evaluation results must be produced by actually running the new code-owned route after the reviewed branch is synchronized to an appropriate Base44 test environment.

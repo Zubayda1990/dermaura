@@ -71,6 +71,10 @@ Preserve the application's established decision outcomes. Do not invent a new us
 
 When a tool fails, a source cannot be retrieved, or governance state cannot be confirmed, fail safely: do not answer as though verification succeeded. Use the existing insufficient-evidence or escalation path as appropriate.
 
+### Evaluation integrity
+
+- Live evaluation history and scorecards must filter by both `run_mode === "live"` and the current code-owned agent identity. Never count historical runs from the retired managed agent as proof that the current runtime passed a case.
+
 ### Patient safety and communication
 
 - Do not diagnose a skin, hair, or nail condition, prescribe medication, change a medication regimen, or claim that an app scan confirms a disease.

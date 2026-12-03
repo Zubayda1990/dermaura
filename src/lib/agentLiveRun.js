@@ -1,11 +1,13 @@
 import { base44 } from "@/api/base44Client";
+import { ZABELLA_AGENT_NAME } from "@/lib/agentRuntimeIdentity";
+export { ZABELLA_AGENT_NAME };
 import { makeTraceId } from "@/lib/agentDecisionContract";
 import {
   formatClinicProblemSolverReply,
   isCentralProblemSolverResult,
 } from "@/lib/clinicProblemSolverResult";
 
-export const ZABELLA_AGENT_NAME = "zabella_code_problem_solver";
+
 export const LIVE_RUN_TIMEOUT_MS = 90000;
 
 function unwrapFunctionResult(value) {
