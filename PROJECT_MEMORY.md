@@ -3,7 +3,7 @@
 > **Purpose:** A durable, non-sensitive engineering handoff for coding sessions.
 > **Authority:** `AGENTS.md` remains the single source of truth for project rules. This file records verified project state; it does not override governance or code.
 > **Snapshot date:** 2026-12-03
-> **Snapshot baseline:** default branch `main`, commit `dd825c6b0bafd3a95ed280697c945a45b37ebbf9
+> **Snapshot baseline:** default branch `main`, commit `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`
 > **Current implementation branch:** `feat/central-problem-solver-rebased-dec03` — draft PR #65; not merged or published.
 
 ## 0. Latest verified handoff — 2026-12-03
@@ -61,13 +61,12 @@ If this memory conflicts with live code, current Base44 state, or `AGENTS.md`, d
 
 ### Agent configuration and backend functions
 
-- Agent: `zabella_clinic_advisor`.
-- `base44/agents/zabella_clinic_advisor.jsonc` — agent instructions, tool configuration, and platform memory settings.
-- Configured tools include:
-  - `getGovernedKnowledge` — server-side governed evidence retrieval. This remains the only evidence source for factual patient-facing skincare claims.
-  - `getAgentContext` — authenticated user's structured context and temporal observations.
-  - `screenTonightProduct` — ingredient-level screening against user context; its result is not a guarantee and does not replace governed evidence.
-- `base44/functions/getAgentContext/entry.ts` — authenticates the requester, derives the user from `base44.auth.me()`, and queries the caller's own `SkinProfile`, `SkinFactorLog`, and `SymptomLog` records.
+- The legacy managed agent is `zabella_clinic_advisor`; on the PR #65 branch its configuration is retired, has no tools, disables anonymous access, and has platform memory disabled. Do not route patient requests through this managed agent.
+- `base44/functions/runClinicProblemSolverAgent/entry.ts` is the authenticated AI Gateway orchestration endpoint. It exposes exactly one permitted tool and returns only a validated central decision.
+- `base44/functions/runClinicProblemSolver/entry.ts` is the deterministic decision gateway. It authenticates the caller, evaluates safety/context, invokes governed retrieval, and commits a `ProblemSolverTrace` before releasing an answer.
+- `base44/functions/getGovernedKnowledge/entry.ts` is independently authenticated and is callable directly by signed-in users. It returns only exact-`approved`, traceable `KnowledgeClaim` records with current credentialed multidisciplinary approval. `conditional` claims and all legacy `KnowledgeEntry` records are excluded at this endpoint.
+- `base44/functions/record-review-action/entry.ts` owns reviewer credential registration, independent verification, reviewer queue access, formal decisions, reopening, and status reconciliation.
+- `base44/functions/getAgentContext/entry.ts` authenticates the requester, derives the user from `base44.auth.me()`, and queries the caller's own `SkinProfile`, `SkinFactorLog`, and `SymptomLog` records when invoked by the central gateway.
 - Other backend functions and entities must be inspected before changing behavior. Do not infer unlisted APIs or schemas.
 
 ### Existing data entities relevant to personalization
@@ -91,13 +90,12 @@ The current agent configuration requires the following:
 
 ## 5. Current memory capabilities and target design
 
-### Verified current state at the snapshot
+### Verified current state at the PR #65 branch
 
-- The agent configuration contains `memory_config.enabled: false`.
-- The agent is configured with `include_other_conversation_context: false`.
-- The assistant UI loads and lists the user's prior agent conversations; this is conversation history, not a separately governed preference-memory feature.
-- `getAgentContext` retrieves user-owned structured context for a signed-in user. It is not the new preference-memory system.
-- No `CarePreferenceMemory` entity or completed user-facing memory-management feature was verified in the inspected main-branch files.
+- The retired managed-agent configuration has `memory_config.enabled: false` and `include_other_conversation_context: false`.
+- The code-owned Assistant UI holds messages in React component state for the active page session; PR #65 routes requests through the central gateway instead of managed-agent conversation persistence.
+- `getAgentContext` retrieves user-owned structured context for a signed-in user. It is not a separate preference-memory feature and is not evidence for clinical claims.
+- No `CarePreferenceMemory` entity or completed user-facing communication-preference memory-management feature is implemented.
 
 ### Approved target for the first preference-memory version
 
@@ -354,14 +352,14 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 
 **Operational release prerequisite remains unchanged:** after an authorized merge and Base44 sync, a real reviewer must submit their own current credential, and an administrator must check the issuing registry and record the verification source and what was matched. The clinic must not issue reviewer assignments or patient-facing factual answers on the basis of incomplete or unverified credential records.
 
-## 18. Follow-up on Governance CI run `47178562553` — 2026-12-03
+## 17. Follow-up on Governance CI run `47178562553` — 2026-12-03
 
 - Job `144511121949` failed at code head `1f1e8823b1d46479553a93ad597e3468c15b4c23` during `npm test`: four positive assertions in `src/lib/__tests__/reviewGovernancePolicy.test.js` used a credential fixture without the consent provenance required by `hasCredentialConsentProvenance`. The policy correctly failed closed.
 - The current checkout (`5338b6019d806870450883a7ef7b6632141b493b`, PR #65) already has the fixture's consent provenance and verification evidence. No additional application-code change was needed in this follow-up.
 - Local verification: the focused policy test passed (52 tests), `npm test` passed (21 files, 277 tests), `npm run lint` passed, and `npm run build` passed with existing Base44 configuration, CSS import-order, Browserslist, and chunk-size warnings. `npm run typecheck` reported 327 repository-wide diagnostics and is informational in the Governance workflow. The protected-backend Deno check was not run locally because Deno is not installed.
 - `npm ci` succeeded and reported 18 dependency advisories; no dependency changes were made. No Base44 publish/deploy or production data change was performed.
 
-## 17. Follow-up on Governance CI run `47178585257` — 2026-12-03
+## 18. Follow-up on Governance CI run `47178585257` — 2026-12-03
 
 - Job `144511193375` failed at code head `0a773963ffb088f784ba6633c0a29e6be12be221` in unit tests: two assertions in `src/lib/governedKnowledgeEligibility.test.js` supplied legacy credential fixtures without consent provenance. The shared policy correctly rejected them; weakening the policy would violate the reviewer-credential invariant.
 - The fixture correction is already present in the current branch. Exact-head Governance run `47179948032` at `1d125e751c6ba92db114ac957409ecd5f4be6545` passed unit tests, ESLint, production build, protected backend Deno type-check, and the informational repository-wide TypeScript step.
@@ -406,3 +404,16 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - No claim status, source, reviewer credential, patient record, or Base44 production data was changed.
 
 **Security invariant:** every authenticated endpoint that returns patient-facing evidence must enforce the same status eligibility itself; never rely only on a downstream UI or orchestration filter.
+
+
+## 22. Direct patient-release review and latest CI — 2026-12-03
+
+- Exact latest reviewed PR #65 code head: `c59ae2029fdafacda0bf570374e5acb269196121`.
+- **Application CI Validation** run `47185902853` and **Governance hardening checks** run `47185902878` both completed successfully on this exact head. Unit tests, ESLint, production builds, the protected-function Deno check, and the configured informational TypeScript diagnostics completed successfully.
+- Direct retrieval review found that `getGovernedKnowledge` is independently callable by any authenticated user, so patient-release eligibility cannot depend only on the central agent's downstream filter. The backend now allows only exact `approved` status and excludes conditional claims before returning them. Regression tests cover a conditional claim with otherwise complete source, locator, quote, and evidence metadata.
+- Legacy `KnowledgeEntry` records remain excluded from patient release by the backend eligibility gate, the central runtime filter, and the client response validator. Their `review_status` string is not a credentialed reviewer decision.
+- Reviewer credential registration, ownership, independent verifier, and current-round decision checks are enforced through the authenticated `record-review-action` backend and shared `reviewerCredentialPolicy`. `ReviewerCredential`, `ReviewNote`, and `ReviewLog` direct client writes remain disabled by their entity policies.
+- PR #65 is still open, Draft, unmerged, and mergeable. No reviews or inline review threads have been submitted. Base44 Live remains at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`, not the PR branch.
+- No merge, Base44 sync/publish/deploy, production schema mutation, patient data change, knowledge status change, reviewer credential creation, or formal decision was performed.
+
+**Remaining gate:** human review of the complete 36-file PR diff; then authorized merge approval; then a separate, verified Base44 synchronization and authenticated synthetic end-to-end runtime test. Do not treat green CI as production readiness.
