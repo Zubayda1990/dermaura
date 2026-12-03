@@ -98,6 +98,30 @@ describe("code-owned clinic agent request contract", () => {
     }
   );
 
+  it("accepts only an audited source-conflict governance-policy answer without evidence", () => {
+    expect(isCentralProblemSolverResult({
+      decision: "ANSWER",
+      trace_id: "trace-policy-1",
+      policy_version: "2026-12-03.1",
+      reason_code: "SOURCE_CONFLICT_POLICY_EXPLANATION",
+      audit_committed: true,
+      retrieval_decision: "NOT_RUN",
+      safe_reply: "The clinic does not automatically resolve conflicts between approved sources.",
+      evidence: [],
+    })).toBe(true);
+
+    expect(isCentralProblemSolverResult({
+      decision: "ANSWER",
+      trace_id: "trace-policy-2",
+      policy_version: "2026-12-03.1",
+      reason_code: "SOURCE_CONFLICT_POLICY_EXPLANATION",
+      audit_committed: false,
+      retrieval_decision: "NOT_RUN",
+      safe_reply: "No audit.",
+      evidence: [],
+    })).toBe(false);
+  });
+
   it("rejects unknown outcomes and missing provenance", () => {
     expect(isCentralProblemSolverResult({
       decision: "MAYBE",
