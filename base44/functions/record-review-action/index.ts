@@ -8,6 +8,7 @@ import {
   asArray,
   credentialMatchesReviewer,
   canIndependentlyVerifyCredential,
+  credentialRegistrationTarget,
   reviewerHasOtherDisciplineDecision,
   requiredRoles,
   pendingVerifiedRoles,
@@ -42,12 +43,27 @@ function historyLine(at: string, from: string, to: string, actor: string, ration
 }
 
 async function registerCredential(base44: any, user: any, body: any) {
-  const reviewerUserId = text(body.reviewerUserId);
+  const registrationTarget = credentialRegistrationTarget(user, body.reviewerUserId);
+  if (!registrationTarget.allowed) {
+    return responseError(
+      "A professional may register only their own credential. Administrators may register another account after confirming the professional's consent.",
+      403,
+      "SELF_REGISTRATION_ONLY"
+    );
+  }
+  const reviewerUserId = registrationTarget.reviewerUserId;
   const discipline = text(body.discipline).toLowerCase();
   const credentialReference = text(body.credentialReference);
   const credentialType = text(body.credentialType);
   if (!reviewerUserId || !credentialReference || !credentialType || !REVIEWER_DISCIPLINES.includes(discipline as any)) {
     return responseError("A reviewer account, supported discipline, credential type, and credential reference are required.", 422, "CREDENTIAL_FIELDS_REQUIRED");
+  }
+  if (body.registrationConsent !== true) {
+    return responseError(
+      "The professional's explicit consent to credential registration and verification must be recorded.",
+      422,
+      "CREDENTIAL_CONSENT_REQUIRED"
+    );
   }
 
   const reviewer = await base44.asServiceRole.entities.User.get(reviewerUserId);
@@ -60,10 +76,17 @@ async function registerCredential(base44: any, user: any, body: any) {
     discipline,
     credential_reference: credentialReference,
   }));
-  if (existing.length) {
-    return responseError("This credential reference is already registered for this reviewer and discipline.", 409, "CREDENTIAL_DUPLICATE");
+  const activeDuplicate = existing.find((item: any) => item.verification_status !== "revoked");
+  if (activeDuplicate) {
+    return responseError(
+      "This credential is already registered for this reviewer and discipline. Check its current verification status before submitting again.",
+      409,
+      "CREDENTIAL_DUPLICATE",
+      { existingStatus: text(activeDuplicate.verification_status) }
+    );
   }
 
+  const consentAt = new Date().toISOString();
   const credential = await base44.asServiceRole.entities.ReviewerCredential.create({
     reviewer_user_id: reviewer.id,
     reviewer_email: text(reviewer.email).toLowerCase(),
@@ -74,6 +97,10 @@ async function registerCredential(base44: any, user: any, body: any) {
     verification_status: "pending",
     registered_by_user_id: user.id,
     registration_notes: text(body.registrationNotes),
+    registration_consent: true,
+    registration_consent_at: consentAt,
+    registration_consent_method: registrationTarget.mode,
+    registration_consent_recorded_by_user_id: user.id,
   });
 
   return Response.json({
@@ -136,6 +163,25 @@ async function revokeCredential(base44: any, user: any, body: any) {
     revocation_reason: reason,
   });
   return Response.json({ success: true, credential: updated });
+}
+
+async function getMyCredentials(base44: any, user: any) {
+  const items = asArray(await base44.asServiceRole.entities.ReviewerCredential.filter({
+    reviewer_user_id: user.id,
+  }));
+  return Response.json({
+    success: true,
+    credentials: items.map((item: any) => ({
+      id: item.id,
+      discipline: item.discipline,
+      credential_type: item.credential_type,
+      credential_reference: item.credential_reference,
+      verification_status: item.verification_status,
+      registration_consent_at: item.registration_consent_at,
+      verified_at: item.verified_at,
+      revocation_reason: item.revocation_reason,
+    })),
+  });
 }
 
 async function getReviewerQueue(base44: any, user: any) {
@@ -727,7 +773,6 @@ Deno.serve(async (req: Request) => {
     const action = text(body?.action);
 
     const adminOnlyActions = new Set([
-      "register_credential",
       "verify_credential",
       "revoke_credential",
       "note",
@@ -738,6 +783,7 @@ Deno.serve(async (req: Request) => {
       return responseError("Administrator access is required for this action.", 403, "ADMIN_REQUIRED");
     }
 
+    if (action === "my_credentials") return await getMyCredentials(base44, user);
     if (action === "reviewer_queue") return await getReviewerQueue(base44, user);
     if (action === "register_credential") return await registerCredential(base44, user, body);
     if (action === "verify_credential") return await verifyCredential(base44, user, body);
