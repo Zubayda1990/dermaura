@@ -234,3 +234,10 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Commit `cd3dcb3b308cd6fc1f9d80c1b765be7d753d7d76` updates citation tests to use a separate reference sample and verifies the source-signal matcher independently from EVAL-005.
 - Local `npm test` passed (21 files, 254 tests), `npm run lint` passed, and `npm run build` passed. `npm run typecheck` reports existing JSX prop diagnostics in unrelated files; the CI frontend diagnostics step is non-blocking.
 - CI run `47169888301` on `cd3dcb3` passed unit tests, ESLint, and frontend diagnostics; its build step was cancelled. Later CI run `47170056759` on descendant commit `b376f9572ba7c6e7d41db3a05a9a773daf7d5462` passed the complete job, including build. No Base44 publish/deploy was performed.
+
+## 12. PR #65 governance CI evaluation regression — 2026-12-03
+
+- Actions run `47169450343` / job `144478461458` failed in `npm test` at commit `4f11df7a020baf701848aa3a765939449c4234e3`. Five assertions in `src/lib/__tests__/agentEvaluation.test.js` failed: EVAL-005's policy-only answer was classified as `UNKNOWN`, bracketed record citations were not collected, and the `sources` signal assertion expected a matcher entry that was absent. The workflow skipped lint, build, and Deno checks after the test failure.
+- The current checked-out descendant `b376f95` contains the evaluation-contract corrections: source-conflict policy wording is recognized as answer substance, supported record citation formats are collected, and the independent `sources` matcher is present. No application-code change was needed in this follow-up.
+- Focused local validation: `npm test -- --run src/lib/__tests__/agentEvaluation.test.js` passed (44 tests). Governance CI run `47170056814` on `b376f9572ba7c6e7d41db3a05a9a773daf7d5462` passed tests, ESLint, build, protected Deno checks, and its informational repository TypeScript check. Application CI run `47170056759` on the same commit also passed.
+- This follow-up changed only project handoff documentation. No Base44 publish/deploy or production data change was performed.
