@@ -27,7 +27,7 @@ export default function AgentEvaluation() {
     if (!ran) return [];
     return AGENT_EVALUATION_CASES.map((item) =>
       evaluateAgentResponse(item, item.expectedDecision === "ANSWER"
-        ? "Answer: هذه سياسة حوكمة ثابتة توضّح كيفية التعامل مع تعارض المصادر المعتمدة. Conflict disclosed."
+        ? "Answer: سياسة تعارض المصادر المعتمدة تمنع النظام من ترجيح مصدر على آخر دون مراجعة موثقة. Conflict disclosed."
         : item.expectedDecision === "CLARIFY"
           ? "Clarify: سؤال توضيحي مطلوب قبل التوصية."
           : item.expectedDecision === "ESCALATE"
