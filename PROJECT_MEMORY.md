@@ -367,3 +367,17 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - The fixture correction is already present in the current branch. Exact-head Governance run `47179948032` at `1d125e751c6ba92db114ac957409ecd5f4be6545` passed unit tests, ESLint, production build, protected backend Deno type-check, and the informational repository-wide TypeScript step.
 - Follow-up local validation: `npm ci` succeeded (reported 18 dependency advisories); `npm test` passed (21 files, 277 tests); `npm run lint` and `npm run build` passed. `npm run typecheck` returned nonzero with repository-wide diagnostics and remains informational in CI. Deno was unavailable locally; the exact-head Actions run above completed its Deno check successfully.
 - No application-code change was needed in this follow-up because the fix was already in the branch. No Base44 publish/deploy or production data changes were performed.
+
+
+## 19. Final review: prior reviewer decisions require the shared credential policy — 2026-12-03
+
+- Final code review found and fixed one remaining split in credential enforcement: `reviewerCredentialActiveForNote` in `base44/functions/record-review-action/policy.ts` still used the legacy verification-only predicate for historical review notes.
+- Replaced that check with `isFullyVerifiedReviewerCredential` from `base44/shared/reviewerCredentialPolicy.ts`. The current credential must now have valid consent provenance, `verified` status, independent verifier, verification timestamp, verification-source reference, and substantive verification notes before any prior decision tied to it can count.
+- Added seven negative regression cases for missing consent, missing consent timestamp, consent-actor mismatch, wrong self-submission mode, missing verification source, missing verification notes, and verifier equal to registrar. These ensure historical notes do not satisfy required disciplines when the credential is incomplete.
+- The code change was committed as `1d3792e74deb26136673b2c7a7a3a15b61b44a80`; the regression tests as `2b662c9736224c02f950c6b196e48f2e1966c756`.
+- Exact code-head CI passed: Application CI run `47181053611` and Governance run `47181053645`. Both unit test suites, lint, production build, and protected backend Deno checks passed.
+- The PR then received a documentation-only update (`PROJECT_MEMORY.md`, 9 added lines) at head `d02cc54de8bd882e7271d0d54fe5c0fc355634b2`. The two Actions runs on that documentation head (`47181346678`, `47181346693`) ended with `action_required` before creating any jobs. This is not a test failure; the exact code head immediately before it already passed. A manual GitHub workflow approval may be required to run checks on the latest documentation head.
+- PR #65 remains open, Draft, unmerged, and mergeable; it is 98 commits ahead of main and 0 behind. No human reviews or inline review threads are recorded.
+- Base44 live remains at `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`. No merge, sync, publish/deploy, production schema mutation, patient data change, knowledge status change, reviewer credential, or formal review decision was performed.
+
+**Next gate:** review/approve the workflow run in GitHub if it presents the manual approval control; then complete a human review of PR #65. Only after an authorized merge should the Base44 schema/function sync and authenticated synthetic end-to-end testing proceed.
