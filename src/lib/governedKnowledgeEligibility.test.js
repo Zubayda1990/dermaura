@@ -138,6 +138,10 @@ describe("governed knowledge eligibility", () => {
       credential_reference: "LIC-REF-1",
       verification_status: "verified",
       registered_by_user_id: "registrar-1",
+      registration_consent: true,
+      registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation",
+      registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1",
       verified_at: "2026-11-24T09:00:00.000Z",
     };
@@ -211,12 +215,16 @@ describe("governed knowledge eligibility", () => {
       id: "credential-dermatologist", reviewer_user_id: "same-reviewer",
       discipline: "dermatologist", credential_reference: "LIC-dermatologist",
       verification_status: "verified", registered_by_user_id: "registrar-1",
+      registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-1",
       verified_by_user_id: "verifier-1", verified_at: "2026-11-24T09:00:00.000Z",
     };
     const scientistCredential = {
       id: "credential-cosmetic_scientist", reviewer_user_id: "same-reviewer",
       discipline: "cosmetic_scientist", credential_reference: "LIC-cosmetic_scientist",
       verification_status: "verified", registered_by_user_id: "registrar-2",
+      registration_consent: true, registration_consent_at: "2026-11-24T08:00:00.000Z",
+      registration_consent_method: "admin_attestation", registration_consent_recorded_by_user_id: "registrar-2",
       verified_by_user_id: "verifier-2", verified_at: "2026-11-24T09:00:00.000Z",
     };
     expect(hasCurrentVerifiedApproval(claim, [dermatologist, scientist, evidence], [dermatologistCredential, scientistCredential])).toBe(false);
