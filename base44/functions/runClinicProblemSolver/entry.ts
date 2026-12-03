@@ -3,6 +3,7 @@ import {
   filterApprovedGovernedEvidence,
   needsPersonalContext,
   isProductScreenRequest,
+  isSourceConflictPolicyQuestion,
   isTemporalPatternRequest,
   chooseProblemSolverDecision,
   safeProblemSolverReply,
@@ -157,6 +158,54 @@ export default async function(req: Request): Promise<Response> {
         audit_committed: auditCommitted,
         safe_reply: safeReply,
         evidence: [],
+        internal_tool_trace: internalToolTrace,
+      });
+    }
+
+    // This narrowly-scoped response explains the clinic's own source-conflict
+    // policy. It is not a scientific skincare answer and therefore does not
+    // invoke governed retrieval or imply that specific conflicting sources exist.
+    if (isSourceConflictPolicyQuestion(question)) {
+      const reasonCode = "SOURCE_CONFLICT_POLICY_EXPLANATION";
+      const safeReply = language === "ar"
+        ? "عند اختلاف مصدرين معتمدين، تعرض العيادة كل سجل ومصدره وحدود تفسيره كما هو. لا يرجّح النظام مصدراً على آخر ولا يحسم التعارض تلقائياً؛ يبقى الحسم للمراجعة البشرية الموثقة."
+        : "When approved sources disagree, the clinic presents each record with its source and interpretation limits. The system does not automatically prefer one source or resolve the conflict; documented human review remains responsible for adjudication.";
+      const durationMs = Math.round(performance.now() - started);
+      let auditCommitted = false;
+      try {
+        await (base44.asServiceRole.entities as any).ProblemSolverTrace.create({
+          trace_id: traceId,
+          policy_version: PROBLEM_SOLVER_POLICY_VERSION,
+          decision: PROBLEM_SOLVER_DECISIONS.ANSWER,
+          reason_code: reasonCode,
+          retrieval_decision: "NOT_RUN",
+          tool_trace_json: JSON.stringify(internalToolTrace),
+          evidence_record_ids_json: "[]",
+          duration_ms: durationMs,
+          audit_commit_status: "committed",
+        });
+        auditCommitted = true;
+      } catch {
+        auditCommitted = false;
+      }
+      const decision = auditCommitted
+        ? PROBLEM_SOLVER_DECISIONS.ANSWER
+        : PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE;
+      return Response.json({
+        decision,
+        outcome: decision,
+        reason_code: auditCommitted ? reasonCode : "AUDIT_WRITE_FAILED",
+        trace_id: traceId,
+        policy_version: PROBLEM_SOLVER_POLICY_VERSION,
+        audit_committed: auditCommitted,
+        safe_reply: auditCommitted
+          ? safeReply
+          : (language === "ar"
+              ? "تعذر حفظ سجل التحقق، لذلك لم أعتمد هذا الرد في هذه المحاولة."
+              : "The required audit could not be saved, so this response was not released."),
+        evidence: [],
+        evidence_count: 0,
+        retrieval_decision: "NOT_RUN",
         internal_tool_trace: internalToolTrace,
       });
     }
