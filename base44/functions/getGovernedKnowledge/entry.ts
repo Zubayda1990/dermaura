@@ -3,6 +3,7 @@ import {
   hasCurrentVerifiedApproval,
   hasTraceableClaim,
   hasTraceableEntry,
+  hasCurrentVerifiedEntryApproval,
   isEligibleStatus,
   retrievalDecision,
   rankGovernedKnowledge,
@@ -61,7 +62,8 @@ export default async function(req: Request): Promise<Response> {
       .filter(({ entry, source }: any) =>
         isEligibleStatus(entry?.review_status) &&
         hasTraceableEntry(entry) &&
-        Boolean(source)
+        Boolean(source) &&
+        hasCurrentVerifiedEntryApproval(entry)
       )
       .map(({ entry, source }: any) => ({
         record_type: "knowledge_entry",
@@ -127,6 +129,7 @@ export default async function(req: Request): Promise<Response> {
       decision: retrievalDecision(filtered.length),
       counts: {
         eligible_entries: eligibleEntries.length,
+        knowledge_entries_held_outside_patient_release: entries.length - eligibleEntries.length,
         eligible_claims: eligibleClaims.length,
         returned: filtered.length,
       },
@@ -136,6 +139,7 @@ export default async function(req: Request): Promise<Response> {
         pending_and_other_statuses_excluded: true,
         referral_only_excluded_from_ordinary_claim_retrieval: true,
         records_without_required_provenance_excluded: true,
+        knowledge_entries_without_credentialed_review_ledger_excluded: true,
       },
     });
   } catch (error: any) {
