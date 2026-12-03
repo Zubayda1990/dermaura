@@ -150,9 +150,8 @@ function isTraceableApprovedRecord(record: any): boolean {
     !text(record.source_locator)
   ) return false;
 
-  if (record.record_type === "knowledge_entry") {
-    return Boolean(text(record.scientific_information) || text(record.practical_application));
-  }
+  // KnowledgeEntry has no credentialed approval ledger and is never released.
+  // Only current, formally reviewed KnowledgeClaim records may reach patients.
   if (record.record_type === "knowledge_claim") {
     return Boolean(
       (text(record.claim_ar) || text(record.claim_en)) &&
