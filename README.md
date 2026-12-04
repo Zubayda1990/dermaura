@@ -1,77 +1,52 @@
-# Base44 Project
+# DermAura by Zabella Global
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+**Evidence-Governed Personal AI Skincare Agent**  
+Built for the **Dubai Create AI Agents Championship** (*Best Personal AI Agent* category).
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+---
 
-## Prerequisites
+## Overview
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
+**DermAura** (powered by **Zabella Global**) is an evidence-governed AI skincare companion designed to replace guesswork and unsafe internet advice with structured, traceable, and safety-first skincare guidance.
 
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
+Instead of generating unverified answers from general LLM memory, DermAura routes user requests through a **central code-owned decision gateway** that checks reviewed scientific knowledge, enforces strict medical boundaries, and knows when to **answer, clarify, withhold, or escalate**.
 
-## Run Locally
+---
 
-Run the full local development environment from the project root:
+## Core Capabilities
+
+- **Central Evidence-Governed Clinic Assistant (`/assistant`):**
+  - Routes every question through a unified decision gateway (`runClinicProblemSolverAgent`).
+  - Withholds scientific claims unless source identity, locator, and review requirements pass (`INSUFFICIENT_EVIDENCE` fail-closed behavior).
+  - Escalates urgent medical red flags (e.g., facial swelling, severe reactions) immediately to a licensed clinician.
+- **Fail-Safe Ingredient Screening (`Tonight's Lab`):**
+  - Evaluates skincare ingredient lists for harmful active combinations, pregnancy contraindications, and prescription ingredients.
+  - Enforces strict fail-closed safety: never returns `GREEN` for unrecognized, empty, unmapped, or profile-less inputs—defaults to `UNKNOWN` with a clear verification warning.
+- **Structured Skincare Tools:**
+  - Clinical intake questionnaire, skin scan support, and routine guidance with transparent non-diagnostic boundaries.
+- **Governance & Auditability:**
+  - Role-based access control (RLS), service-role-only audit traces (`ProblemSolverTrace`), and strict admin-only boundaries for unreviewed source discovery.
+
+---
+
+## Safety & Medical Boundary
+
+DermAura is an **educational and personal skincare guidance agent**. It does **not** diagnose medical conditions, prescribe medications, or replace a licensed dermatologist. All medical red flags trigger an immediate escalation notice.
+
+---
+
+## Architecture & Quality Assurance
+
+- **Frontend:** React + Vite + Tailwind CSS (bilingual English / Arabic support).
+- **Backend & Agent Platform:** Base44 serverless functions, governed entity schemas, and code-owned decision routing.
+- **Automated Testing & CI:**
+  - **293+ automated unit and governance tests** passing via Vitest.
+  - Continuous Integration workflows in `.github/workflows` (`Application CI Validation` and `Governance hardening checks`).
+
+---
+
+## Local Development
 
 ```bash
-base44 dev
-```
-
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
-
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
-
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
-```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
-
-```bash
+npm install
 npm run dev
-```
-
-Open the local URL printed by Vite.
-
-## Use The Hosted Backend
-
-For frontend-only development, create or update `.env.local` in the project root:
-
-```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
-```
-
-`VITE_BASE44_APP_ID` identifies the Base44 app.
-
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
-
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
-
-## Publish Your Changes
-
-After pushing your changes to git, open the Base44 dashboard and publish the app:
-
-```bash
-base44 dashboard open
-```
-
-## Docs & Support
-
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
-
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
-
-Support: [https://app.base44.com/support](https://app.base44.com/support)
