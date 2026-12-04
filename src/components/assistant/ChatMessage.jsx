@@ -11,9 +11,6 @@ function toolLabel(call, lang) {
   if (name === "runclinicproblemsolver") {
     return lang === "ar" ? "تم التحقق من مسار القرار" : "Decision route checked";
   }
-  if (name === "searchdriveknowledge") {
-    return lang === "ar" ? "مرجع تعليمي من Google Drive" : "Educational Google Drive reference";
-  }
   const projection = call.display_projection || {};
   const failed = FAILED.includes(String(call.status || "").toLowerCase());
   if (projection.label || projection.active_label) {
