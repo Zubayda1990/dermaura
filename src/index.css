@@ -160,6 +160,31 @@
       hsl(var(--pearl-deep)) 100%
     );
   }
+
+  .glass-panel {
+    background-image: linear-gradient(160deg, hsl(0 0% 100% / 0.94) 0%, hsl(var(--pearl) / 0.8) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid hsl(0 0% 100% / 0.85);
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.9),
+      0 30px 70px -44px hsl(var(--navy) / 0.55);
+  }
+
+  .glass-tile {
+    background-image: linear-gradient(165deg, hsl(0 0% 100% / 0.92) 0%, hsl(var(--pearl) / 0.74) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid hsl(var(--pearl-border));
+    box-shadow:
+      inset 0 1px 0 hsl(0 0% 100% / 0.85),
+      0 18px 40px -34px hsl(var(--navy) / 0.42);
+  }
+
+  .navy-ambient {
+    background-image: radial-gradient(58% 58% at 68% 22%, hsl(var(--royal) / 0.32) 0%, transparent 72%);
+    filter: blur(34px);
+  }
 }
 
 /* Arabic is a cursive script — letter-spacing breaks its letter joins.
