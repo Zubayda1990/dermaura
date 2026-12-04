@@ -36,7 +36,6 @@ function buildToolTrace(result) {
   const allowedInternalTools = new Set([
     "getAgentContext",
     "getGovernedKnowledge",
-    "searchDriveKnowledge",
   ]);
   if (Array.isArray(result.internal_tool_trace)) {
     for (const event of result.internal_tool_trace) {

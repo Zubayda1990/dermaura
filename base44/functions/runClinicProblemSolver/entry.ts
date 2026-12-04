@@ -11,53 +11,9 @@ import {
   PROBLEM_SOLVER_POLICY_VERSION,
   buildSafeContextSummary,
 } from "../../shared/problemSolverDecision.ts";
-import { searchDriveCorpus } from "../../shared/driveKnowledgeSearch.ts";
-
-const EDUCATIONAL_EXCERPT_CHARS = 420;
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-/**
- * Keep only excerpts that genuinely share wording with the question, so an
- * unrelated document is never cited as an educational reference.
- */
-function isEducationalMatch(excerpt: string, question: string): boolean {
-  const tokens = question
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-  const strong = tokens.filter((token) => token.length >= 6);
-  const weak = tokens.filter((token) => token.length >= 4 && token.length < 6);
-  const hay = excerpt.toLowerCase();
-  if (strong.some((token) => hay.includes(token))) return true;
-  return weak.filter((token) => hay.includes(token)).length >= 2;
-}
-
-/**
- * Educational fallback copy: a bounded, read-only pointer to an unreviewed Drive
- * document. It is not evidence, not a diagnosis and not a prescription, and it
- * never changes the governed decision or releases any approved record.
- */
-function educationalReferenceReply(references: any[], language: "ar" | "en"): string {
-  const ar = language === "ar";
-  const lines = references.map((item) => {
-    const excerpt = text(item?.excerpt).replace(/\s+/g, " ");
-    return ar
-      ? `- «${text(item?.file_name)}» (${text(item?.locator)}): ${excerpt}`
-      : `- "${text(item?.file_name)}" (${text(item?.locator)}): ${excerpt}`;
-  });
-  return [
-    ar
-      ? "مرجع تثقيفي فقط: ليس تشخيصًا ولا وصفة علاجية، ولم يُراجع من فريق Zabella."
-      : "Educational reference only: not a diagnosis and not a prescription, and not reviewed by Zabella.",
-    ...lines,
-    ar
-      ? "هذا المحتوى التعليمي لا يعتمد أي ادعاء طبي ولا يغيّر نتيجة التحقق أعلاه."
-      : "This educational material does not approve any medical claim and does not change the verification result above.",
-  ].join("\n");
 }
 
 function unwrap(value: any): any {
@@ -391,58 +347,11 @@ export default async function(req: Request): Promise<Response> {
           temporalStatus,
         });
 
-    let educationalReferences: any[] = [];
-    if (
-      selected.decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE &&
-      selected.reasonCode === "NO_ELIGIBLE_APPROVED_EVIDENCE"
-    ) {
-      try {
-        const drive = await searchDriveCorpus({
-          base44,
-          query: question,
-          limit: 3,
-          maxExcerptChars: EDUCATIONAL_EXCERPT_CHARS,
-        });
-        educationalReferences = drive.results
-          .map((item: any) => ({
-            file_name: text(item?.file_name),
-            locator:
-              item?.content_type === "pdf" && Array.isArray(item?.page_matches) && item.page_matches.length
-                ? `PDF page ${Number(item.page_matches[0]?.page) || 1}`
-                : text(item?.locator) || "document text",
-            excerpt: text(
-              item?.content_type === "pdf"
-                ? item?.page_matches?.[0]?.text
-                : item?.content_snippet,
-            ).slice(0, EDUCATIONAL_EXCERPT_CHARS),
-          }))
-          .filter(
-            (item: any) =>
-              item.file_name &&
-              item.excerpt &&
-              isEducationalMatch(item.excerpt, question),
-          )
-          .slice(0, 3);
-        addTrace(
-          internalToolTrace,
-          "searchDriveKnowledge",
-          "completed",
-          educationalReferences.length ? "EDUCATIONAL_REFERENCE_AVAILABLE" : "NO_EDUCATIONAL_REFERENCE",
-        );
-      } catch {
-        educationalReferences = [];
-        addTrace(internalToolTrace, "searchDriveKnowledge", "failed", "EDUCATIONAL_REFERENCE_UNAVAILABLE");
-      }
-    }
-
     let decision = selected.decision;
     let reasonCode = selected.reasonCode;
     let safeReply = decision === PROBLEM_SOLVER_DECISIONS.ANSWER
       ? ""
       : safeProblemSolverReply(decision, language, reasonCode);
-    if (educationalReferences.length) {
-      safeReply = [safeReply, educationalReferenceReply(educationalReferences, language)].join("\n\n");
-    }
     let evidence = decision === PROBLEM_SOLVER_DECISIONS.ANSWER ? retrieval.evidence : [];
     const evidenceRecordIds = evidence.map((item: any) => text(item?.record_id)).filter(Boolean);
     const durationMs = Math.round(performance.now() - started);
@@ -486,10 +395,6 @@ export default async function(req: Request): Promise<Response> {
       safe_reply: safeReply,
       evidence,
       evidence_count: evidence.length,
-      // Discovery-only educational pointers. They are never evidence and are
-      // never counted in evidence_record_ids_json.
-      educational_references: educationalReferences,
-      educational_reference_only: educationalReferences.length > 0,
       retrieval_decision: retrievalDecision,
       // Only the minimized context summary is returned to the orchestration
       // model. Profile details stay inside trusted backend functions.
