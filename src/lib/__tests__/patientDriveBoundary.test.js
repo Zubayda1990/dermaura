@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+const patientRoute = read("../../../base44/functions/runClinicProblemSolver/entry.ts");
+const driveRoute = read("../../../base44/functions/searchDriveKnowledge/entry.ts");
+const liveAgent = read("../agentLiveRun.js");
+const patientAssistant = read("../../../src/pages/Assistant.jsx");
+const chatMessage = read("../../../src/components/assistant/ChatMessage.jsx");
+
+describe("patient-facing Google Drive boundary", () => {
+  it("keeps the patient decision route on governed retrieval only", () => {
+    expect(patientRoute).toContain('base44.functions.invoke("getGovernedKnowledge"');
+    for (const forbidden of [
+      "searchDriveCorpus",
+      "searchDriveKnowledge",
+      "driveKnowledgeSearch",
+      "educationalReferences",
+      "educationalReferenceReply",
+      "educational_references",
+    ]) {
+      expect(patientRoute).not.toContain(forbidden);
+    }
+  });
+
+  it("keeps shared Drive corpus search behind the authenticated admin gate", () => {
+    const adminGate = driveRoute.indexOf('user?.role !== "admin"');
+    const corpusSearch = driveRoute.indexOf("const outcome = await searchDriveCorpus");
+    expect(adminGate).toBeGreaterThan(-1);
+    expect(corpusSearch).toBeGreaterThan(adminGate);
+  });
+
+  it("does not project Drive discovery calls into patient agent traces or chat", () => {
+    expect(liveAgent).not.toContain('"searchDriveKnowledge"');
+    expect(patientAssistant).not.toContain('"searchdriveknowledge"');
+    expect(chatMessage).not.toContain('"searchdriveknowledge"');
+  });
+});
