@@ -5,6 +5,9 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 const patientRoute = read("../../../base44/functions/runClinicProblemSolver/entry.ts");
 const driveRoute = read("../../../base44/functions/searchDriveKnowledge/entry.ts");
+const candidateRoute = read("../../../base44/functions/createDriveSourceCandidate/entry.ts");
+const preparationRoute = read("../../../base44/functions/prepareDriveEvidence/entry.ts");
+const sourceManager = read("../../../src/pages/SourceFileManager.jsx");
 const liveAgent = read("../agentLiveRun.js");
 const patientAssistant = read("../../../src/pages/Assistant.jsx");
 const chatMessage = read("../../../src/components/assistant/ChatMessage.jsx");
@@ -29,6 +32,29 @@ describe("patient-facing Google Drive boundary", () => {
     const corpusSearch = driveRoute.indexOf("const outcome = await searchDriveCorpus");
     expect(adminGate).toBeGreaterThan(-1);
     expect(corpusSearch).toBeGreaterThan(adminGate);
+  });
+
+  it("keeps Drive source-candidate creation behind the admin gate", () => {
+    const adminGate = candidateRoute.indexOf('user?.role !== "admin"');
+    const privilegedWrite = candidateRoute.indexOf("KnowledgeSource.create");
+    expect(adminGate).toBeGreaterThan(-1);
+    expect(privilegedWrite).toBeGreaterThan(adminGate);
+  });
+
+  it("keeps Drive evidence preparation and file reads behind the admin gate", () => {
+    const adminGate = preparationRoute.indexOf('user?.role !== "admin"');
+    const driveConnection = preparationRoute.indexOf('connectors.getConnection("googledrive")');
+    const evidenceWrite = preparationRoute.indexOf("EvidencePreparation.create");
+    expect(adminGate).toBeGreaterThan(-1);
+    expect(driveConnection).toBeGreaterThan(adminGate);
+    expect(evidenceWrite).toBeGreaterThan(adminGate);
+  });
+
+  it("renders Drive source intake only after the administrator-only UI guard", () => {
+    const adminGuard = sourceManager.indexOf("if (!isAdmin) {");
+    const sourceIntake = sourceManager.indexOf("<DriveSourceIntake");
+    expect(adminGuard).toBeGreaterThan(-1);
+    expect(sourceIntake).toBeGreaterThan(adminGuard);
   });
 
   it("does not project Drive discovery calls into patient agent traces or chat", () => {
