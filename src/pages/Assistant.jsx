@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Plus,
+  X,
   Loader2,
   LogIn,
   ShieldCheck,
@@ -32,6 +33,7 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [demoSeed, setDemoSeed] = useState("");
+  const [activeFeature, setActiveFeature] = useState(null);
   const bottomRef = useRef(null);
   const activeRequestRef = useRef(0);
   const messageSequenceRef = useRef(0);
@@ -70,6 +72,7 @@ export default function Assistant() {
     setError("");
     setBusy(false);
     setDemoSeed("");
+    setActiveFeature(null);
   }
 
   async function send(text) {
@@ -129,6 +132,42 @@ export default function Assistant() {
   const suggestions = ar
     ? ["شو الفرق بين المرطب والواقي؟", "ليش بشرتي بتجف بالشتا؟", "عناية الوردية اليومية؟", "متى أراجع طبيب عيون؟"]
     : ["How do moisturisers differ from occlusives?", "Why does my skin dry out in winter?", "Daily care for rosacea?", "When to see an eye doctor?"];
+
+  const featureCards = [
+    {
+      id: "retrieve",
+      icon: SearchCheck,
+      title: ar ? "استرجاع الدليل" : "Retrieve evidence",
+      description: ar
+        ? "يستخدم المساعد المعرفة التي اجتازت بوابة المراجعة فقط. محتوى Google Drive غير المراجع لا يدخل في إجابة المريض."
+        : "The assistant uses only knowledge that has passed the review gate. Unreviewed Google Drive content is not used in patient answers.",
+    },
+    {
+      id: "decision",
+      icon: GitBranch,
+      title: ar ? "قرار قبل الإجابة" : "Decision before answer",
+      description: ar
+        ? "يمر السؤال عبر مسار القرار المركزي لتحديد ما إذا كانت الأدلة كافية لإجابة قابلة للتتبع. عند نقص الأدلة، يُحجب الجواب بدلاً من التخمين."
+        : "Each question passes through the central decision route, which checks whether the evidence supports a traceable answer. When evidence is insufficient, the answer is withheld instead of guessed.",
+    },
+    {
+      id: "source",
+      icon: ShieldCheck,
+      title: ar ? "مصدر وحالة مراجعة" : "Source & review status",
+      description: ar
+        ? "لا تُستخدم المعلومة العلمية إلا بعد استيفاء متطلبات الاعتماد والتحقق من هوية المصدر والموضع المطبوع والاقتباس وسجل المراجعة. المسودات والمواد قيد المراجعة ليست أدلة معتمدة."
+        : "Scientific information is used only after approval requirements are met and the source identity, printed locator, quotation, and review record are verified. Drafts and pending material are not approved evidence.",
+    },
+    {
+      id: "escalate",
+      icon: AlertCircle,
+      title: ar ? "إحالة عند الحاجة" : "Escalate when needed",
+      description: ar
+        ? "المساعد للتثقيف العام وليس للتشخيص. عند الحاجة إلى تقييم شخصي أو عند وجود أعراض مقلقة، يجب الرجوع إلى مختص صحي."
+        : "The assistant provides general education, not diagnosis. Personal assessment or concerning symptoms should be referred to a qualified healthcare professional.",
+    },
+  ];
+  const selectedFeature = featureCards.find((feature) => feature.id === activeFeature);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -215,18 +254,50 @@ export default function Assistant() {
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { icon: SearchCheck, ar: "استرجاع الدليل", en: "Retrieve evidence" },
-                { icon: GitBranch, ar: "قرار قبل الإجابة", en: "Decision before answer" },
-                { icon: ShieldCheck, ar: "مصدر وحالة مراجعة", en: "Source & review status" },
-                { icon: AlertCircle, ar: "إحالة عند الحاجة", en: "Escalate when needed" },
-              ].map(({ icon: Icon, ar: titleAr, en: titleEn }) => (
-                <div key={titleEn} className="rounded-xl border border-border bg-card px-3 py-2.5 flex items-center gap-2">
+              {featureCards.map(({ id, icon: Icon, title }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveFeature((current) => current === id ? null : id)}
+                  aria-expanded={activeFeature === id}
+                  className={`w-full rounded-xl border bg-card px-3 py-2.5 flex items-center gap-2 text-start text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                    activeFeature === id
+                      ? "border-primary/50 bg-primary/5"
+                      : "border-border hover:border-primary/40"
+                  }`}
+                >
                   <Icon className="w-3.5 h-3.5 text-primary shrink-0" />
-                  <span className="text-[11px] font-medium">{ar ? titleAr : titleEn}</span>
-                </div>
+                  <span className="text-[11px] font-medium">{title}</span>
+                </button>
               ))}
             </div>
+
+            {selectedFeature && (
+              <section
+                role="region"
+                aria-live="polite"
+                aria-label={ar ? "تفاصيل بوابة الأدلة" : "Evidence gate details"}
+                className="rounded-2xl border border-primary/20 bg-primary/5 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <selectedFeature.icon className="w-4 h-4 text-primary shrink-0" />
+                    <h2 className="text-xs font-semibold text-primary">{selectedFeature.title}</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveFeature(null)}
+                    aria-label={ar ? "إغلاق التفاصيل" : "Close details"}
+                    className="rounded-full p-1 text-muted-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                  {selectedFeature.description}
+                </p>
+              </section>
+            )}
 
             <div className="bg-card border border-border rounded-2xl p-5 pearl-glow space-y-3">
               <p className="text-sm text-muted-foreground leading-relaxed">
