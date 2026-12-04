@@ -43,6 +43,12 @@
     --sidebar-accent-foreground: 220 40% 15%;
     --sidebar-border: 210 16% 90%;
     --sidebar-ring: 220 42% 15%;
+    /* Pearl clinical palette (Home + Assistant) */
+    --navy: 215 68% 14%;
+    --royal: 215 66% 25%;
+    --pearl: 216 45% 98%;
+    --pearl-deep: 213 36% 95%;
+    --pearl-border: 214 30% 88%;
   }
 
   .dark {
@@ -78,6 +84,12 @@
     --sidebar-accent-foreground: 210 20% 90%;
     --sidebar-border: 220 24% 18%;
     --sidebar-ring: 205 35% 88%;
+    /* Brand ink stays constant across themes */
+    --navy: 215 68% 14%;
+    --royal: 215 66% 25%;
+    --pearl: 216 45% 98%;
+    --pearl-deep: 213 36% 95%;
+    --pearl-border: 214 30% 88%;
   }
 
   html[dir="rtl"] {
@@ -96,6 +108,57 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-heading);
+  }
+}
+
+/* Pearl clinical theme — scoped to the Home and Assistant pages so the rest
+   of the app keeps its existing tokens. */
+@layer components {
+  .theme-pearl {
+    --background: 216 45% 98%;
+    --foreground: 215 68% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 215 68% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 68% 14%;
+    --primary: 215 68% 14%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 213 36% 95%;
+    --secondary-foreground: 215 68% 14%;
+    --muted: 213 36% 95%;
+    --muted-foreground: 215 22% 38%;
+    --accent: 214 45% 93%;
+    --accent-foreground: 215 68% 14%;
+    --border: 214 30% 89%;
+    --input: 214 30% 89%;
+    --ring: 215 66% 25%;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+
+  .pearl-card {
+    background-color: hsl(var(--card));
+    border: 1px solid hsl(var(--pearl-border));
+    box-shadow:
+      0 1px 2px hsl(var(--navy) / 0.04),
+      0 20px 44px -32px hsl(var(--navy) / 0.34);
+  }
+
+  .pearl-frame {
+    border: 1px solid hsl(var(--pearl-border));
+    background-image: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(var(--pearl)) 100%);
+    box-shadow:
+      0 2px 4px hsl(var(--navy) / 0.05),
+      0 34px 70px -38px hsl(var(--navy) / 0.42);
+  }
+
+  .pearl-hero {
+    background-image: radial-gradient(
+      130% 92% at 50% -12%,
+      hsl(0 0% 100%) 0%,
+      hsl(var(--pearl)) 50%,
+      hsl(var(--pearl-deep)) 100%
+    );
   }
 }
 

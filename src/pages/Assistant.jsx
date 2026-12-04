@@ -170,11 +170,11 @@ export default function Assistant() {
   const selectedFeature = featureCards.find((feature) => feature.id === activeFeature);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <div className="safe-top px-5 pt-8 pb-3 flex items-center justify-between">
+    <div className="theme-pearl min-h-screen flex flex-col">
+      <div className="safe-top px-5 pt-8 pb-3 flex items-center justify-between border-b border-pearl-border bg-pearl/80 backdrop-blur-md">
         <button
           onClick={() => goBack(navigate, "/dashboard")}
-          className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-muted-foreground hover:text-foreground"
+          className="p-2 -ms-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-royal hover:text-navy"
         >
           <BackIcon className="w-5 h-5" />
         </button>
@@ -183,12 +183,12 @@ export default function Assistant() {
       </div>
 
       {demoSeed && !messages.length && (
-        <div className="mx-5 mb-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-          <p className="text-[11px] font-semibold text-primary">Judge demo prompt</p>
-          <p className="mt-1 text-sm leading-6">{demoSeed}</p>
+        <div className="pearl-card mx-5 mb-3 rounded-2xl p-4">
+          <p className="text-[11px] font-semibold text-royal">Judge demo prompt</p>
+          <p className="mt-1 text-sm leading-6 text-navy">{demoSeed}</p>
           <button
             onClick={() => { setDraft(demoSeed); setDemoSeed(""); }}
-            className="mt-3 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-xs font-semibold"
+            className="mt-3 rounded-xl bg-navy text-white px-4 py-2.5 text-xs font-semibold"
           >
             {ar ? "استخدام السؤال في المساعد" : "Use this prompt in the agent"}
           </button>
@@ -197,7 +197,7 @@ export default function Assistant() {
 
       <div className="px-5 pb-3 flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-heading font-semibold">
+          <h1 className="text-xl font-heading font-semibold text-navy">
             {ar ? "مساعد عيادة Zabella" : "Zabella Clinic Assistant"}
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
@@ -208,28 +208,28 @@ export default function Assistant() {
         </div>
         <button
           onClick={newChat}
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-card border border-border px-3 py-2 text-xs font-medium text-foreground hover:border-primary/40 min-h-[44px]"
+          className="pearl-card shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-navy hover:border-royal/50 min-h-[44px]"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-3.5 h-3.5 text-royal" />
           {ar ? "جديد" : "New"}
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 pb-4 space-y-4">
+      <div className="flex-1 overflow-y-auto bg-pearl px-5 pb-4 space-y-4">
         {authed === null && (
           <div className="flex justify-center py-10">
-            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <Loader2 className="w-5 h-5 animate-spin text-royal" />
           </div>
         )}
 
         {authed === false && (
-          <div className="bg-card border border-border rounded-2xl p-5 pearl-glow text-center space-y-3">
-            <p className="text-sm text-foreground">
+          <div className="pearl-card rounded-2xl p-5 text-center space-y-3">
+            <p className="text-sm text-navy">
               {ar ? "سجّل الدخول لاستخدام مساعد العيادة." : "Sign in to use the clinic assistant."}
             </p>
             <Link
               to="/login"
-              className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-2.5 text-sm font-medium"
+              className="inline-flex items-center gap-2 rounded-xl bg-navy text-white px-4 py-2.5 text-sm font-medium"
             >
               <LogIn className="w-4 h-4" />
               {ar ? "تسجيل الدخول" : "Sign in"}
@@ -239,10 +239,10 @@ export default function Assistant() {
 
         {authed && messages.length === 0 && !busy && (
           <div className="space-y-3">
-            <div className="rounded-2xl border border-primary/15 bg-primary/[0.03] p-4">
+            <div className="pearl-card rounded-2xl p-4">
               <div className="flex items-center gap-2 mb-2">
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                <p className="text-xs font-semibold text-primary">
+                <ShieldCheck className="w-4 h-4 text-royal" />
+                <p className="text-xs font-semibold text-navy">
                   {ar ? "بوابة الأدلة مفعّلة" : "Evidence gate active"}
                 </p>
               </div>
@@ -260,13 +260,13 @@ export default function Assistant() {
                   type="button"
                   onClick={() => setActiveFeature((current) => current === id ? null : id)}
                   aria-expanded={activeFeature === id}
-                  className={`w-full rounded-xl border bg-card px-3 py-2.5 flex items-center gap-2 text-start text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${
+                  className={`w-full rounded-xl px-3 py-2.5 flex items-center gap-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal focus-visible:ring-offset-2 ${
                     activeFeature === id
-                      ? "border-primary/50 bg-primary/5"
-                      : "border-border hover:border-primary/40"
+                      ? "border border-royal bg-royal text-white shadow-sm"
+                      : "pearl-card text-navy hover:border-royal/40"
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 text-primary shrink-0" />
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${activeFeature === id ? "text-white" : "text-royal"}`} />
                   <span className="text-[11px] font-medium">{title}</span>
                 </button>
               ))}
@@ -277,18 +277,18 @@ export default function Assistant() {
                 role="region"
                 aria-live="polite"
                 aria-label={ar ? "تفاصيل بوابة الأدلة" : "Evidence gate details"}
-                className="rounded-2xl border border-primary/20 bg-primary/5 p-4"
+                className="pearl-card rounded-2xl p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
-                    <selectedFeature.icon className="w-4 h-4 text-primary shrink-0" />
-                    <h2 className="text-xs font-semibold text-primary">{selectedFeature.title}</h2>
+                    <selectedFeature.icon className="w-4 h-4 text-royal shrink-0" />
+                    <h2 className="text-xs font-semibold text-navy">{selectedFeature.title}</h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveFeature(null)}
                     aria-label={ar ? "إغلاق التفاصيل" : "Close details"}
-                    className="rounded-full p-1 text-muted-foreground hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="rounded-full p-1 text-royal hover:bg-pearl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -299,7 +299,7 @@ export default function Assistant() {
               </section>
             )}
 
-            <div className="bg-card border border-border rounded-2xl p-5 pearl-glow space-y-3">
+            <div className="pearl-card rounded-2xl p-5 space-y-3">
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {ar
                   ? "جرّبي سؤالًا له دليل، ثم سؤالًا لا نملك له دليلًا كافيًا. ستعرض العيادة القرار المناسب بدل تخمين الإجابة."
@@ -310,7 +310,7 @@ export default function Assistant() {
                   <button
                     key={suggestion}
                     onClick={() => send(suggestion)}
-                    className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-foreground hover:border-primary/40"
+                    className="rounded-full border border-pearl-border bg-white px-3 py-1.5 text-xs text-navy hover:border-royal/50 hover:text-royal"
                   >
                     {suggestion}
                   </button>
