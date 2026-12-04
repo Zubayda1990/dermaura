@@ -62,4 +62,13 @@ describe("patient-facing Google Drive boundary", () => {
     expect(patientAssistant).not.toContain('"searchdriveknowledge"');
     expect(chatMessage).not.toContain('"searchdriveknowledge"');
   });
+
+  it("renders evidence explainer cards as accessible interactive controls", () => {
+    expect(patientAssistant).toContain("onClick={() => setActiveFeature((current) => current === id ? null : id)}");
+    expect(patientAssistant).toContain("aria-expanded={activeFeature === id}");
+    expect(patientAssistant).toContain('role="region"');
+    expect(patientAssistant).toContain("{selectedFeature.description}");
+    expect(patientAssistant).toContain('title: ar ? "مصدر وحالة مراجعة" : "Source & review status"');
+    expect(patientAssistant).toContain("Unreviewed Google Drive content is not used in patient answers.");
+  });
 });
