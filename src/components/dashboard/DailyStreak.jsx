@@ -238,7 +238,7 @@ export default function DailyStreak() {
       </div>
 
       {/* Toggles */}
-      <div className="flex gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row">
         {renderToggle("morning", Sun, t("streak.morning"), todayEntry.morning)}
         {renderToggle("night", Moon, t("streak.night"), todayEntry.night)}
       </div>

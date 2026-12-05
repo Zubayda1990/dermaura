@@ -185,6 +185,42 @@
     background-image: radial-gradient(58% 58% at 68% 22%, hsl(var(--royal) / 0.32) 0%, transparent 72%);
     filter: blur(34px);
   }
+
+  /* Dashboard canvas: pearl white with a cool mist ambient frame */
+  .derma-canvas {
+    background-color: #f7f9fc;
+    background-image: radial-gradient(120% 68% at 50% -12%, #eef3fa 0%, rgba(238, 243, 250, 0) 62%);
+  }
+
+  /* Clinical verdict badges — only for real, governed verdicts */
+  .verdict-green {
+    background-color: #e7f6ef;
+    color: #157f53;
+  }
+  .verdict-caution {
+    background-color: #fef4e5;
+    color: #b4690e;
+  }
+  .verdict-avoid {
+    background-color: #feecec;
+    color: #b91c1c;
+  }
+  .verdict-unknown {
+    background-color: #edf2f7;
+    color: #334155;
+  }
+
+  .navy-card {
+    background-image: linear-gradient(165deg, #0b1f3a 0%, #163a6b 100%);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 /* Arabic is a cursive script — letter-spacing breaks its letter joins.
