@@ -203,14 +203,14 @@ export default function DailyStreak() {
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card rounded-2xl p-5 border border-border pearl-glow"
+      className="bg-card rounded-2xl p-6 border border-border pearl-glow"
     >
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Flame className="w-4 h-4 text-amber-500" />
-          <h3 className="text-sm font-semibold">{t("streak.title")}</h3>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Flame className="w-4 h-4 shrink-0 text-amber-500" />
+          <h3 className="min-w-0 truncate text-sm font-semibold">{t("streak.title")}</h3>
         </div>
-        <div className="text-end">
+        <div className="shrink-0 text-end">
           <p className="text-2xl font-heading font-bold text-primary leading-none">
             {current}
           </p>

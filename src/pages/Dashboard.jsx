@@ -89,13 +89,13 @@ export default function Dashboard() {
 
   return (
     <PullToRefresh onRefresh={load}>
-      <div className="derma-canvas min-h-screen pb-28">
+      <div className="derma-canvas min-h-screen pb-24">
         <DashboardTopNav ar={ar} />
 
-        <main className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl px-4 pt-0 sm:px-6">
           <DashboardHeroRow greeting={greeting} ar={ar} />
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-12">
+          <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
             <div className="min-w-0 space-y-4 lg:col-span-8">
               <div className="grid gap-4 sm:grid-cols-3">
                 <BentoKpiCard
@@ -159,11 +159,11 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <p className="mt-8 text-center text-[10px] leading-5 text-muted-foreground">
+          <footer className="mt-6 pb-24 text-center text-[10px] leading-5 text-muted-foreground">
             {ar
               ? "إرشادات عناية وليست تشخيصًا طبيًا. عند وجود أعراض مقلقة راجعي مختصًا صحيًا."
               : "Skincare guidance, not a medical diagnosis. Concerning symptoms need a qualified healthcare professional."}
-          </p>
+          </footer>
         </main>
 
         <WhatsAppButton />

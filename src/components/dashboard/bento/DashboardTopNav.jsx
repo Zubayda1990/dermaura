@@ -17,7 +17,7 @@ export default function DashboardTopNav({ ar }) {
   const label = (tab) => (ar ? tab.ar : tab.en);
 
   return (
-    <header className="safe-top sticky top-0 z-30 px-4 pt-4 sm:px-6">
+    <header className="safe-top relative z-30 mb-6 px-4 pt-4 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <BrandLogo className="h-8 sm:h-9" />
 
