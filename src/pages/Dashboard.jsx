@@ -125,6 +125,7 @@ export default function Dashboard() {
                       : "The lab issues no verdict until reviewed rules are active."
                   }
                   badge={<VerdictBadge status="unknown" label="UNKNOWN" />}
+                  demoKey="tonight-lab"
                   to="/tonight-lab"
                 />
 
@@ -138,6 +139,7 @@ export default function Dashboard() {
                       : "Red-flag escalation and verified-evidence gating are active."
                   }
                   ring={100}
+                  demoKey="safety"
                   badge={
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-royal/15 bg-royal/[0.07] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-royal">
                       <span className="h-1.5 w-1.5 rounded-full bg-royal" />

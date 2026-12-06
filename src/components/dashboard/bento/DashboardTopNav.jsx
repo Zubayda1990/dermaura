@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, MessageSquare, FlaskConical, UserRound, Settings } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import DemoTourButton from "@/components/DemoTourButton";
 
 export default function DashboardTopNav({ ar }) {
   const { pathname } = useLocation();
@@ -42,6 +43,7 @@ export default function DashboardTopNav({ ar }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <DemoTourButton />
           <LanguageSwitcher />
           <Link
             to="/settings"

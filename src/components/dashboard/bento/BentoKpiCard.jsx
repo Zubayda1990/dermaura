@@ -9,11 +9,14 @@ const C = 2 * Math.PI * R;
  * Compact white bento KPI card with a minimal circular ring icon.
  * `ring` is 0–100 and reflects real state; pass null for no measurement.
  */
-export default function BentoKpiCard({ icon: Icon, eyebrow, value, caption, ring, badge, to }) {
+export default function BentoKpiCard({ icon: Icon, eyebrow, value, caption, ring, badge, to, demoKey }) {
   const pct = typeof ring === "number" ? Math.min(100, Math.max(0, ring)) : null;
 
   const card = (
-    <div className="pearl-card flex h-full flex-col rounded-3xl p-4 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md sm:p-5">
+    <div
+      data-demo={demoKey}
+      className="pearl-card flex h-full flex-col rounded-3xl p-4 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:shadow-md sm:p-5"
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="relative grid h-11 w-11 shrink-0 place-items-center">
           <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 h-11 w-11 -rotate-90" aria-hidden="true">

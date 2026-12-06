@@ -303,6 +303,20 @@ button, [role="button"], nav {
   -webkit-touch-callout: none;
 }
 
+/* Scripted demo tour: a soft ring around the cards being shown. */
+@keyframes demo-tour-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px hsl(var(--royal) / 0.5), 0 24px 48px -32px hsl(var(--royal) / 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 5px hsl(var(--royal) / 0.16), 0 24px 48px -32px hsl(var(--royal) / 0.34);
+  }
+}
+.demo-tour-focus {
+  border-radius: 1.5rem;
+  animation: demo-tour-pulse 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

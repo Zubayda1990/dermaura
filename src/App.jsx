@@ -9,6 +9,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
+import DemoTourRunner from '@/components/DemoTourRunner';
 import { LanguageProvider } from '@/lib/LanguageContext';
 import ThemeProvider from '@/components/ThemeProvider';
 import TabBar from '@/components/TabBar';
@@ -192,6 +193,7 @@ function App() {
           <QueryClientProvider client={queryClientInstance}>
             <Router>
               <ScrollToTop />
+              <DemoTourRunner />
               <AuthenticatedApp />
             </Router>
             <Toaster />
