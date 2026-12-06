@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import DemoTourButton from "@/components/DemoTourButton";
 import { useLanguage } from "@/lib/LanguageContext";
 
 const NAV_ITEMS = [
@@ -14,7 +15,7 @@ const NAV_ITEMS = [
   { to: "/contact", key: "web.nav.contact" },
 ];
 
-export default function PublicNav() {
+export default function PublicNav({ showDemoTour = false }) {
   const { t, lang } = useLanguage();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -48,6 +49,7 @@ export default function PublicNav() {
         </nav>
 
         <div className="flex items-center gap-3">
+          {showDemoTour && <DemoTourButton />}
           <LanguageSwitcher />
           {/* Mobile hamburger */}
           <button

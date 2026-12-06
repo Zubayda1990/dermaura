@@ -19,6 +19,15 @@ function composer() {
   return { textarea, button: textarea.closest("div")?.querySelector("button") || null };
 }
 
+async function waitForCards(token, maxMs = 6000) {
+  const started = Date.now();
+  while (!token.cancelled && Date.now() - started < maxMs) {
+    if (document.querySelector('[data-demo="tonight-lab"]')) return true;
+    await sleep(150, token);
+  }
+  return false;
+}
+
 async function waitForComposer(token, maxMs = 6000) {
   const started = Date.now();
   while (!token.cancelled && Date.now() - started < maxMs) {
@@ -102,7 +111,8 @@ export default function DemoTourRunner() {
       try {
         // 1 — Overview: highlight the fail-closed cards
         navigateRef.current("/dashboard");
-        await sleep(1200, token);
+        await waitForCards(token);
+        await sleep(600, token);
         if (token.cancelled) return;
         focusTargets();
         await sleep(10000, token);

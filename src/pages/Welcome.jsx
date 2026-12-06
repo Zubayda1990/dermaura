@@ -77,7 +77,7 @@ export default function Welcome() {
 
   return (
     <div className="theme-pearl min-h-screen flex flex-col">
-      <PublicNav />
+      <PublicNav showDemoTour />
 
       {/* flagship hero */}
       <main className="pearl-hero relative flex-1 overflow-hidden">
