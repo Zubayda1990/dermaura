@@ -13,7 +13,7 @@ const NOTIFICATION_TO = "zabellaglobal393@gmail.com";
 export default function ContactForm() {
   const { t } = useLanguage();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState(/** @type {Record<string, string | undefined>} */ ({}));
   const [status, setStatus] = useState("idle"); // idle | sending | success | error
 
   const validate = () => {
