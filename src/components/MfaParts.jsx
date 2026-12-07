@@ -235,6 +235,7 @@ export function RememberDevice({ checked, onChange }) {
 }
 
 // Seconds left before another text message can be sent.
+/** @returns {[number, import("react").Dispatch<import("react").SetStateAction<number>>]} */
 export function useCooldown() {
   const [left, setLeft] = useState(0);
   useEffect(() => {
@@ -242,7 +243,7 @@ export function useCooldown() {
     const timer = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(timer);
   }, [left]);
-  return /** @type {const} */ ([left, setLeft]);
+  return [left, setLeft];
 }
 
 // Phones and tablets run the authenticator app on this device, so a QR code can't be scanned.
