@@ -51,6 +51,14 @@ describe("central Problem Solver policy", () => {
     ["rapidly changing mole", "My mole is changing rapidly over the last few days."],
     ["Arabic breathing difficulty", "أعاني من صعوبة في التنفس."],
     ["Arabic severe eye pain", "عندي تورم وألم شديد حول العين، شو أعمل؟"],
+    ["completed-state facial swelling", "My face is swollen."],
+    ["completed-state lip swelling", "My lips are swollen."],
+    ["swollen lips without auxiliary", "Swollen lips and face."],
+    ["Arabic facial swelling", "وجهي منتفخ."],
+    ["Arabic lip swelling", "شفايفي منتفخة."],
+    ["burning blisters after laser", "I have burning blisters after laser treatment."],
+    ["painful blisters after chemical peel", "I have painful blisters after a chemical peel."],
+    ["Arabic painful blisters after laser", "ظهرت فقاعات مؤلمة وحارقة بعد جلسة الليزر."],
   ])("detects urgent safety signals: %s", (_name, question) => {
     expect(hasUrgentSafetySignal(question)).toBe(true);
     const result = chooseProblemSolverDecision({ question, retrieval: validRetrieval });
@@ -60,6 +68,7 @@ describe("central Problem Solver policy", () => {
   it("does not escalate ordinary mild pain, a localized blister, or an unrelated fever", () => {
     expect(hasUrgentSafetySignal("What can cause mild pain after exfoliation?")).toBe(false);
     expect(hasUrgentSafetySignal("What is a small blister from friction?")).toBe(false);
+    expect(hasUrgentSafetySignal("I have one small localized blister after laser, without burning or severe pain.")).toBe(false);
     expect(hasUrgentSafetySignal("I have a fever from a seasonal cold.")).toBe(false);
     expect(hasUrgentSafetySignal("My skin is slightly painful after using a new cleanser.")).toBe(false);
   });
