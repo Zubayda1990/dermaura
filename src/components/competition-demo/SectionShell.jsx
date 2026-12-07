@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function SectionShell({ eyebrow, title, note, children }) {
+export default function SectionShell({ eyebrow, title = "", note = "", children }) {
   return (
     <section className="rounded-3xl border border-border bg-card p-6 sm:p-8 premium-shadow">
       {eyebrow && (
