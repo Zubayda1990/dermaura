@@ -1,88 +1,99 @@
-# Zabella Global — AI Agent Card
+# DermAura by Zabella Global — AI Agent Card
 
 ## 1. Defined task
-Process a user's skincare-related question through an evidence-governed decision path and return one of four bounded outcomes: ANSWER, CLARIFY, INSUFFICIENT_EVIDENCE, or ESCALATE.
 
-## 2. Trigger
-A user submits a skincare/skin-health education question to the Zabella agent.
+Process a skincare-education request through an authenticated, evidence-governed decision path and return one bounded outcome: `ANSWER`, `CLARIFY`, `INSUFFICIENT_EVIDENCE`, or `ESCALATE`.
+
+The agent is not a medical diagnostic or prescribing system.
+
+## 2. Current runtime identity
+
+- Patient-facing orchestration runtime: `zabella_code_problem_solver`.
+- Central deterministic decision function: `runClinicProblemSolver`.
+- Authenticated orchestration endpoint: `runClinicProblemSolverAgent`.
+- The orchestration model is limited to one permitted backend tool call.
+- The model output is not used as the patient-facing scientific answer. The validated central result is returned to the client.
+
+This is one code-owned orchestration agent with bounded backend modules, not ten independent autonomous agents and not the retired `zabella_clinic_advisor` managed-agent runtime.
 
 ## 3. Workflow
-1. Receive the user's question and available context.
-2. Apply safety and scope checks.
-3. Determine whether the request is answerable, ambiguous, evidence-dependent, or escalation-worthy.
-4. Retrieve only eligible governed knowledge.
-5. Check evidence status, source provenance, locator status, and review state.
-6. Select the bounded decision path.
-7. Compose a response within the permitted evidence and safety scope.
-8. Preserve the appropriate audit/evaluation trace where the workflow supports it.
 
-## 4. Tools and integrations
-- Zabella Global web application.
-- Base44 backend functions and governed knowledge entities.
-- Google Drive read-only source discovery/intake.
-- Evidence preparation and provenance tooling.
-- Agent Evaluation Lab and stored evaluation runs.
-- Existing review/audit controls.
+1. Receive an authenticated user's question and language.
+2. Normalize and validate the request.
+3. Apply deterministic safety, scope, context, and product-screen availability checks.
+4. Call the central backend decision function exactly once through the permitted tool.
+5. Retrieve governed knowledge only when the request requires factual evidence and earlier gates allow it.
+6. Release only traceable, currently approved KnowledgeClaim evidence that passes source, locator, evidence, credentialed-review, and current-round requirements.
+7. Commit an audit trace. If the required audit write fails, an evidence-backed answer is not released.
+8. Return the validated decision and fixed safe response or approved evidence to the patient interface.
 
-## 5. Data sources
-- Governed KnowledgeClaim / KnowledgeEntry records.
-- Verified or reviewable source records.
-- EvidencePreparation records.
-- Connected Google Drive corpus as a discovery/intake source only until human verification and governance requirements are satisfied.
+## 4. Bounded outcomes
 
-Google Drive content is not automatically approved evidence.
+- **ANSWER:** eligible approved evidence is present and required audit controls pass.
+- **CLARIFY:** necessary user context or verifiable inputs are missing, or product rules are not available.
+- **INSUFFICIENT_EVIDENCE:** no eligible approved evidence is available, or governed retrieval fails.
+- **ESCALATE:** selected high-priority red-flag patterns are detected, or the request is outside the clinic's medication/diagnosis scope.
 
-## 6. Shape
-One primary Master Agent (zabella_clinic_advisor) orchestrating bounded modules and tools. The product is intentionally not represented as ten independent autonomous agents.
+Escalation displays guidance to seek appropriate in-person assessment. It does not automatically message or dispatch a clinician. Pattern matching is a limited safeguard, not comprehensive symptom detection.
 
-## 7. Human approval points
-- Scientific/source verification.
-- Printed-page/locator verification where required.
-- Reviewer decisions required by the configured multidisciplinary governance rules.
-- Clinical judgment and any action outside educational/cosmetic scope.
-- Any future patient-memory capability requiring consent, retention, isolation, or deletion controls.
+## 5. Tools and integrations
 
-## 8. When unsure or it fails
-- Missing/insufficient evidence → INSUFFICIENT_EVIDENCE.
-- Missing information needed for a useful answer → CLARIFY.
-- Safety concern or need for in-person clinical assessment → ESCALATE.
-- Technical failure → do not fabricate an answer or evidence; surface the limitation through the appropriate failure path.
+- DermAura / Zabella Global web application.
+- Base44 authenticated backend functions and governed knowledge entities.
+- Google Drive read-only source discovery and intake for authorized administrators only.
+- Evidence preparation, reviewer workbench, and audit controls.
+- Agent Evaluation Lab and competition demonstration surfaces.
 
-## 9. Data handling
-- Existing authentication and RLS controls remain in force.
-- Google Drive access is read-only.
-- No patient/private-health data is stored in GitHub fixtures, prompts, or demo evidence.
-- Patient Memory is not active.
-- The agent does not use ungoverned legacy clinical records as patient-facing scientific evidence.
+Google Drive excerpts are not patient-facing evidence. They must pass the separate source verification and human-review governance process.
 
-## 10. Cost per task
-To be measured. Do not present a cost estimate as a tested result until model/tool/hosting usage is measured from the actual implementation.
+## 6. Data and evidence rules
 
-## 11. Built and planned
+- Patient-facing factual retrieval is restricted to current eligible KnowledgeClaim records.
+- A source must have a unique verified identity.
+- The claim must have direct evidence and a verified printed locator.
+- Current credentialed reviewer decisions must satisfy every required discipline and the current review round.
+- Conditional, draft, pending, referral-only, malformed, stale, and untraceable records are excluded.
+- KnowledgeEntry records remain excluded from patient release until an equivalent credentialed review ledger exists.
+- Drive discovery is never equivalent to scientific approval.
+
+## 7. Current implementation status
+
 ### Built / partially built
-- Core agent.
-- Intake/profile/routine/result surfaces.
-- Governed knowledge and review architecture.
-- Google Drive discovery and source intake.
-- Evidence preparation.
-- Evaluation Lab and judge-proof projection.
-- Safety and access-control boundaries.
 
-### Planned / incomplete
-- Full production evidence-review completion with qualified reviewer credentials.
-- Current-version live verification when the Base44 message quota permits it.
-- Patient Memory, pending privacy/consent/isolation/deletion review.
-- Additional operational orchestration and follow-up hardening.
+- Code-owned central orchestration and deterministic decision gateway.
+- Four bounded decision outcomes.
+- Approved-only governed retrieval and evidence provenance checks.
+- Service-role-only audit traces and fail-closed audit requirement.
+- Administrator-only Drive discovery boundary.
+- Bilingual interface and selected bilingual safety-pattern checks.
+- Routine generation post-checks for a limited set of ingredient-pair, allergy, prescription-item, and pregnancy-related patterns.
+- Automated unit, lint, build, and governance-check workflows.
 
-## 12. Limitations
-- The agent is not a medical diagnosis or prescribing system.
-- Historical live evaluation passes do not certify the current version.
-- Google Drive retrieval does not equal approved evidence.
-- Some knowledge records still require human review/verification.
-- Live testing of the current version is currently constrained by the Base44 monthly message cap.
+### Paused / incomplete
 
-## 13. Links
+- **Tonight's Lab product compatibility screening:** paused. The source-linked, independently reviewed product-rule registry is not active; the current path returns `UNKNOWN` for product compatibility requests.
+- **Credentialed reviewer pathway:** the connected Base44 data snapshot checked on 7 December 2026 contained no ReviewerCredential records. Current patient-facing knowledge availability is therefore not established by this snapshot.
+- **Current live evaluation:** no fresh live AgentEvaluationRun records for `zabella_code_problem_solver` were found in the checked Base44 data.
+- **Patient Memory:** not active; privacy, consent, retention, isolation, and deletion controls require separate completion and verification.
+- **Commercial validation:** pricing, market sizing, acquisition, retention, task costs, and unit economics remain hypotheses until measured.
+- **Clinical and regulatory validation:** requires qualified professional review and jurisdiction-specific verification before any broader release.
+
+## 8. Safety and failure behavior
+
+- Missing evidence must not be replaced by model memory or unreviewed Drive material.
+- Missing or ambiguous context results in clarification.
+- Product-screen unavailability results in `UNKNOWN` / clarification, not a compatibility classification.
+- Failed retrieval or failed audit does not release a factual answer.
+- Selected high-priority red flags result in a fixed escalation notice, but the rule set is not comprehensive.
+- The agent does not diagnose, prescribe, or autonomously make clinical decisions.
+
+## 9. Cost and performance
+
+Cost per task, latency, and production performance must be measured from the current implementation. Do not state unverified historical numbers as current performance metrics.
+
+## 10. Judge-facing links
+
 - Working prototype: https://exuberant-derm-aura-glow.base44.app
 - Repository: https://github.com/Zubayda1990/dermaura
-- Judge-facing demo route: /competition-demo
-- Agent evaluation route: /agent-evaluation-lab
+- Judge-facing demo route: `/competition-demo`
+- Agent evaluation route: `/agent-evaluation-lab`
