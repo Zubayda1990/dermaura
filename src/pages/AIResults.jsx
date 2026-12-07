@@ -316,7 +316,7 @@ export default function AIResults() {
   );
 }
 
-function EmptyState({ title, subtitle, cta, ctaLabel }) {
+function EmptyState({ title, subtitle, cta, ctaLabel = "" }) {
   const { t } = useLanguage();
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-6 text-center">
