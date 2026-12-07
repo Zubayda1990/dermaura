@@ -1,4 +1,5 @@
-export const CLINIC_PROBLEM_SOLVER_AGENT_NAME = "zabella_code_problem_solver";
+import { CLINIC_PROBLEM_SOLVER_AGENT_NAME } from "./clinicProblemSolverAgentIdentity.js";
+export { CLINIC_PROBLEM_SOLVER_AGENT_NAME };
 
 export const CLINIC_PROBLEM_SOLVER_DECISIONS = [
   "ANSWER",
