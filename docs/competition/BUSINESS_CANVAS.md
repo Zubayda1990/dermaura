@@ -26,7 +26,7 @@ Next evidence required:
 ## 3. Solution
 Demonstrated at prototype level
 
-Zabella uses a Master Agent to process a skincare question through safety checks, governed retrieval, evidence checks, and a bounded decision path: Answer, Clarify, Insufficient Evidence, or Escalate.
+Zabella uses one code-owned AI orchestration agent connected to a deterministic backend decision gateway. The model orchestrates one permitted backend call; the backend applies safety and evidence checks and returns a bounded decision: Answer, Clarify, Insufficient Evidence, or Escalate. The model does not write the patient-facing scientific answer.
 
 The agent is valuable because the workflow changes with the question and evidence state; it is not simply a fixed form.
 
@@ -96,10 +96,12 @@ Pricing is not yet validated and must be labeled as an estimate until tested wit
 
 ## 11. Operational & Agent model
 Demonstrated / Partial
-- One Master Agent.
+- One code-owned AI orchestration agent (`zabella_code_problem_solver`) with a deterministic backend decision gateway.
 - Governed retrieval.
-- Safety gate.
+- Safety gate with selected, non-comprehensive pattern coverage.
 - Evidence gate.
+- Product-compatibility screening is currently paused: Tonight's Lab returns UNKNOWN until a source-linked, independently reviewed rule registry is active.
+- Escalation displays in-person-care guidance; it does not automatically dispatch or message a clinician.
 - Decision routing.
 - Human review for governed evidence.
 - Evaluation and audit paths.
@@ -117,6 +119,13 @@ Scale risks:
 - Access control.
 - Data isolation.
 - Current-version evaluation capacity.
+
+## Current implementation limits
+
+- Do not present Tonight's Lab as an active compatibility checker until the reviewed product-rule registry is implemented, independently reviewed, enforced on the server, and tested.
+- Do not claim comprehensive symptom detection or automatic clinician referral; the current escalation path is selected pattern-based guidance.
+- Patient Memory is not active.
+- Product prices, market estimates, unit economics, conversion, retention, and task cost remain hypotheses until measured.
 
 ## Validation plan
 Before final submission, collect at least three additional conversations focused on the last time the task happened, what the user did instead, and what it cost in time/money/friction. Do not ask only whether they would use or pay for Zabella.
