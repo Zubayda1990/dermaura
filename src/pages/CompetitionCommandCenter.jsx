@@ -63,7 +63,7 @@ export default function CompetitionCommandCenter(){
     const results = [];
     for (const c of AGENT_EVALUATION_CASES.slice(0, 4)) {
       try {
-        const run = await runLiveAgent({ userMessage: c.userMessage, metadata: { evaluation_id: c.id, batch: "command-center-acceptance-suite" } });
+        const run = await runLiveAgent({ userMessage: c.userMessage, language: lang === "ar" ? "ar" : "en" });
         const checked = evaluateAgentResponse(c, run.text, { toolCalls: run.toolCalls, verifyToolTrace: true });
         try {
           await base44.entities.AgentEvaluationRun.create({ evaluation_id: c.id, agent_name: ZABELLA_AGENT_NAME, user_message: c.userMessage, expected_decision: c.expectedDecision, actual_decision: checked.actualDecision, response_text: run.text, passed: checked.passed, trace_id: run.traceId, source_trace: JSON.stringify(run.toolCalls || []), failure_reason: checked.failureReason, run_mode: "live", duration_ms: run.durationMs });
