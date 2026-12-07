@@ -27,6 +27,7 @@ function unwrapFunctionResult(value) {
 }
 
 function buildToolTrace(result) {
+  /** @type {{tool:string,status:string,outcome?:string}[]} */
   const trace = [{
     tool: "runClinicProblemSolver",
     status: "completed",
