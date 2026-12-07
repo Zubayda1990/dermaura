@@ -71,6 +71,7 @@ export async function runLiveAgent({ userMessage, language }) {
   const responseLanguage = inferLanguage(question, language);
 
   if (!question || question.length > 2500) {
+    /** @type {Error & {traceId:string, durationMs:number}} */
     const failure = new Error("A question between 1 and 2500 characters is required.");
     failure.traceId = errorTraceId;
     failure.durationMs = Math.round(performance.now() - started);
@@ -100,6 +101,7 @@ export async function runLiveAgent({ userMessage, language }) {
       durationMs: Math.round(performance.now() - started),
     };
   } catch (error) {
+    /** @type {Error & {traceId:string, durationMs:number}} */
     const failure = new Error(
       `Code-owned agent run failed (trace ${errorTraceId}): ${String(error?.message || error || "Unknown error")}`
     );
