@@ -242,7 +242,7 @@ export function useCooldown() {
     const timer = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(timer);
   }, [left]);
-  return [left, setLeft];
+  return /** @type {const} */ ([left, setLeft]);
 }
 
 // Phones and tablets run the authenticator app on this device, so a QR code can't be scanned.
