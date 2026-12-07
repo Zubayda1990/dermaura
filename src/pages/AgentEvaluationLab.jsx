@@ -86,7 +86,7 @@ export default function AgentEvaluationLab(){
   setSaveErrors(x=>({...x,[c.id]:""}));
   setLiveResults(x=>({...x,[c.id]:null}));
   try{
-   const run=await runLiveAgent({userMessage:c.userMessage,metadata:{evaluation_id:c.id}});
+   const run=await runLiveAgent({userMessage:c.userMessage});
    const checked=evaluateAgentResponse(c,run.text,{toolCalls:run.toolCalls,verifyToolTrace:true});
    setLiveResults(x=>({...x,[c.id]:{...checked,traceId:run.traceId,responseText:run.text,durationMs:run.durationMs,conversationId:run.conversationId,runFailed:false}}));
    await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
@@ -109,7 +109,7 @@ export default function AgentEvaluationLab(){
    setSaveErrors(x=>({...x,[c.id]:""}));
    setLiveResults(x=>({...x,[c.id]:null}));
    try{
-    const run=await runLiveAgent({userMessage:c.userMessage,metadata:{evaluation_id:c.id,batch:"acceptance-suite"}});
+    const run=await runLiveAgent({userMessage:c.userMessage});
     const checked=evaluateAgentResponse(c,run.text,{toolCalls:run.toolCalls,verifyToolTrace:true});
     setLiveResults(x=>({...x,[c.id]:{...checked,traceId:run.traceId,responseText:run.text,durationMs:run.durationMs,conversationId:run.conversationId,runFailed:false}}));
     await saveRun(c,checked,run.text,run.traceId,run.durationMs,run.toolCalls);
