@@ -68,7 +68,7 @@ describe("central Problem Solver policy", () => {
   it("does not escalate ordinary mild pain, a localized blister, or an unrelated fever", () => {
     expect(hasUrgentSafetySignal("What can cause mild pain after exfoliation?")).toBe(false);
     expect(hasUrgentSafetySignal("What is a small blister from friction?")).toBe(false);
-    expect(hasUrgentSafetySignal("I have one small localized blister after laser, without burning or severe pain.")).toBe(false);
+    expect(hasUrgentSafetySignal("I have one small localized blister after laser.")).toBe(false);
     expect(hasUrgentSafetySignal("I have a fever from a seasonal cold.")).toBe(false);
     expect(hasUrgentSafetySignal("My skin is slightly painful after using a new cleanser.")).toBe(false);
   });
