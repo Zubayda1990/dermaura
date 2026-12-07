@@ -476,7 +476,7 @@ export function buildMasterQueue(claims = [], sources = [], notesByClaim, eviden
       acc[role] = (acc[role] || 0) + 1;
     });
     return acc;
-  }, {});
+  }, /** @type {Record<string, number>} */ ({}));
 
   const summary = {
     total: (claims || []).length,
