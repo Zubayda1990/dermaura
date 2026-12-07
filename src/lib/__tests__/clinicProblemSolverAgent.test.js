@@ -82,8 +82,13 @@ describe("code-owned clinic agent request contract", () => {
     }]})).toBe(false);
   });
 
-  it("rejects referral-only claims from an ANSWER payload", () => {
-    expect(isCentralProblemSolverResult({...validAnswer,evidence:[{...approvedClaim,scope:"referral_only"}]})).toBe(false);
+  it.each([
+    ["underscore scope", { ...approvedClaim, scope: "referral_only" }],
+    ["hyphen scope", { ...approvedClaim, scope: "referral-only" }],
+    ["underscore detail", { ...approvedClaim, scope_detail: "clinical_background_referral_only" }],
+    ["hyphen detail", { ...approvedClaim, scope_detail: "clinical-background-referral-only" }],
+  ])("rejects referral-only evidence using %s", (_label, claim) => {
+    expect(isCentralProblemSolverResult({ ...validAnswer, evidence: [claim] })).toBe(false);
   });
 
   it("accepts ANSWER only with a committed audit and approved traceable evidence", () => {
