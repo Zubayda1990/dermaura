@@ -6,6 +6,15 @@
 > **Snapshot baseline:** default branch `main`, commit `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`
 > **Current implementation branch:** `feat/central-problem-solver-rebased-dec03` — draft PR #65; not merged or published.
 
+## 0.1 Latest CI follow-up — 2026-12-07
+
+- The failed Application CI run `47898247318` on PR #68 commit `df855dd` was caused by a negative-control test mentioning “severe pain.” The deterministic urgent-signal matcher correctly treated that positive safety phrase as urgent; the test was asserting that negated language would override it.
+- The test input was narrowed to “I have one small localized blister after laser.” in commit `9058c894`; no production policy was changed.
+- Verified current-head Application CI run `47898472674` on `9058c894` passed unit tests, ESLint, frontend TypeScript diagnostics, and the production build. Conditional Deno backend checks were skipped because their required files were absent.
+- After `npm ci`, the focused test passed (38/38), the full suite passed (308/308), ESLint passed, and the production build passed. Local `npm run typecheck` returned existing repository-wide TypeScript diagnostics; CI keeps that check non-blocking and reported the diagnostics.
+- `npm ci` reported 18 dependency audit advisories; dependency changes were outside this test-failure fix and none were made.
+- No additional application-code changes, merge, or Base44 publish were made during this follow-up. Next action: continue PR #68 review using its green current-head checks.
+
 ## 0. Latest verified handoff — 2026-12-03
 
 - Latest verified GitHub `main` baseline: `dd825c6b0bafd3a95ed280697c945a45b37ebbf9`.
@@ -502,4 +511,3 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 3. Obtain genuine qualified reviewer participation and independently verify credentials before any scientific claim is released to patients.
 4. Run a fresh authenticated synthetic live evaluation of `zabella_code_problem_solver` in a suitable Base44 test environment; do not substitute unit tests or historical runs.
 5. Keep PRs Draft and do not merge/publish until their checks, human review, and release authorization are complete.
-
