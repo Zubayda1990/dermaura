@@ -1,4 +1,4 @@
-import { CLINIC_PROBLEM_SOLVER_AGENT_NAME } from "../../base44/shared/clinicProblemSolverAgent.ts";
+import { CLINIC_PROBLEM_SOLVER_AGENT_NAME } from "../../base44/shared/clinicProblemSolverAgentIdentity.js";
 
 export const ZABELLA_AGENT_NAME = CLINIC_PROBLEM_SOLVER_AGENT_NAME;
 
