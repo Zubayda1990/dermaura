@@ -81,7 +81,7 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
 
     const scope = String(item.scope || "").trim().toLowerCase();
     const scopeDetail = String(item.scope_detail || "").trim().toLowerCase();
-    if (scope === "referral_only" || scopeDetail.includes("referral_only")) return false;
+    if (scope === "referral_only" || scope === "referral-only" || scopeDetail.includes("referral_only") || scopeDetail.includes("referral-only")) return false;
 
     return Boolean(
       String(item.claim_ar || item.claim_en || "").trim() &&
