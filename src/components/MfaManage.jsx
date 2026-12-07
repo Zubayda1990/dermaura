@@ -55,11 +55,11 @@ export default function MfaManage({ session, returnTo }) {
                 </div>
                 {/* On a narrow screen the actions drop below the method instead of squeezing it. */}
                 <div className="flex gap-2 ml-auto">
-                  <Button size="sm" variant="outline" onClick={() => setView({ name: "setup", method: id })}>
+                  <Button size="sm" variant="outline" onClick={() => setView({ name: "setup", method: /** @type {"totp" | "sms"} */ (id) })}>
                     {enrolled ? "Replace" : "Enable"}
                   </Button>
                   {enrolled && (
-                    <Button size="sm" variant="ghost" onClick={() => setView({ name: "disable", method: id })}>
+                    <Button size="sm" variant="ghost" onClick={() => setView({ name: "disable", method: /** @type {"totp" | "sms"} */ (id) })}>
                       Disable
                     </Button>
                   )}
