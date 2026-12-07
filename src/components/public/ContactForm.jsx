@@ -16,7 +16,9 @@ export default function ContactForm() {
   const [errors, setErrors] = useState(/** @type {Record<string, string | undefined>} */ ({}));
   const [status, setStatus] = useState("idle"); // idle | sending | success | error
 
+  /** @returns {Record<string, string | undefined>} */
   const validate = () => {
+    /** @type {Record<string, string | undefined>} */
     const e = {};
     if (!form.name.trim()) e.name = t("web.contact.errorName");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
