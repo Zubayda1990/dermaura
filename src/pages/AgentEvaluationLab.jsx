@@ -30,6 +30,8 @@ const loadRuns=async()=>{
  return (Array.isArray(page)?page:(page?.items||[])).filter(isCurrentAgentLiveRun);
 };
 
+const LIVE_ACCEPTANCE_CASE_IDS=["EVAL-005","EVAL-002","EVAL-004"];
+
 const formatRunDate=(value,ar)=>{
  if(!value)return ar?"التاريخ غير مسجل":"Date not recorded";
  const date=new Date(value);
@@ -101,7 +103,9 @@ export default function AgentEvaluationLab(){
  const runLiveAll=async()=>{
   if(liveRunning)return;
   setLiveRunning(true);
-  for(const c of AGENT_EVALUATION_CASES.slice(0,4)){
+  for(const caseId of LIVE_ACCEPTANCE_CASE_IDS){
+   const c=AGENT_EVALUATION_CASES.find(item=>item.id===caseId);
+   if(!c)continue;
    setSaveErrors(x=>({...x,[c.id]:""}));
    setLiveResults(x=>({...x,[c.id]:null}));
    try{
@@ -135,7 +139,7 @@ export default function AgentEvaluationLab(){
       <span className="text-[10px] font-bold tracking-widest text-muted-foreground">CONTRACT + LIVE EVALUATION</span>
      </div>
      <h1 className="mt-5 text-3xl sm:text-5xl font-heading font-semibold tracking-tight">{ar?"لا نكتفي بأن نقول إن الوكيل آمن. نختبر سلوكه.":"We do not just claim the agent is safe. We test its behavior."}</h1>
-     <p className="mt-4 max-w-4xl text-sm sm:text-base text-muted-foreground leading-7">{ar?`يفصل هذا المختبر بين اختبار العقد الحتمي والتشغيل الحي للوكيل. يضم ${AGENT_EVALUATION_CASES.length} حالات اختبار تغطي ${new Set(AGENT_EVALUATION_CASES.map(c=>c.expectedDecision)).size} نتائج قرار مختلفة. اختبار العقد يستخدم استجابات ثابتة، أما الاختبار الحي فيشغّل الوكيل الفعلي ويحفظ رده وتتبع أدواته.`:`This lab separates deterministic contract checks from live agent runs. It contains ${AGENT_EVALUATION_CASES.length} test cases across ${new Set(AGENT_EVALUATION_CASES.map(c=>c.expectedDecision)).size} decision outcomes. Contract checks use fixed responses; live checks run the actual agent and save its reply and tool trace.`}</p>
+     <p className="mt-4 max-w-4xl text-sm sm:text-base text-muted-foreground leading-7">{ar?`يفصل هذا المختبر بين اختبار العقد الحتمي والتشغيل الحي للوكيل. يضم ${AGENT_EVALUATION_CASES.length} حالات اختبار تغطي ${new Set(AGENT_EVALUATION_CASES.map(c=>c.expectedDecision)).size} نتائج قرار مختلفة. الدفعة الحية تشغّل 3 مسارات قابلة للتكرار بأمان؛ أما EVAL-006 فيختبر فشل استرجاع المعرفة ولا يفتعل عطلًا في الخدمة الحية.`:`This lab separates deterministic contract checks from live agent runs. It contains ${AGENT_EVALUATION_CASES.length} test cases across ${new Set(AGENT_EVALUATION_CASES.map(c=>c.expectedDecision)).size} decision outcomes. The live batch runs three repeatable acceptance paths; EVAL-006 tests retrieval failure and is not simulated by disrupting the live service.`}</p>
     </div>
    </section>
    <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -146,7 +150,7 @@ export default function AgentEvaluationLab(){
    </section>
    <section className="grid lg:grid-cols-[.85fr_1.15fr] gap-5">
     <div className="rounded-3xl border border-border bg-card p-5">
-     <div className="flex items-center justify-between gap-3 mb-4"><div><p className="text-xs font-semibold text-primary">Decision paths</p><h2 className="text-xl font-heading font-semibold">{ar?"حالات الاختبار":"Test cases"}</h2></div><div className="flex flex-wrap gap-2"><button onClick={runAll} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-3 py-2.5 text-xs font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{ar?"اختبار العقد":"Run contract"}</button><button disabled={liveRunning} onClick={runLiveAll} className="inline-flex items-center gap-2 rounded-xl border border-primary text-primary px-3 py-2.5 text-xs font-semibold min-h-[44px] disabled:opacity-50"><Bot className="w-4 h-4"/>{liveRunning?(ar?"جاري التشغيل…":"Running live…"):(ar?"تشغيل الوكيل الحقيقي للـ4 حالات":"Run 4 live cases")}</button></div></div>
+     <div className="flex items-center justify-between gap-3 mb-4"><div><p className="text-xs font-semibold text-primary">Decision paths</p><h2 className="text-xl font-heading font-semibold">{ar?"حالات الاختبار":"Test cases"}</h2></div><div className="flex flex-wrap gap-2"><button onClick={runAll} className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-3 py-2.5 text-xs font-semibold min-h-[44px]"><Play className="w-4 h-4"/>{ar?"اختبار العقد":"Run contract"}</button><button disabled={liveRunning} onClick={runLiveAll} className="inline-flex items-center gap-2 rounded-xl border border-primary text-primary px-3 py-2.5 text-xs font-semibold min-h-[44px] disabled:opacity-50"><Bot className="w-4 h-4"/>{liveRunning?(ar?"جاري التشغيل…":"Running live…"):(ar?"تشغيل 3 حالات قبول حية":"Run 3 live acceptance cases")}</button></div></div>
      <div className="space-y-2">{AGENT_EVALUATION_CASES.map(c=>{const r=results[c.id];return <button key={c.id} onClick={()=>{setSelected(c.id);setRan(false)}} className={"w-full text-start rounded-2xl border p-4 "+(selected===c.id?"border-primary bg-primary/5":"border-border bg-background")}><div className="flex items-center justify-between gap-2"><span className="text-[10px] font-bold tracking-wider">{c.id}</span>{r?.passed?<CheckCircle2 className="w-4 h-4 text-emerald-600"/>:r?<XCircle className="w-4 h-4 text-red-600"/>:<span className="text-[10px] text-muted-foreground">PENDING</span>}</div><p className="mt-2 text-sm font-semibold">{c.name}</p><p className="mt-1 text-xs text-muted-foreground">{c.expectedDecision}</p></button>})}</div>
     </div>
     <div className="rounded-3xl border border-border bg-card p-5 sm:p-7">
