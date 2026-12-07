@@ -108,7 +108,7 @@ async function translateItems(items, target = "ar") {
     prompt: buildPrompt(items, target),
     response_json_schema: RESPONSE_SCHEMA,
   });
-  const translated = (res && res.items) || [];
+  const translated = res && typeof res === "object" && "items" in res && Array.isArray(res.items) ? res.items : [];
   if (translated.length > 0) writeCache(cacheKey, translated);
   return translated;
 }
