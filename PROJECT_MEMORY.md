@@ -461,3 +461,45 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Direct patient retrieval permits only exact `approved` status and additionally requires current credentialed multidisciplinary decisions, verified source identity, direct claim-level evidence and a verified printed locator. Conditional claims remain excluded until a trusted record-specific applicability evaluator is implemented and tested.
 - Updated the Base44 release checklist to identify this as a schema-description clarification, not a structural field migration.
 - No production schema, knowledge record or review decision was changed.
+
+## 28. Competition-readiness and dependency remediation handoff — 2026-12-07
+
+### PR #68 — readiness, safety-pattern coverage, and truthful product documentation
+
+- Open Draft PR: https://github.com/Zubayda1990/dermaura/pull/68
+- Branch: `fix/competition-readiness-dec07`
+- Current validated code head before this memory-only update: `9058c894a1f9a0b69442294404f72c13dba10152`
+- Removed the unused React default import in `src/components/DemoTourRunner.jsx`.
+- Extended `base44/shared/problemSolverDecision.ts` with bilingual completed-state facial/lip swelling patterns and severe/burning blistering-after-laser/chemical-peel patterns. Policy version is `2026-12-07.1`.
+- Added positive and negative regression coverage in `src/lib/__tests__/problemSolverRuntime.test.js`; the negative test confirms a single small localized blister alone is not escalated.
+- Updated `README.md`, `docs/competition/AGENT_CARD.md`, and `docs/competition/BUSINESS_CANVAS.md` to describe the actual code-owned agent, selected (not comprehensive) safety-pattern coverage, no automatic clinician dispatch, paused Tonight's Lab, and unvalidated commercial assumptions.
+- Exact-head GitHub Actions at `9058c894`: Application CI Validation and Governance hardening checks both succeeded. Each reported 308 tests passed across 23 test files, ESLint success, production build success; Governance Deno checks for protected review/retrieval functions also succeeded. Frontend repository-wide TypeScript diagnostics remain informational by workflow design.
+- These are automated code/CI checks, not a fresh live patient-facing evaluation. The checked Base44 data had zero live `AgentEvaluationRun` records for `zabella_code_problem_solver`.
+
+### PR #69 — dependency remediation
+
+- Open Draft PR: https://github.com/Zubayda1990/dermaura/pull/69
+- Branch: `security/dependency-remediation-dec07`
+- Current head: `a7c3118c64e4e069c1d74a233c9a906cb2726532`
+- Upgraded `react-router-dom` to `7.18.7`, removed unreferenced `react-quill`/Quill, added the `ws` `8.23.0` override, refreshed `package-lock.json`, and added `npm run audit`.
+- Added `npm audit --audit-level=moderate` to the Application and Governance PR workflows.
+- `npm audit --package-lock-only` on a temporary copy of the exact updated dependency files reported zero vulnerabilities. The first PR CI attempt passed the 300-test suite but failed ESLint due the pre-existing unused React import on main; the import cleanup was included in the security branch.
+- On intermediate head `e94475b`, Governance hardening checks succeeded with tests, ESLint, production build, and protected backend Deno checks; the Application CI run had tests and ESLint pass and was still in its remaining diagnostics/build stages at the time of this note.
+- The later workflow audit-gate and `npm run audit` commits are on the current head `a7c3118`; exact-head GitHub Actions results have not yet been observed. Do not mark PR #69 fully validated until the exact-head Application and Governance workflows complete successfully.
+
+### Data and release boundaries retained
+
+- No ReviewerCredential records were created; no fake reviewer identity, credential, or approval was added.
+- No KnowledgeClaim or KnowledgeSource status was changed. Patient evidence release still requires current verified multidisciplinary reviewer credentials and evidence provenance.
+- Tonight's Lab compatibility classification remains paused at `UNKNOWN`; no unreviewed product rules were activated.
+- No Base44 schema, production record, or live deployment was changed. No PR was merged.
+- The submitted competition files and original main branch remain untouched by these Draft PRs.
+
+### Next gates
+
+1. Re-check exact-head CI for PR #68 after this handoff-only commit.
+2. Re-check exact-head Application and Governance CI, including the new npm audit gate, for PR #69.
+3. Obtain genuine qualified reviewer participation and independently verify credentials before any scientific claim is released to patients.
+4. Run a fresh authenticated synthetic live evaluation of `zabella_code_problem_solver` in a suitable Base44 test environment; do not substitute unit tests or historical runs.
+5. Keep PRs Draft and do not merge/publish until their checks, human review, and release authorization are complete.
+
