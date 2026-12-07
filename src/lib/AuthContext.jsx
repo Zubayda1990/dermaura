@@ -4,7 +4,7 @@ import { appParams } from '@/lib/app-params';
 import { clearFlowSession } from '@/lib/profileSession';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
