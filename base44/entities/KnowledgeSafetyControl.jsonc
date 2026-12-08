@@ -1,0 +1,80 @@
+{
+  "name": "KnowledgeSafetyControl",
+  "type": "object",
+  "properties": {
+    "safety_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "risk_category": {
+      "type": "string"
+    },
+    "severity_level": {
+      "type": "string"
+    },
+    "action_ar": {
+      "type": "string"
+    },
+    "action_en": {
+      "type": "string"
+    },
+    "source_doc_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "research_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "pending_source_and_scientific_review",
+        "in_review",
+        "verified"
+      ],
+      "default": "pending_source_and_scientific_review"
+    },
+    "patient_release_enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "safety_id",
+    "batch_id",
+    "review_status",
+    "patient_release_enabled"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
