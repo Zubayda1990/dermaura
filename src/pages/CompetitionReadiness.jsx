@@ -99,12 +99,12 @@ export default function CompetitionReadiness() {
 
         <section className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {[
-            [Database, isAr ? "مصادر الأدلة" : "Evidence sources", counts.sources],
-            [ClipboardCheck, isAr ? "عناصر الأدلة" : "Evidence items", counts.evidence],
-            [ShieldCheck, isAr ? "Health Claims" : "Health claims", counts.claims],
-            [Users, isAr ? "متطلبات المراجعة" : "Review requirements", counts.requirements],
-            [Target, isAr ? "سجلات التحقق" : "Validation records", counts.validation],
-          ].map(([Icon,label,value]) => (
+            { Icon: Database, label: isAr ? "مصادر الأدلة" : "Evidence sources", value: counts.sources },
+            { Icon: ClipboardCheck, label: isAr ? "عناصر الأدلة" : "Evidence items", value: counts.evidence },
+            { Icon: ShieldCheck, label: isAr ? "Health Claims" : "Health claims", value: counts.claims },
+            { Icon: Users, label: isAr ? "متطلبات المراجعة" : "Review requirements", value: counts.requirements },
+            { Icon: Target, label: isAr ? "سجلات التحقق" : "Validation records", value: counts.validation },
+          ].map(({ Icon, label, value }) => (
             <div key={label} className="rounded-2xl border border-border bg-card p-4">
               <Icon className="w-4 h-4 text-primary" />
               <p className="mt-2 text-[11px] text-muted-foreground">{label}</p>

@@ -18,7 +18,7 @@ const STATUS_TONE = {
   retired: "border-border bg-muted text-muted-foreground",
 };
 
-const Field = ({ label, value, muted }) => (
+const Field = ({ label, value, muted = false }) => (
   <div className="flex flex-col gap-0.5">
     <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
     <span className={`text-xs leading-relaxed break-words ${muted ? "text-muted-foreground" : ""}`}>{value || "—"}</span>

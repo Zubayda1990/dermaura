@@ -64,6 +64,11 @@ function dailyDue(prefix, timeStr, fired, now) {
 }
 
 // Which reminders are due right now.
+/**
+ * @param {any} settings
+ * @param {Record<string, boolean | string | undefined>} lastFired
+ * @param {{tempC?:number, uvIndex?:number, anchor?:string, now?:Date}} [context]
+ */
 export function dueReminders(settings, lastFired, { tempC, uvIndex, anchor, now = new Date() } = {}) {
   if (!settings) return [];
   const fired = lastFired || {};

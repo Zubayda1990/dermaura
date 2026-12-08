@@ -12,7 +12,7 @@ export default function OptionStep({
   onChange,
   multi = false,
   columns = 1,
-  noneId,
+  noneId = "",
 }) {
   const { t, isRTL } = useLanguage();
 

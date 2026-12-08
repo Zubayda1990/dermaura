@@ -40,7 +40,7 @@ export default function TonightLab() {
   useEffect(() => { loadProfile(); }, [loadProfile]);
 
   const runCheck = () => {
-    if (profile) setResult(evaluateTonightProduct(ingredients, profile));
+    if (profile) setResult(evaluateTonightProduct(ingredients));
   };
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;

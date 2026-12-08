@@ -1,6 +1,7 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import { CLINIC_PROBLEM_SOLVER_AGENT_NAME } from "../../shared/clinicProblemSolverAgent.ts";
 
-const CASE_IDS = ["EVAL-001", "EVAL-002", "EVAL-003", "EVAL-004"];
+const CASE_IDS = ["EVAL-005", "EVAL-002", "EVAL-006", "EVAL-004"];
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -39,9 +40,10 @@ export default async function(req: Request): Promise<Response> {
     const latest = new Map<string, any>();
     for (const run of runs) {
       const id = text(run?.evaluation_id);
-      if (!CASE_IDS.includes(id) || run?.run_mode !== "live" || latest.has(id)) continue;
+      if (!CASE_IDS.includes(id) || run?.agent_name !== CLINIC_PROBLEM_SOLVER_AGENT_NAME || run?.run_mode !== "live" || latest.has(id)) continue;
       latest.set(id, {
         evaluation_id: id,
+        agent_name: CLINIC_PROBLEM_SOLVER_AGENT_NAME,
         actual_decision: text(run?.actual_decision),
         passed: run?.passed === true,
         trace_id: text(run?.trace_id),

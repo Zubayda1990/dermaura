@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
  * One reminder row: icon, title, schedule detail, optional extra controls
  * (meal times) and its next-due caption.
  */
-export default function ReminderCard({ icon: Icon, title, detail, nextLabel, enabled, onToggle, children }) {
+export default function ReminderCard({ icon: Icon, title, detail, nextLabel, enabled, onToggle, children = null }) {
   return (
     <div className="bg-card border border-border rounded-2xl p-5 pearl-glow">
       <div className="flex items-start gap-4">

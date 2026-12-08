@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 
-export default function ScoreRing({ score, size = 120, strokeWidth = 6, label }) {
+export default function ScoreRing({ score, size = 120, strokeWidth = 6, label = "" }) {
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (score / 100) * circumference;

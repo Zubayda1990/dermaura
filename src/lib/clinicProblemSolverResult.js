@@ -31,8 +31,8 @@ function isApprovedEvidenceItem(item) {
       hasText(item.quoted_evidence) &&
       item.evidence_status === "direct" &&
       item.locator_verification_status === "verified" &&
-      String(item.scope || "").toLowerCase() !== "referral_only" &&
-      !String(item.scope_detail || "").toLowerCase().includes("referral_only")
+      !["referral_only", "referral-only"].includes(String(item.scope || "").toLowerCase()) &&
+      !["referral_only", "referral-only"].some((label) => String(item.scope_detail || "").toLowerCase().includes(label))
     );
   }
 

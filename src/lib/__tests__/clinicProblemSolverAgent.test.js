@@ -4,13 +4,20 @@ import {
   normalizeClinicAgentRequest,
 } from "../../../base44/shared/clinicProblemSolverAgent.ts";
 
-const approvedEntry = {
-  record_type: "knowledge_entry",
+const approvedClaim = {
+  record_type: "knowledge_claim",
   record_id: "ZG-TEST-001",
   status: "approved",
   source_title: "Verified source",
   source_locator: "Chapter 1, printed p. 4",
-  scientific_information: "Approved educational content.",
+  claim_ar: "ادعاء علمي معتمد للاختبار",
+  permitted_interpretation: "Approved educational interpretation.",
+  source_id: "SRC-TEST-001",
+  quoted_evidence: "Verbatim evidence from the test source.",
+  evidence_status: "direct",
+  locator_verification_status: "verified",
+  scope: "general_education",
+  scope_detail: "",
 };
 
 const validAnswer = {
@@ -20,7 +27,7 @@ const validAnswer = {
   policy_version: "2026-11-30.1",
   audit_committed: true,
   retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
-  evidence: [approvedEntry],
+  evidence: [approvedClaim],
   internal_tool_trace: [],
 };
 
@@ -67,6 +74,23 @@ describe("code-owned clinic agent request contract", () => {
     })).toBe(false);
   });
 
+  it("rejects legacy KnowledgeEntry records even when labelled approved", () => {
+    expect(isCentralProblemSolverResult({...validAnswer,evidence:[{
+      record_type:"knowledge_entry",record_id:"LEGACY-ENTRY-001",status:"approved",
+      source_title:"Legacy source",source_locator:"Chapter 1, p. 4",
+      scientific_information:"No credentialed approval ledger."
+    }]})).toBe(false);
+  });
+
+  it.each([
+    ["underscore scope", { ...approvedClaim, scope: "referral_only" }],
+    ["hyphen scope", { ...approvedClaim, scope: "referral-only" }],
+    ["underscore detail", { ...approvedClaim, scope_detail: "clinical_background_referral_only" }],
+    ["hyphen detail", { ...approvedClaim, scope_detail: "clinical-background-referral-only" }],
+  ])("rejects referral-only evidence using %s", (_label, claim) => {
+    expect(isCentralProblemSolverResult({ ...validAnswer, evidence: [claim] })).toBe(false);
+  });
+
   it("accepts ANSWER only with a committed audit and approved traceable evidence", () => {
     expect(isCentralProblemSolverResult(validAnswer)).toBe(true);
     expect(isCentralProblemSolverResult({
@@ -75,7 +99,7 @@ describe("code-owned clinic agent request contract", () => {
     })).toBe(false);
     expect(isCentralProblemSolverResult({
       ...validAnswer,
-      evidence: [{ ...approvedEntry, status: "draft" }],
+      evidence: [{ ...approvedClaim, status: "draft" }],
     })).toBe(false);
     expect(isCentralProblemSolverResult({
       ...validAnswer,
@@ -140,7 +164,7 @@ describe("code-owned clinic agent request contract", () => {
     })).toBe(false);
     expect(isCentralProblemSolverResult({
       ...result,
-      evidence: [approvedEntry],
+      evidence: [approvedClaim],
     })).toBe(false);
   });
 

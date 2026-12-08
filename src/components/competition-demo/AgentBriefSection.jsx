@@ -1,91 +1,22 @@
 import React from "react";
-import { ClipboardCheck, CircleStop, Database, GitBranch, ShieldCheck, UserCheck } from "lucide-react";
+import {ClipboardCheck,CircleStop,Database,GitBranch,ShieldCheck,UserCheck} from "lucide-react";
 import SectionShell from "@/components/competition-demo/SectionShell";
 
-const rows = [
-  {
-    icon: ClipboardCheck,
-    ar: ["المهمة", "معالجة سؤال متعلق بالعناية بالبشرة عبر بوابة معرفة محكومة بالأدلة، ثم اختيار استجابة مناسبة أو الامتناع/التصعيد عندما لا يسمح الدليل أو النطاق بالإجابة."],
-    en: ["The task", "Process a skincare-related question through an evidence-governed knowledge gate, then choose an appropriate response or withhold/escalate when evidence or scope does not allow an answer."]
-  },
-  {
-    icon: GitBranch,
-    ar: ["ما الذي يبدأها", "إرسال المستخدم سؤالًا متعلقًا بالبشرة."],
-    en: ["What starts it", "A user submits a skincare-related question."]
-  },
-  {
-    icon: Database,
-    ar: ["ما الذي يدخل", "السؤال وسياقه، المعرفة المراجعة، حالة المراجعة، الأدلة والقيود المرتبطة بها."],
-    en: ["What goes in", "The question and context, reviewed knowledge, review status, evidence, and its limitations."]
-  },
-  {
-    icon: GitBranch,
-    ar: ["ما الذي يخرج", "مسار قرار واضح: Answer أو Clarify أو Insufficient Evidence أو Escalate، مع إظهار الدليل/حالة المراجعة عندما يكون ذلك مناسبًا."],
-    en: ["What comes out", "A clear decision path: Answer, Clarify, Insufficient Evidence, or Escalate, with evidence/review status when appropriate."]
-  },
-  {
-    icon: ShieldCheck,
-    ar: ["كيف يعمل", "يفهم السؤال → يسترجع المعرفة المؤهلة → يتحقق من الأدلة وحالة المراجعة → يقيّم الحدود → يختار المسار → يبني الرد ضمن الدليل المسموح."],
-    en: ["What it does", "Understand the question → retrieve eligible knowledge → verify evidence and review status → check boundaries → choose a path → build the response within allowed evidence."]
-  },
-  {
-    icon: CircleStop,
-    ar: ["أين يتوقف", "لا يخترع حقائق أو أدلة، ولا يعامل المعرفة غير المراجعة كمعرفة موثقة، ولا يحوّل النظام إلى تشخيص أو وصف علاجي مستقل. عند عدم اليقين يستوضح أو يمتنع أو يصعّد بدل التخمين."],
-    en: ["Where it stops", "It does not invent facts or evidence, treat unreviewed knowledge as verified, or turn the system into autonomous diagnosis or prescribing. When uncertain, it clarifies, withholds, or escalates instead of guessing."]
-  },
-  {
-    icon: UserCheck,
-    ar: ["أين يبقى الإنسان في الحلقة", "الحالات التي تتطلب حكمًا سريريًا أو قرار سلامة خارج نطاق التثقيف لا تُحوّل إلى قرار ذاتي للوكيل؛ مسار التصعيد والمراجعة البشرية هو نقطة التحكم."],
-    en: ["Where a person approves", "Cases requiring clinical judgment or a safety decision outside educational scope are not converted into an autonomous agent decision; escalation and human review remain the control point."]
-  }
+const rows=[
+ {icon:ClipboardCheck,ar:["المهمة","استقبال سؤال تثقيفي عن البشرة وتحويله إلى قرار محدد ومحكوم: إجابة موثقة، أو استيضاح، أو امتناع بسبب نقص الدليل، أو تصعيد إلى تقييم حضوري مناسب."],en:["The task","Turn a skincare education question into one bounded decision: an evidence-backed answer, clarification, withholding for insufficient evidence, or direction to appropriate in-person assessment."]},
+ {icon:GitBranch,ar:["ما الذي يبدأها","يرسل المستخدم سؤاله من واجهة الوكيل /assistant بعد تسجيل الدخول."],en:["What starts it","An authenticated user submits a question through the /assistant interface."]},
+ {icon:Database,ar:["ما الذي يدخل","السؤال الأصلي ولغته، والسياق الشخصي المصرح به عند الحاجة، وسجلات KnowledgeClaim التي اجتازت شروط المراجعة والدليل."],en:["What goes in","The original question and language, the user's own authorized context when needed, and KnowledgeClaim records that pass review and evidence requirements."]},
+ {icon:GitBranch,ar:["ما الذي يخرج","قرار واحد من أربعة: ANSWER أو CLARIFY أو INSUFFICIENT_EVIDENCE أو ESCALATE، مع رد مضبوط وأثر تدقيق عند توفره."],en:["What comes out","One of four decisions—ANSWER, CLARIFY, INSUFFICIENT_EVIDENCE, or ESCALATE—with bounded response copy and an audit trace where available."]},
+ {icon:ShieldCheck,ar:["كيف يعمل فعليًا","السؤال → وكيل تنسيق داخل AI Gateway يستدعي أداة واحدة فقط مرة واحدة → بوابة قرار برمجية تفحص السلامة والسياق → استرجاع المعرفة المؤهلة عند الحاجة → بوابة الدليل وسجل التدقيق → منسّق برمجي يعرض الرد. النموذج لا يكتب الإجابة العلمية للمستخدم."],en:["How it actually works","Question → AI Gateway orchestration agent makes exactly one permitted tool call → deterministic decision gateway checks safety and context → eligible knowledge retrieval when needed → evidence and audit gate → deterministic response formatter. The model does not write the patient's scientific answer."]},
+ {icon:CircleStop,ar:["أين يتوقف","لا يصل إلى KnowledgeEntry القديم كدليل للمريض، ولا يستخدم Drive في مسار إجابة المريض، ولا يخترع مكونات أو مصادر، ولا يشخّص أو يصف أدوية. فحص توافق المنتجات في Tonight's Lab متوقف حاليًا ويعيد UNKNOWN."],en:["Where it stops","It cannot release legacy KnowledgeEntry as patient evidence, use Drive in the patient-answer path, invent ingredients or sources, diagnose, or prescribe. Tonight's Lab product compatibility screening is paused and returns UNKNOWN."]},
+ {icon:UserCheck,ar:["أين يبقى الإنسان في الحلقة","التحقق العلمي والمصدري وبيانات اعتماد المراجعين والموافقة متعددة التخصصات قرارات بشرية. التصعيد يعرض إرشادًا لطلب تقييم حضوري ولا يتصل بطبيب أو يرسل إحالة تلقائيًا."],en:["Where a person stays in the loop","Scientific/source verification, reviewer credentials, and multidisciplinary approvals are human-governed. Escalation displays in-person-care guidance; it does not contact or dispatch a clinician."]}
 ];
 
-export default function AgentBriefSection({ isAr }) {
-  return (
-    <SectionShell
-      eyebrow={isAr ? "Agent Brief" : "Agent brief"}
-      title={isAr ? "مهمة واحدة واضحة — من السؤال إلى قرار محكوم" : "One clear task — from question to governed decision"}
-      note={isAr ? "هذا القسم مبني على إطار Agent Brief الموجود في مواد التدريب: مهمة واحدة، بداية واضحة، مدخلات ومخرجات محددة، حدود صريحة، وطريقة واضحة للتعامل مع عدم اليقين." : "This follows the Agent Brief structure in the training material: one task, a clear trigger, defined inputs and outputs, explicit boundaries, and a clear response to uncertainty."}
-    >
-      <div className="grid gap-3 sm:grid-cols-2">
-        {rows.map(({ icon: Icon, ar, en }) => (
-          <article key={ar[0]} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                <Icon className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="text-[11px] font-bold text-primary">{isAr ? ar[0] : en[0]}</p>
-                <p className="mt-1.5 text-xs leading-6 text-muted-foreground">{isAr ? ar[1] : en[1]}</p>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-primary">
-          {isAr ? "يعمل عندما..." : "It worked when..."}
-        </p>
-        <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-          {isAr
-            ? "يمكن إثبات السلوك عبر اختبارات تشغيلية منفصلة: Answer، Clarify، Insufficient Evidence، وEscalate. في العرض الحالي، تُقرأ نتيجة كل مسار من أحدث تشغيل حي محفوظ عند توفره؛ وإذا لم يتوفر تشغيل حي محفوظ، يبقى المسار موسومًا بوضوح كسيناريو تم التحقق من عقده الاختباري، وليس كتشغيل حي."
-            : "The behavior can be demonstrated through separate operational tests: Answer, Clarify, Insufficient Evidence, and Escalate. In the current demo, each path is read from its newest stored live run when available; when no live run is stored, it remains clearly labeled as a validated scenario rather than a live execution."
-          }
-        </p>
-      </div>
-
-      <div className="mt-3 rounded-2xl border border-border bg-muted/20 p-4">
-        <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-          {isAr ? "مستبعد حاليًا" : "Left out for now"}
-        </p>
-        <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-          {isAr
-            ? "التشخيص الطبي المستقل، الوصف العلاجي المستقل، والادعاءات التجارية أو السريرية التي لم تُثبت بعد."
-            : "Autonomous medical diagnosis, autonomous prescribing, and commercial or clinical claims that have not yet been validated."
-          }
-        </p>
-      </div>
-    </SectionShell>
-  );
+export default function AgentBriefSection({isAr}){
+ return <SectionShell eyebrow={isAr?"Agent Brief":"Agent brief"}
+  title={isAr?"مهمة واضحة، أداة محدودة، وقرار قابل للتدقيق":"A defined task, one permitted tool, and an auditable decision"}
+  note={isAr?"يعرض هذا القسم مسار التنفيذ الموجود في الكود الحالي، وليس تصورًا لوكيل مستقل متعدد الأدوات.":"This describes the implemented code path, not a hypothetical multi-tool autonomous agent."}>
+  <div className="grid gap-3 sm:grid-cols-2">{rows.map(({icon:Icon,ar,en})=><article key={ar[0]} className="rounded-2xl border border-border bg-card p-4 sm:p-5"><div className="flex items-start gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-4 w-4"/></div><div><p className="text-[11px] font-bold text-primary">{isAr?ar[0]:en[0]}</p><p className="mt-1.5 text-xs leading-6 text-muted-foreground">{isAr?ar[1]:en[1]}</p></div></div></article>)}</div>
+  <div className="mt-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5"><p className="text-[10px] font-bold uppercase tracking-wide text-primary">{isAr?"ما الذي يُحسب كدليل؟":"What counts as proof?"}</p><p className="mt-1.5 text-xs leading-6 text-muted-foreground">{isAr?"نتائج الاختبارات الحية تُعرض فقط عندما يكون السجل من الوكيل الحالي وبوضع live. الحالات التي لا تملك تشغيلًا حيًا تبقى موسومة كسيناريو موثّق من العقد، لا كنجاح حي. EVAL-006 يختبر مسار فشل الاسترجاع دون تعطيل الخدمة الحية عمدًا.":"Live results are shown only when the record belongs to the current agent and has run_mode=live. Cases without a live run remain labeled as contract-validated scenarios, not live passes. EVAL-006 tests the retrieval-failure path without deliberately disrupting the live service."}</p></div>
+ </SectionShell>;
 }
