@@ -60,7 +60,7 @@ export default function Settings() {
         >
           <BackIcon className="w-5 h-5" />
         </button>
-        <BrandLogo className="h-8 sm:h-10" />
+        <BrandLogo to="/" className="h-8 sm:h-10" />
         <LanguageSwitcher />
       </div>
 
