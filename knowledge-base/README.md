@@ -27,7 +27,11 @@ The manifests in this directory contain only high-level inventory metadata, reco
 
 ## Current status
 
-These manifests document inventory only. They do not trigger Google Drive ingestion, create or approve clinical claims, change reviewer decisions, activate RAG records, or deploy application changes.
+The three source JSON batches have been imported into private Base44 review records: 69 source records, 31 draft claim candidates, 10 pending safety controls, 14 quarantined records, and 3 regulatory reference tables. All new source identities remain `requires_access`; claim candidates remain `draft`; evidence quotes and printed locators have not been verified; reviewer decisions were not created.
+
+The patient-facing agent retrieves knowledge through the existing governed `KnowledgeClaim` / `KnowledgeSource` path. It serves only claims that pass the current source identity, direct evidence, verified locator, credentialed multidisciplinary review, and audit gates. The newly imported draft records are therefore in the same governed knowledge store but are not yet releasable patient answers. Quarantined records and pending safety/regulatory records remain excluded from patient-facing retrieval.
+
+Only metadata manifests are committed to this public repository. Original proprietary lecture files and raw JSON payloads remain outside GitHub in access-controlled storage.
 
 ## Adding future knowledge batches
 
