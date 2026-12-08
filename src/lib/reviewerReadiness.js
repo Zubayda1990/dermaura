@@ -5,6 +5,7 @@
 import { requiredRoles } from "@/lib/knowledgeReview";
 import { blockerFor, roleLabel, roleList } from "@/lib/submissionReadiness";
 import { BOLOGNIA_BLOCKED_IDS, claimReadiness } from "@/lib/reviewSprint";
+import { isFullyVerifiedReviewerCredential } from "../../base44/shared/reviewerCredentialPolicy.ts";
 
 export const REVIEWER_STATUSES = [
   { key: "ready", en: "Ready for qualified human review", ar: "جاهز لمراجعة بشرية مؤهلة", tone: "emerald" },
@@ -38,27 +39,76 @@ const selfDeclaredNonCredential = (ref) => /no human reviewer|no reviewer creden
 
 const isAutomated = (text) => /automated|no human reviewer|no reviewer credential|verification batch|batch #/i.test(String(text || ""));
 
-export function reviewerFacts(claim, sources, notes, logs) {
+/**
+ * Matches a reviewer note to exactly one currently verified credential.
+ * Generic preparation notes may not contain reviewer_credential_id, so the
+ * fallback is the exact authenticated reviewer ID + discipline + credential
+ * reference. An explicit but stale/mismatched credential ID never falls back.
+ */
+export function verifiedCredentialForNote(note, credentials = []) {
+  const reviewerId = String(note?.reviewer_user_id || "").trim();
+  const discipline = String(note?.reviewer_discipline || "").trim().toLowerCase();
+  const reference = String(note?.reviewer_qualification_ref || "").trim();
+  if (!reviewerId || !discipline || !reference || selfDeclaredNonCredential(reference)) return null;
+
+  const explicitCredentialId = String(note?.reviewer_credential_id || "").trim();
+  const matches = (credentials || []).filter((credential) =>
+    (!explicitCredentialId || String(credential?.id || "").trim() === explicitCredentialId) &&
+    String(credential?.discipline || "").trim().toLowerCase() === discipline &&
+    String(credential?.credential_reference || "").trim() === reference &&
+    isFullyVerifiedReviewerCredential(credential, reviewerId)
+  );
+  return matches.length === 1 ? matches[0] : null;
+}
+
+export function reviewerFacts(claim, sources, notes, logs, credentials = []) {
   const facts = claimReadiness(claim, sources, notes);
   const roles = requiredRoles(claim);
-  const decisionNotes = (notes || []).filter(
-    (note) => !note.stop_gate && roles.includes(String(note.reviewer_discipline || "").toLowerCase())
-  );
   const requiredScope = NOTE_SCOPE[String(claim.scope || "").toLowerCase()] || "source";
-  const humanLogs = (logs || []).filter(
-    (log) => log.record_id === claim.claim_id && roles.includes(String(log.actor_role || "")) && !isAutomated(log.rationale)
-  );
+  const scopedNotesByRole = new Map(roles.map((role) => [
+    role,
+    (notes || []).filter((note) =>
+      !note.stop_gate &&
+      String(note.reviewer_discipline || "").trim().toLowerCase() === role &&
+      String(note.note_scope || "").trim().toLowerCase() === requiredScope
+    ),
+  ]));
+  const roleLogs = new Map(roles.map((role) => [
+    role,
+    (logs || []).filter((log) =>
+      String(log.record_type || "") === "KnowledgeClaim" &&
+      String(log.record_id || "") === String(claim.claim_id || "") &&
+      String(log.actor_role || "").trim().toLowerCase() === role &&
+      !isAutomated(log.rationale)
+    ),
+  ]));
+
+  // Readiness is a pre-decision check: it requires a recorded reviewer identity,
+  // a matching independently verified credential, and an audit event for every
+  // required discipline. It does not count old notes as a formal decision and
+  // does not itself approve or change a claim.
+  const roleCoverage = roles.map((role) => {
+    const roleNotes = scopedNotesByRole.get(role) || [];
+    const identityNotes = roleNotes.filter((note) => String(note.reviewer_user_id || "").trim());
+    const credentialNotes = identityNotes.filter((note) => verifiedCredentialForNote(note, credentials));
+    const humanLogPresent = (roleLogs.get(role) || []).length > 0;
+    return {
+      role,
+      notePresent: roleNotes.length > 0,
+      identityPresent: identityNotes.length > 0 && humanLogPresent,
+      qualificationPresent: credentialNotes.length > 0 && humanLogPresent,
+    };
+  });
 
   return {
     facts,
     roles,
     requiredScope,
-    notePresent: decisionNotes.some((note) => note.note_scope === requiredScope),
-    identityPresent: humanLogs.length > 0,
-    qualificationPresent: decisionNotes.some(
-      (note) => String(note.reviewer_qualification_ref || "").trim() && !selfDeclaredNonCredential(note.reviewer_qualification_ref)
-    ),
-    decisionNotes,
+    notePresent: roles.length > 0 && roleCoverage.every((item) => item.notePresent),
+    identityPresent: roles.length > 0 && roleCoverage.every((item) => item.identityPresent),
+    qualificationPresent: roles.length > 0 && roleCoverage.every((item) => item.qualificationPresent),
+    decisionNotes: [...scopedNotesByRole.values()].flat(),
+    roleCoverage,
   };
 }
 
@@ -84,8 +134,8 @@ export const NEXT_INSTRUCTION = {
     ar: "تسجيل اسم المراجع نفسه على قرار هذا الادعاء. لا يجوز اختراع أي اسم.",
   },
   no_qualification: {
-    en: "Record the reviewer's licence or credential reference. Automated audit text is not a qualification.",
-    ar: "تسجيل مرجع الترخيص أو المؤهل. نص التدقيق الآلي ليس مؤهلًا.",
+    en: "Register the reviewer's credential with explicit consent and have a different administrator verify it against the issuing registry. A typed reference alone is not proof.",
+    ar: "سجّل المؤهل بموافقة صريحة من المراجع، ثم اطلب من مشرف آخر التحقق منه لدى الجهة المُصدرة. كتابة رقم المؤهل وحدها لا تثبت صحته.",
   },
   regulatory: {
     en: "Provide a current official Jordanian source for the regulatory point before any approval.",
@@ -109,7 +159,7 @@ export const NEXT_INSTRUCTION = {
   },
 };
 
-export function buildReviewerReadiness(claims = [], sources = [], notesByClaim, logsByClaim) {
+export function buildReviewerReadiness(claims = [], sources = [], notesByClaim, logsByClaim, credentials = []) {
   const drafts = (claims || []).filter((claim) => {
     const status = String(claim.status || "").toLowerCase();
     return status !== "approved" && status !== "conditional";
@@ -118,7 +168,7 @@ export function buildReviewerReadiness(claims = [], sources = [], notesByClaim, 
   const rows = drafts.map((claim) => {
     const notes = notesByClaim?.get(claim.claim_id) || [];
     const logs = logsByClaim?.get(claim.claim_id) || [];
-    const derived = reviewerFacts(claim, sources, notes, logs);
+    const derived = reviewerFacts(claim, sources, notes, logs, credentials);
     const key = reviewerStatus(claim, derived.facts, derived);
     return {
       claim,
