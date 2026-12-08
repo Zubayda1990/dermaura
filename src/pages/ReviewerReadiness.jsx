@@ -36,6 +36,7 @@ export default function ReviewerReadiness() {
   const [sources, setSources] = useState([]);
   const [notes, setNotes] = useState([]);
   const [logs, setLogs] = useState([]);
+  const [credentials, setCredentials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -50,17 +51,19 @@ export default function ReviewerReadiness() {
     let active = true;
     (async () => {
       try {
-        const [claimList, sourceList, noteList, logList] = await Promise.all([
+        const [claimList, sourceList, noteList, logList, credentialList] = await Promise.all([
           base44.entities.KnowledgeClaim.list(),
           base44.entities.KnowledgeSource.list(),
           base44.entities.ReviewNote.list("-created_date"),
           base44.entities.ReviewLog.list("-created_date"),
+          base44.entities.ReviewerCredential.list("-created_date"),
         ]);
         if (!active) return;
         setClaims(claimList || []);
         setSources(sourceList || []);
         setNotes(noteList || []);
         setLogs(logList || []);
+        setCredentials(credentialList || []);
       } catch (e) {
         if (active) {
           setLoadError(
@@ -80,8 +83,8 @@ export default function ReviewerReadiness() {
 
   const { rows, summary } = useMemo(
     () =>
-      buildReviewerReadiness(claims, sources, groupBy(notes, "claim_id"), groupBy(logs, "record_id")),
-    [claims, sources, notes, logs]
+      buildReviewerReadiness(claims, sources, groupBy(notes, "claim_id"), groupBy(logs, "record_id"), credentials),
+    [claims, sources, notes, logs, credentials]
   );
 
   if (isLoadingAuth || !authChecked) {
