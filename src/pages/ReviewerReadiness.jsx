@@ -11,6 +11,7 @@ import { buildReviewerReadiness } from "@/lib/reviewerReadiness";
 import ReviewerSummary from "@/components/reviewer-readiness/ReviewerSummary";
 import WhatToProvide from "@/components/reviewer-readiness/WhatToProvide";
 import ReviewerClaimTable from "@/components/reviewer-readiness/ReviewerClaimTable";
+import ReviewerCredentialPanel from "@/components/review/ReviewerCredentialPanel";
 
 const groupBy = (records, field) => {
   const map = new Map();
@@ -155,8 +156,8 @@ export default function ReviewerReadiness() {
             </h1>
             <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
               {isAr
-                ? "قراءة فقط: ما ينقص كل ادعاء مسودة قبل أن يصبح قابلًا لمراجعة بشرية مؤهلة. لا يُسجَّل أي اعتماد أو رفض أو تغيير حالة من هنا."
-                : "Read-only: what each draft claim still needs before a qualified human review. No approval, rejection or status change is recorded here."}
+                ? "تعرض هذه الصفحة نواقص مراجعة الادعاءات، وتوفر سجلاً منفصلاً لتسجيل مؤهلات المراجعين والتحقق المستقل منها. تسجيل المؤهل لا يعتمد أي ادعاء ولا يغير حالته."
+                : "This page shows claim-review blockers and a separate registry for reviewer credential registration and independent verification. Registering a credential never approves a claim or changes its status."}
             </p>
           </div>
         </div>
@@ -166,6 +167,8 @@ export default function ReviewerReadiness() {
             {loadError}
           </div>
         )}
+
+        <ReviewerCredentialPanel />
 
         {loading ? (
           <div className="py-20 flex flex-col items-center gap-3">
