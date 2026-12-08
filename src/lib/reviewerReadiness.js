@@ -5,7 +5,7 @@
 import { requiredRoles } from "@/lib/knowledgeReview";
 import { blockerFor, roleLabel, roleList } from "@/lib/submissionReadiness";
 import { BOLOGNIA_BLOCKED_IDS, claimReadiness } from "@/lib/reviewSprint";
-import { isFullyVerifiedReviewerCredential } from "../../base44/shared/reviewerCredentialPolicy.ts";
+import { isFullyVerifiedReviewerCredential } from "../../base44/shared/reviewerCredentialPolicy";
 
 export const REVIEWER_STATUSES = [
   { key: "ready", en: "Ready for qualified human review", ar: "جاهز لمراجعة بشرية مؤهلة", tone: "emerald" },
