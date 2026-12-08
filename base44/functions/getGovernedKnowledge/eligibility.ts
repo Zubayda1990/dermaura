@@ -1,4 +1,8 @@
 import { isFullyVerifiedReviewerCredential } from "../../shared/reviewerCredentialPolicy.ts";
+import {
+  resolveClaimPrimaryKnowledgeSource,
+  isInternallyVerifiedKnowledgeSource,
+} from "../../shared/knowledgeSourceIdentity.ts";
 
 // Conditional claims remain excluded from patient retrieval until a trusted,
 // record-specific evaluator can enforce their applicability conditions.
@@ -18,11 +22,13 @@ export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {
 }
 
 export function isVerifiedSource(source: any): boolean {
-  return Boolean(
-    source &&
-    source.verification_status === "verified" &&
-    String(source.identity_verification_status || "").trim() === "internally_verified"
-  );
+  return isInternallyVerifiedKnowledgeSource(source);
+}
+
+/** Resolve a claim's stable source record, including exact unique legacy titles. */
+export function resolveVerifiedClaimSource(claim: any, sources: any[]): any | null {
+  const source = resolveClaimPrimaryKnowledgeSource(claim, sources);
+  return isVerifiedSource(source) ? source : null;
 }
 
 export function hasTraceableEntry(entry: any): boolean {
