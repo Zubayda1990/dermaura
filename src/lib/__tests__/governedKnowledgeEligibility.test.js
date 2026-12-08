@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findUniqueSourceById,
   resolveVerifiedEntrySource,
+  resolveVerifiedClaimSource,
   hasCurrentVerifiedEntryApproval,
   isEligibleStatus,
   hasTraceableClaim,
@@ -32,6 +33,29 @@ describe("governed knowledge source identity", () => {
       source_id: "SRC-VERIFIED-001",
       source_title_en: "Verified source title",
     }, [verifiedSource, { ...verifiedSource }])).toBeNull();
+  });
+
+  it("resolves a claim's exact legacy title to one internally verified stable source record", () => {
+    const claim = {
+      primary_source_id: "Verified source title",
+      source_ids: ["Verified source title"],
+    };
+    expect(resolveVerifiedClaimSource(claim, [verifiedSource])).toEqual(verifiedSource);
+    expect(resolveVerifiedClaimSource(claim, [
+      verifiedSource,
+      { ...verifiedSource, source_id: "SRC-VERIFIED-002" },
+    ])).toBeNull();
+    expect(resolveVerifiedClaimSource(claim, [{
+      ...verifiedSource,
+      verification_status: "unverified",
+    }])).toBeNull();
+  });
+
+  it("does not reinterpret an unknown stable source ID as a title", () => {
+    expect(resolveVerifiedClaimSource({
+      primary_source_id: "SRC-MISSING",
+      source_ids: ["SRC-MISSING"],
+    }, [verifiedSource])).toBeNull();
   });
 
   it("allows a legacy entry only when one exact source title matches", () => {
