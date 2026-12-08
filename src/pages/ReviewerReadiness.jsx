@@ -112,7 +112,7 @@ export default function ReviewerReadiness() {
           >
             <BackIcon className="w-5 h-5" />
           </button>
-          <BrandLogo className="h-8 sm:h-10" />
+          <BrandLogo to="/" className="h-8 sm:h-10" />
           <LanguageSwitcher />
         </div>
         <div className="px-6 pt-10 max-w-md mx-auto text-center">
@@ -141,7 +141,7 @@ export default function ReviewerReadiness() {
         >
           <BackIcon className="w-5 h-5" />
         </button>
-        <BrandLogo className="h-8 sm:h-9" />
+        <BrandLogo to="/" className="h-8 sm:h-9" />
         <LanguageSwitcher />
       </div>
 
