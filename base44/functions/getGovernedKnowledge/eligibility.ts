@@ -108,7 +108,12 @@ function currentDecision(note: any, claim: any, credentials: any[]): string {
 }
 
 /** Patient retrieval fails closed without current credentialed discipline decisions and evidence attestation. */
-export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials: any[]): boolean {
+export function hasCurrentVerifiedApproval(
+  claim: any,
+  notes: any[],
+  credentials: any[],
+  resolvedSourceId?: unknown,
+): boolean {
   if (!claim || !["approved", "conditional"].includes(String(claim.status || ""))) return false;
   const roles = [
     ...(Array.isArray(claim.reviewer_roles_required) ? claim.reviewer_roles_required : []),
@@ -137,7 +142,10 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials
   const expectedStatus = decisions.includes("conditional") ? "conditional" : "approved";
   if (String(claim.status) !== expectedStatus) return false;
 
-  const primarySourceId = String(claim.primary_source_id || claim.source_ids?.[0] || "").trim();
+  const primarySourceId = String(
+    resolvedSourceId || claim.primary_source_id || claim.source_ids?.[0] || ""
+  ).trim();
+  if (!primarySourceId) return false;
   const evidenceNotes = currentNotes.filter((note) =>
     note?.evidence_outcome_committed === true &&
     note?.decision_committed === true &&
