@@ -1,6 +1,13 @@
 import { base44 } from "@/api/base44Client";
 import { functionBody } from "@/lib/functionResponse";
-import { REGULATORY_TYPES, claimSourceIds, classifyClaim, requiredRoles } from "@/lib/knowledgeReview";
+import {
+  REGULATORY_TYPES,
+  claimSourceIds,
+  classifyClaim,
+  requiredRoles,
+  resolveClaimPrimarySource,
+  resolveSourceReference,
+} from "@/lib/knowledgeReview";
 
 const SUPPORTING_VERDICTS = ["supported", "partially_supported"];
 const DISCIPLINE_LABELS = {
@@ -86,9 +93,12 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     ar: "اقتباس دليل حرفي مخزّن",
   });
   const prep = context.evidencePreparation;
+  const resolvedPrimarySource = resolveClaimPrimarySource(claim, sources);
+  const resolvedPrimarySourceId = String(resolvedPrimarySource?.source_id || "").trim();
   const prepIsCurrentDirect = Boolean(prep &&
     prep.claim_wording === claim.claim_en &&
-    prep.source_id === (claim.primary_source_id || claimSourceIds(claim)[0]) &&
+    resolvedPrimarySourceId &&
+    prep.source_id === resolvedPrimarySourceId &&
     prep.recorded_locator === claim.source_locator &&
     prep.scope === claim.scope &&
     prep.scope_detail === claim.scope_detail &&
@@ -103,8 +113,7 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
     en: "Direct evidence is recorded or a matching preparation is selected for reviewer confirmation",
     ar: "الدليل المباشر مسجل أو تم اختيار سجل تجهيز مطابق لتأكيد المراجع",
   });
-  const primarySourceId = String(claim.primary_source_id || claimSourceIds(claim)[0] || "").trim();
-  const primarySource = (sources || []).find((item) => String(item.source_id || "").trim() === primarySourceId);
+  const primarySource = resolvedPrimarySource;
   items.push({
     key: "source_identity",
     met: Boolean(
@@ -134,8 +143,8 @@ export function decisionChecklist(claim, notes, sources, context = {}) {
   }
 
   if (required.includes("regulatory_specialist")) {
-    const backed = claimSourceIds(claim).some((sourceId) => {
-      const source = (sources || []).find((item) => item.source_id === sourceId);
+    const backed = claimSourceIds(claim).some((sourceReference) => {
+      const source = resolveSourceReference(sourceReference, sources);
       if (
         !source ||
         source.verification_status !== "verified" ||
