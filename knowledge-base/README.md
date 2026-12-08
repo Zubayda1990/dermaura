@@ -13,6 +13,7 @@ The manifests in this directory contain only high-level inventory metadata, reco
 - `manifests/dsc-kb-v1.0.0.manifest.json` — metadata-only inventory for the initial multilingual knowledge package.
 - `manifests/dsc-kb-patch-v1.1.0-botanicals.manifest.json` — metadata-only inventory for the botanical cosmetics patch.
 - `manifests/dsc-kb-patch-v1.2.0-diagnostics.manifest.json` — metadata-only inventory for the skin, scalp, hair and biophysical diagnostic-methods patch.
+- `manifests/dsc-kb-patch-v1.3.0-matrix-part1.manifest.json` — metadata-only inventory for the first 16 audited rows of the 141-row clinic condition matrix.
 
 ## Required ingestion and release controls
 
@@ -38,3 +39,10 @@ Only metadata manifests are committed to this public repository. Original propri
 The three current manifests describe the inventory only. They do not mean the extracted facts have been imported into Base44 or made available to the patient-facing agent. The next step is a private, admin-only ingestion into governed draft records, followed by source and evidence verification and the existing qualified human-review workflow.
 
 Add a new metadata-only manifest after the source batch has been inventoried and reviewed for public disclosure. Keep proprietary source payloads and detailed extracted content out of this public repository.
+
+
+## Condition matrix patch V1.3.0 — Part 1
+
+The first 16 audited rows have been imported into a separate, admin-only Base44 `ConditionMatrixRecord` table linked to `SRC-BI-MATRIX5`. The source declares 141 total rows, but rows AI-DERM-017 through AI-DERM-141 (125 rows) were not accessible in this upload and remain pending direct upload. The 16 imported rows preserve triage, approved-cosmetic-actives candidates, physician-only treatments, pregnancy/lactation notes, Fitzpatrick guidance, conflicts, quarantined legacy fields, and duplicate/merge metadata.
+
+The source's RAG flag is stored separately from runtime eligibility. All 16 rows have runtime RAG disabled and patient release disabled. This new table is not yet connected to patient-facing retrieval; connecting it requires a reviewed mapping and safety tests. The original spreadsheet and detailed JSON row payload are not committed to the public repository.
