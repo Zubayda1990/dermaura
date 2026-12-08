@@ -29,7 +29,7 @@ function unwrap(response) {
   return response?.data && typeof response.data === "object" ? response.data : response;
 }
 
-function Metric({ label, value, detail }) {
+function Metric({ label, value, detail = null }) {
   return (
     <div className={panelClass}>
       <p className="text-xs text-muted-foreground">{label}</p>
