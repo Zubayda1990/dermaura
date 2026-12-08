@@ -21,7 +21,7 @@ describe("Google Drive knowledge-library inventory boundary", () => {
 
   it("stores only Drive metadata during the inventory phase", () => {
     expect(syncRoute).toContain("files(id,name,mimeType,modifiedTime,size,webViewLink,md5Checksum,description)");
-    expect(syncRoute).toContain("document contents not extracted");
+    expect(syncRoute).toContain("document_contents_not_extracted: true");
     expect(syncRoute).not.toContain("quoted_evidence");
     expect(syncRoute).not.toContain("KnowledgeClaim.create");
     expect(syncRoute).not.toContain("KnowledgeClaim.update");
@@ -30,7 +30,7 @@ describe("Google Drive knowledge-library inventory boundary", () => {
   it("persists server-side pagination state for resumable inventory", () => {
     expect(syncRoute).toContain("next_page_token");
     expect(syncRoute).toContain('action !== "start" && action !== "continue"');
-    expect(syncRoute).toContain('action === "continue"');
+    expect(syncRoute).toContain('if (syncRecord.status !== "running")');
     expect(syncRoute).toContain("page.nextPageToken");
     expect(syncRoute).toContain("has_more: Boolean(nextToken)");
   });
