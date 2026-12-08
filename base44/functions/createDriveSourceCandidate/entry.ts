@@ -31,6 +31,67 @@ async function stableSourceId(fileId: string): Promise<string> {
   return `SRC-DRIVE-${hex.slice(0, 16).toUpperCase()}`;
 }
 
+async function linkDriveDocument(
+  base44: any,
+  file: { fileId: string; fileName: string; mimeType: string; webViewLink: string },
+  sourceId: string,
+): Promise<boolean> {
+  try {
+    const documents = await base44.asServiceRole.entities.DriveKnowledgeDocument.filter(
+      { drive_file_id: file.fileId },
+      null,
+      1,
+      0,
+    );
+    const existing = Array.isArray(documents) ? documents[0] : null;
+    const supported = new Set([
+      "application/pdf",
+      "application/vnd.google-apps.document",
+      "application/vnd.google-apps.spreadsheet",
+      "application/vnd.google-apps.presentation",
+      "text/plain",
+      "text/markdown",
+      "text/csv",
+      "application/json",
+      "text/html",
+    ]).has(file.mimeType);
+    const common = {
+      source_id: sourceId,
+      source_status: "linked",
+      file_name: file.fileName,
+      mime_type: file.mimeType,
+      web_view_link: file.webViewLink,
+      last_seen_at: new Date().toISOString(),
+      is_current: true,
+    };
+
+    if (existing?.id) {
+      await base44.asServiceRole.entities.DriveKnowledgeDocument.update(existing.id, common);
+      return true;
+    }
+
+    await base44.asServiceRole.entities.DriveKnowledgeDocument.create({
+      drive_file_id: file.fileId,
+      ...common,
+      modified_time: "",
+      size_bytes: 0,
+      md5_checksum: "",
+      index_status: supported ? "discovered" : "unsupported",
+      extraction_status: supported ? "not_started" : "unsupported",
+      page_count: 0,
+      chunk_count: 0,
+      extracted_char_count: 0,
+      last_error: "",
+      notes: "Linked from the admin-only Drive source intake. This is metadata only; the file content and scientific evidence have not been reviewed.",
+    });
+    return true;
+  } catch {
+    // Source intake must still report its primary result; the library page will
+    // surface any record that could not be linked for later reconciliation.
+    return false;
+  }
+}
+
 export default async function(req: Request): Promise<Response> {
   try {
     if (req.method !== "POST") {
@@ -78,10 +139,17 @@ export default async function(req: Request): Promise<Response> {
     });
 
     if (duplicate) {
+      const documentLinked = await linkDriveDocument(base44, {
+        fileId,
+        fileName,
+        mimeType,
+        webViewLink,
+      }, text(duplicate?.source_id) || sourceId);
       return Response.json({
         decision: "EXISTING_SOURCE",
         source: duplicate,
         created: false,
+        document_linked: documentLinked,
         governance: {
           scientific_review_required: true,
           identity_verification_required: true,
@@ -113,10 +181,18 @@ export default async function(req: Request): Promise<Response> {
       extraction_notes: "Drive source intake; metadata only. Content extraction remains discovery-only until a human reviewer verifies the source.",
     });
 
+    const documentLinked = await linkDriveDocument(base44, {
+      fileId,
+      fileName,
+      mimeType,
+      webViewLink,
+    }, sourceId);
+
     return Response.json({
       decision: "SOURCE_CANDIDATE_CREATED",
       source,
       created: true,
+      document_linked: documentLinked,
       governance: {
         scientific_review_required: true,
         identity_verification_required: true,
