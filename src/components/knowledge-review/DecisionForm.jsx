@@ -3,6 +3,7 @@ import { Loader2, Lock, ShieldAlert } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { decisionChecklist, submitDecision } from "@/lib/knowledgeDecision";
 import { DISCIPLINES, pick } from "@/lib/reviewCenter";
+import { resolveClaimPrimarySource } from "@/lib/knowledgeReview";
 
 // One decision area, for exactly one required discipline. The discipline is locked
 // by the caller: a reviewer cannot record another discipline's decision here.
@@ -43,9 +44,11 @@ export default function DecisionForm({ claim, notes, sources, evidencePreparatio
     [evidencePreparations, claim.claim_id]
   );
   const selectedPreparation = availablePreparations.find((item) => item.id === evidencePreparationId) || null;
+  const resolvedPrimarySourceId = String(resolveClaimPrimarySource(claim, sources)?.source_id || "").trim();
   const preparationSupportsDirect = Boolean(selectedPreparation &&
     selectedPreparation.claim_wording === claim.claim_en &&
-    selectedPreparation.source_id === (claim.primary_source_id || claim.source_ids?.[0]) &&
+    resolvedPrimarySourceId &&
+    selectedPreparation.source_id === resolvedPrimarySourceId &&
     selectedPreparation.recorded_locator === claim.source_locator &&
     selectedPreparation.scope === claim.scope &&
     selectedPreparation.scope_detail === claim.scope_detail &&
