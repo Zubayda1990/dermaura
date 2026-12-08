@@ -7,7 +7,7 @@ import {
   isEligibleStatus,
   retrievalDecision,
   rankGovernedKnowledge,
-  findUniqueSourceById,
+  resolveVerifiedClaimSource,
   resolveVerifiedEntrySource,
 } from "./eligibility.ts";
 
@@ -79,16 +79,19 @@ export default async function(req: Request): Promise<Response> {
       }));
 
     const eligibleClaims = claims
-      .filter((claim: any) => {
-        const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
-        const source = findUniqueSourceById(sources, sourceId);
-        return isEligibleStatus(claim?.status) &&
-          hasTraceableClaim(claim, source) &&
-          hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials);
-      })
-      .map((claim: any) => {
-        const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
-        const source = findUniqueSourceById(sources, sourceId);
+      .map((claim: any) => ({
+        claim,
+        source: resolveVerifiedClaimSource(claim, sources),
+      }))
+      .filter(({ claim, source }: any) =>
+        isEligibleStatus(claim?.status) &&
+        hasTraceableClaim(claim, source) &&
+        hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials)
+      )
+      .map(({ claim, source }: any) => {
+        // Patient retrieval always emits the canonical stable source ID,
+        // never a legacy title stored in the claim's source reference.
+        const sourceId = text(source?.source_id);
         return ({
         record_type: "knowledge_claim",
         record_id: text(claim.claim_id),
