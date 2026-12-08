@@ -61,6 +61,7 @@ async function getDrivePage(accessToken: string, pageToken = "") {
 
 export default async function(req: Request): Promise<Response> {
   let syncRecord: any = null;
+  let service: any = null;
 
   try {
     if (req.method !== "POST") {
@@ -85,7 +86,7 @@ export default async function(req: Request): Promise<Response> {
       return Response.json({ error: "action must be start or continue." }, { status: 400 });
     }
 
-    const service = base44.asServiceRole;
+    service = base44.asServiceRole;
     const syncEntity = service.entities.DriveKnowledgeSync;
     const documentEntity = service.entities.DriveKnowledgeDocument;
 
@@ -261,9 +262,9 @@ export default async function(req: Request): Promise<Response> {
     });
   } catch (error: any) {
     const message = text(error?.message) || "Google Drive inventory sync failed.";
-    if (syncRecord?.id) {
+    if (syncRecord?.id && service) {
       try {
-        await base44.asServiceRole.entities.DriveKnowledgeSync.update(syncRecord.id, {
+        await service.entities.DriveKnowledgeSync.update(syncRecord.id, {
           status: "failed",
           last_error: message.slice(0, 1000),
           last_page_at: new Date().toISOString(),
