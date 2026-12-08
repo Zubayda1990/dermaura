@@ -39,10 +39,11 @@
     "All application-level source, safety, review, and audit gates remain mandatory."
   ],
   "integration_status": {
-    "manifest_added_to_public_repository": true,
-    "raw_patch_added_to_public_repository": false,
-    "imported_into_live_knowledge_runtime": false,
-    "claims_created_or_approved": false,
-    "patient_facing_release": false
+    "private_base44_review_records_imported": true,
+    "draft_claim_candidates_created": true,
+    "claims_approved": false,
+    "source_identity_verified": false,
+    "patient_facing_retrieval_active": false,
+    "raw_source_payload_committed_to_public_repository": false
   }
 }
