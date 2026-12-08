@@ -130,7 +130,6 @@ describe("governed knowledge batch normalization", () => {
           claim_code: "EV-DEV-01",
           names: { en: "Sebumeter", ar: "جهاز قياس الزهم", ko: "피지측정기" },
           source_doc_ids: ["SRC-KO-7-1"],
-          source_doc_id: "SRC-KO-7-1",
           page_or_slide_ref: "Slides 30-33",
           verified_summary_en: "A device summary.",
           verified_summary_ar: "ملخص جهاز.",
