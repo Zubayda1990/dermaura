@@ -23,6 +23,7 @@ import {
   verifiedFinalStatusFor,
   evidencePreparationOutcome,
 } from "./policy.ts";
+import { resolveClaimPrimaryKnowledgeSource } from "../../shared/knowledgeSourceIdentity.ts";
 
 const NOTE_SCOPES = new Set(["source", "wording", "clinical", "regulatory", "testing", "governance"]);
 const NOTE_VERDICTS = new Set(["supported", "partially_supported", "unsupported", "needs_more_evidence", "abstain"]);
@@ -597,6 +598,12 @@ async function recordDecision(base44: any, user: any, body: any) {
     );
   }
 
+  // Resolve legacy exact-title references to one canonical internal source ID.
+  // This is identity mapping only; verification and approval gates remain separate.
+  const sourceRecords = asArray(await base44.asServiceRole.entities.KnowledgeSource.list("-created_date", 500));
+  const resolvedPrimarySource = resolveClaimPrimaryKnowledgeSource(claim, sourceRecords);
+  const resolvedPrimarySourceId = text(resolvedPrimarySource?.source_id);
+
   let evidencePreparation: any = null;
   let evidenceOutcome: "direct" | "partial" | "not_found" | null = null;
   if (evidencePreparationId) {
@@ -606,7 +613,7 @@ async function recordDecision(base44: any, user: any, body: any) {
       404,
       "EVIDENCE_PREPARATION_NOT_FOUND"
     );
-    const check = evidencePreparationOutcome(evidencePreparation, claim, discipline);
+    const check = evidencePreparationOutcome(evidencePreparation, claim, discipline, sourceRecords);
     if (check.blockers.length || !check.outcome) return responseError(
       "The selected preparation record does not match the current claim, source, locator, discipline, or quote snapshot.",
       422,
@@ -622,13 +629,6 @@ async function recordDecision(base44: any, user: any, body: any) {
       422,
       "DIRECT_EVIDENCE_REVIEW_REQUIRED"
     );
-    const sourceIds = [
-      ...(Array.isArray(claim.source_ids) ? claim.source_ids : []),
-      ...(claim.primary_source_id ? [claim.primary_source_id] : []),
-    ].map(text).filter(Boolean);
-    const sources = sourceIds.length
-      ? asArray(await base44.asServiceRole.entities.KnowledgeSource.list())
-      : [];
     const claimForGate = {
       ...claim,
       evidence_status: evidenceOutcome || claim.evidence_status,
@@ -636,7 +636,7 @@ async function recordDecision(base44: any, user: any, body: any) {
         ? "verified"
         : claim.locator_verification_status,
     };
-    const blockers = approvalBlockers(claimForGate, sources, required);
+    const blockers = approvalBlockers(claimForGate, sourceRecords, required);
     if (blockers.length) {
       return responseError(
         "Approval is blocked until the required evidence and scope checks are satisfied.",
