@@ -188,6 +188,35 @@ describe("patient retrieval requires consented independently verified reviewers"
     expect(hasCurrentVerifiedApproval(claim, [note], [credential])).toBe(true);
   });
 
+  it("uses the resolved source ID when a claim stores its exact legacy source title", () => {
+    const canonicalSource = {
+      ...verifiedSource,
+      source_id: "SRC-TEST-001",
+      title: "Verified source title",
+    };
+    const legacyClaim = {
+      ...claim,
+      primary_source_id: canonicalSource.title,
+      source_ids: [canonicalSource.title],
+    };
+    const canonicalNote = {
+      ...note,
+      source_id: canonicalSource.source_id,
+      evidence_preparation_snapshot: {
+        ...note.evidence_preparation_snapshot,
+        source_id: canonicalSource.source_id,
+      },
+    };
+
+    expect(hasCurrentVerifiedApproval(legacyClaim, [canonicalNote], [credential])).toBe(false);
+    expect(hasCurrentVerifiedApproval(
+      legacyClaim,
+      [canonicalNote],
+      [credential],
+      canonicalSource.source_id,
+    )).toBe(true);
+  });
+
 
   it("accepts an administrator-attested credential when a different administrator verifies it", () => {
     const adminAttestedCredential = {
