@@ -1,0 +1,79 @@
+{
+  "name": "KnowledgeQuarantine",
+  "type": "object",
+  "properties": {
+    "quarantine_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "source_doc_id": {
+      "type": "string"
+    },
+    "source_locator": {
+      "type": "string"
+    },
+    "original_claim": {
+      "type": "string"
+    },
+    "scientific_refutation_en": {
+      "type": "string"
+    },
+    "scientific_refutation_ar": {
+      "type": "string"
+    },
+    "ebm_classification": {
+      "type": "string"
+    },
+    "research_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "quarantine_status": {
+      "type": "string",
+      "enum": [
+        "quarantined",
+        "resolved_for_review"
+      ],
+      "default": "quarantined"
+    },
+    "is_rag_eligible": {
+      "type": "boolean",
+      "default": false
+    },
+    "patient_release_enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "quarantine_id",
+    "batch_id",
+    "is_rag_eligible"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
