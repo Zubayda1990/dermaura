@@ -41,6 +41,7 @@ const ReviewCenter = lazy(() => import('@/pages/ReviewCenter'));
 const ReviewerWorkbench = lazy(() => import('@/pages/ReviewerWorkbench'));
 const SourceFileManager = lazy(() => import('@/pages/SourceFileManager'));
 const KnowledgeLibrary = lazy(() => import('@/pages/KnowledgeLibrary'));
+const KnowledgeBatchImport = lazy(() => import('@/pages/KnowledgeBatchImport'));
 const BatchAudit = lazy(() => import('@/pages/BatchAudit'));
 const KnowledgeReview = lazy(() => import('@/pages/KnowledgeReview'));
 const ReviewerReadiness = lazy(() => import('@/pages/ReviewerReadiness'));
