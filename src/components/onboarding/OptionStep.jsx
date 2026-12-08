@@ -51,7 +51,9 @@ export default function OptionStep({
           return (
             <button
               key={id}
+              type="button"
               onClick={() => handleSelect(id)}
+              aria-pressed={selected}
               className={`relative flex ${
                 columns === 2
                   ? "flex-col items-center gap-2 py-4 px-3 text-center"

@@ -292,10 +292,10 @@ export default function ClinicalIntake() {
           >
             <LocationStep
               value={data.location}
-              onChange={(v) => update({ location: v })}
-              onCoordsChange={({ latitude, longitude }) => update({ latitude, longitude })}
+              onChange={(v) => update({ location: v, latitude: null, longitude: null, climate_data: null, climate_label: "" })}
+              onCoordsChange={({ latitude, longitude }) => update({ latitude, longitude, climate_data: null, climate_label: "" })}
             />
-            {data.latitude && data.longitude && (
+            {data.latitude != null && data.longitude != null && (
               <ClimateSnapshot
                 latitude={data.latitude}
                 longitude={data.longitude}

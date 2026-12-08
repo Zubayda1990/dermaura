@@ -55,8 +55,9 @@ export default function Results() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      <div role="status" aria-live="polite" className="min-h-screen flex items-center justify-center">
+        <Loader2 aria-hidden="true" className="w-6 h-6 animate-spin text-primary" />
+        <span className="sr-only">{lang === "ar" ? "جارٍ تحميل نتائج التقييم" : "Loading assessment results"}</span>
       </div>
     );
   }
@@ -65,8 +66,8 @@ export default function Results() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
         <AlertCircle className="w-7 h-7 text-destructive" />
-        <p className="text-sm text-muted-foreground max-w-xs">{t("results.loadError")}</p>
-        <Button onClick={load} className="px-6 h-11 rounded-full">{t("results.retry")}</Button>
+        <p role="alert" className="text-sm text-muted-foreground max-w-xs">{t("results.loadError")}</p>
+        <Button type="button" onClick={load} className="px-6 h-11 rounded-full">{t("results.retry")}</Button>
       </div>
     );
   }
@@ -74,8 +75,9 @@ export default function Results() {
   // No profile means the redirect to intake is in flight — never flash an empty report.
   if (!profile) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      <div role="status" aria-live="polite" className="min-h-screen flex items-center justify-center">
+        <Loader2 aria-hidden="true" className="w-6 h-6 animate-spin text-primary" />
+        <span className="sr-only">{lang === "ar" ? "جارٍ فتح النتائج" : "Opening results"}</span>
       </div>
     );
   }

@@ -6,27 +6,36 @@ import { Input } from "@/components/ui/input";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function LocationStep({ value, onChange, onCoordsChange }) {
-  const { t, isRTL } = useLanguage();
+  const { t, isRTL, lang } = useLanguage();
   const [detecting, setDetecting] = useState(false);
+  const [issue, setIssue] = useState(null);
 
   const detectLocation = () => {
-    if (!navigator.geolocation) return;
+    if (!navigator.geolocation) {
+      setIssue("unsupported");
+      return;
+    }
+    setIssue(null);
     setDetecting(true);
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const { latitude, longitude } = pos.coords;
-        onCoordsChange({ latitude, longitude });
         try {
           const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
+          if (!res.ok) throw new Error("Reverse geocoding failed");
           const data = await res.json();
           const city = data.address?.city || data.address?.town || data.address?.state || t("location.fallbackName");
           onChange(city);
         } catch {
           onChange(`${latitude.toFixed(2)}, ${longitude.toFixed(2)}`);
         }
+        onCoordsChange({ latitude, longitude });
         setDetecting(false);
       },
-      () => setDetecting(false),
+      () => {
+        setIssue("failed");
+        setDetecting(false);
+      },
       { timeout: 10000 }
     );
   };
@@ -48,8 +57,10 @@ export default function LocationStep({ value, onChange, onCoordsChange }) {
       </div>
       <div className="space-y-4">
         <Button
+          type="button"
           onClick={detectLocation}
           disabled={detecting}
+          aria-busy={detecting}
           variant="outline"
           className="w-full py-4 rounded-xl border-dashed border-2 hover:border-primary/40"
         >
@@ -67,10 +78,19 @@ export default function LocationStep({ value, onChange, onCoordsChange }) {
         </div>
         <Input
           placeholder={t("location.placeholder")}
+          aria-label={t("location.title")}
+          dir={isRTL ? "rtl" : "ltr"}
           value={value || ""}
           onChange={(e) => onChange(e.target.value)}
           className="py-4 rounded-xl"
         />
+        {issue && (
+          <p role="alert" className="text-sm text-destructive">
+            {issue === "unsupported"
+              ? (lang === "ar" ? "ميزة تحديد الموقع غير متاحة في هذا المتصفح. أدخلي مدينتك يدويًا." : "Location detection is unavailable in this browser. Enter your city manually.")
+              : (lang === "ar" ? "تعذّر تحديد الموقع. تحقّقي من الإذن أو أدخلي مدينتك يدويًا." : "We couldn't detect your location. Check permission or enter your city manually.")}
+          </p>
+        )}
       </div>
     </motion.div>
   );

@@ -17,15 +17,22 @@ export default function SkinScan() {
   const { t, isRTL, lang } = useLanguage();
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
+  const cameraRequestRef = useRef(0);
   const [imageUri, setImageUri] = useState(null);
   const [previewSrc, setPreviewSrc] = useState(null);
   const [scanning, setScanning] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
+  const [cameraLoading, setCameraLoading] = useState(false);
   const [cameraIssue, setCameraIssue] = useState(null);
   const [uploadIssue, setUploadIssue] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [errorKind, setErrorKind] = useState(null);
+
+  useEffect(() => {
+    if (!previewSrc?.startsWith("blob:")) return undefined;
+    return () => URL.revokeObjectURL(previewSrc);
+  }, [previewSrc]);
 
   // Camera help text lives in this page so the shared language file stays untouched.
   const cameraNotes =
@@ -52,9 +59,10 @@ export default function SkinScan() {
           failed: "The photo couldn't be uploaded. Check your connection and try again.",
         };
 
-  // Release the camera if the page is left while it is still open.
+  // Invalidate pending permission requests and release any active camera stream.
   useEffect(
     () => () => {
+      cameraRequestRef.current += 1;
       videoRef.current?.srcObject?.getTracks().forEach((track) => track.stop());
     },
     []
@@ -97,15 +105,23 @@ export default function SkinScan() {
       setCameraIssue("unsupported");
       return;
     }
+    const requestId = cameraRequestRef.current + 1;
+    cameraRequestRef.current = requestId;
+    setCameraLoading(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        setCameraActive(true);
+      if (cameraRequestRef.current !== requestId || !videoRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
       }
+      videoRef.current.srcObject = stream;
+      setCameraActive(true);
     } catch (err) {
+      if (cameraRequestRef.current !== requestId) return;
       const unavailable = err?.name === "NotFoundError" || err?.name === "OverconstrainedError";
       setCameraIssue(unavailable ? "unavailable" : "blocked");
+    } finally {
+      if (cameraRequestRef.current === requestId) setCameraLoading(false);
     }
   };
 
@@ -116,9 +132,11 @@ export default function SkinScan() {
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     canvas.getContext("2d").drawImage(video, 0, 0);
+    setUploading(true);
     canvas.toBlob(async (blob) => {
       if (!blob) {
         setCameraIssue("unsupported");
+        setUploading(false);
         return;
       }
       setPreviewSrc(canvas.toDataURL());
@@ -132,6 +150,8 @@ export default function SkinScan() {
         // Same recovery as the upload path: back to the options, explained.
         setPreviewSrc(null);
         setUploadIssue("failed");
+      } finally {
+        setUploading(false);
       }
     }, "image/jpeg");
   };
@@ -254,9 +274,9 @@ export default function SkinScan() {
                 <div className="h-px flex-1 bg-border" />
               </div>
 
-              <Button onClick={startCamera} variant="outline" className="w-full py-5 rounded-xl">
-                <Camera className="w-4 h-4 me-2" />
-                {t("scan.camera")}
+              <Button onClick={startCamera} disabled={cameraLoading} aria-busy={cameraLoading} variant="outline" className="w-full py-5 rounded-xl">
+                {cameraLoading ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Camera className="w-4 h-4 me-2" />}
+                {cameraLoading ? (lang === "ar" ? "جارٍ فتح الكاميرا…" : "Opening camera…") : t("scan.camera")}
               </Button>
 
               {cameraIssue && (
@@ -281,9 +301,9 @@ export default function SkinScan() {
                 <div className="absolute inset-0 border-2 border-primary/30 rounded-2xl pointer-events-none" />
                 <div className="absolute left-1/2 -translate-x-1/2 w-48 h-64 border border-primary/40 rounded-[40%] top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
-              <Button onClick={capturePhoto} className="w-full py-5 rounded-xl bg-primary text-primary-foreground">
-                <Camera className="w-4 h-4 me-2" />
-                {t("scan.capture")}
+              <Button onClick={capturePhoto} disabled={uploading} aria-busy={uploading} className="w-full py-5 rounded-xl bg-primary text-primary-foreground">
+                {uploading ? <Loader2 className="w-4 h-4 me-2 animate-spin" /> : <Camera className="w-4 h-4 me-2" />}
+                {uploading ? (lang === "ar" ? "جارٍ رفع الصورة…" : "Uploading photo…") : t("scan.capture")}
               </Button>
             </motion.div>
           )}
@@ -298,16 +318,18 @@ export default function SkinScan() {
             >
               <div className="relative aspect-square max-w-sm mx-auto rounded-2xl overflow-hidden bg-muted">
                 <img src={previewSrc} alt={t("scan.previewAlt")} className="w-full h-full object-cover" />
-                {scanning && (
-                  <div className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center">
-                    <div className="absolute inset-x-0 h-0.5 bg-primary/80 scan-line" />
+                {(scanning || uploading) && (
+                  <div role="status" aria-live="polite" className="absolute inset-0 bg-black/30 flex flex-col items-center justify-center">
+                    {scanning && <div className="absolute inset-x-0 h-0.5 bg-primary/80 scan-line" />}
                     <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                    <p className="text-white text-sm font-medium mt-3">{t("scan.analyzing")}</p>
+                    <p className="text-white text-sm font-medium mt-3">
+                      {uploading ? (lang === "ar" ? "جارٍ رفع الصورة بأمان…" : "Uploading your photo securely…") : t("scan.analyzing")}
+                    </p>
                   </div>
                 )}
               </div>
 
-              {!scanning && (
+              {!scanning && !uploading && (
                 <div className="space-y-3">
                   {error && (
                     <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 space-y-3">
@@ -334,7 +356,8 @@ export default function SkinScan() {
                   )}
                   <Button
                     onClick={analyzeSkin}
-                    disabled={!imageUri}
+                    disabled={!imageUri || uploading}
+                    aria-busy={scanning}
                     className="w-full py-5 rounded-xl bg-primary text-primary-foreground font-medium"
                   >
                     <Sparkles className="w-4 h-4 me-2" />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Loader2, UserRound, FlaskConical, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw, UserRound, FlaskConical, ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useLanguage } from "@/lib/LanguageContext";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -18,8 +18,10 @@ export default function Dashboard() {
   const ar = lang === "ar";
   const [profiles, setProfiles] = useState(null);
   const [user, setUser] = useState(null);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
+    setLoadError(false);
     try {
       const me = await base44.auth.me();
       setUser(me);
@@ -30,7 +32,7 @@ export default function Dashboard() {
       );
       setProfiles(list);
     } catch {
-      setProfiles([]);
+      setLoadError(true);
     }
   }, []);
 
@@ -45,10 +47,30 @@ export default function Dashboard() {
       : key.charAt(0).toUpperCase() + key.slice(1);
   };
 
-  if (!profiles) {
+  if (!profiles && !loadError) {
     return (
-      <div className="derma-canvas min-h-screen flex items-center justify-center">
+      <div role="status" aria-live="polite" className="derma-canvas min-h-screen flex items-center justify-center">
         <Loader2 className="w-6 h-6 animate-spin text-royal" />
+        <span className="sr-only">{ar ? "جارٍ تحميل لوحة العيادة" : "Loading clinic dashboard"}</span>
+      </div>
+    );
+  }
+
+  if (!profiles && loadError) {
+    return (
+      <div className="derma-canvas min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <AlertCircle className="w-8 h-8 text-destructive" aria-hidden="true" />
+        <p role="alert" className="max-w-sm text-sm text-muted-foreground">
+          {ar ? "تعذّر تحميل بيانات العيادة. أعيدي المحاولة." : "We couldn't load your clinic data. Please try again."}
+        </p>
+        <button
+          type="button"
+          onClick={load}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          {ar ? "إعادة المحاولة" : "Try again"}
+        </button>
       </div>
     );
   }
@@ -94,6 +116,17 @@ export default function Dashboard() {
 
         <main className="mx-auto w-full max-w-6xl px-4 pt-0 sm:px-6">
           <DashboardHeroRow greeting={greeting} ar={ar} />
+
+          {loadError && (
+            <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/20 bg-destructive/5 p-4 text-sm">
+              <span className="text-foreground">
+                {ar ? "تعذّر تحديث لوحة العيادة؛ قد تكون البيانات المعروضة قديمة." : "We couldn't refresh the dashboard; the data shown may be out of date."}
+              </span>
+              <button type="button" onClick={load} className="min-h-[44px] rounded-lg px-3 font-semibold text-primary underline underline-offset-4">
+                {ar ? "إعادة المحاولة" : "Retry"}
+              </button>
+            </div>
+          )}
 
           <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
             <div className="min-w-0 space-y-4 lg:col-span-8">

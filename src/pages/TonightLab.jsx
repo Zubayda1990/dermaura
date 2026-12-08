@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, CheckCircle2, AlertTriangle, HelpCircle, Moon, Sparkles, Loader2 } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, CheckCircle2, AlertTriangle, HelpCircle, Moon, Sparkles, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -11,7 +11,7 @@ const STATUS_META = {
   green: { icon: CheckCircle2, cls: "border-emerald-200 bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", labelAr: "أخضر", labelEn: "Green" },
   yellow: { icon: AlertTriangle, cls: "border-amber-200 bg-amber-50 text-amber-900", dot: "bg-amber-500", labelAr: "أصفر", labelEn: "Yellow" },
   red: { icon: ShieldAlert, cls: "border-red-200 bg-red-50 text-red-900", dot: "bg-red-500", labelAr: "أحمر", labelEn: "Red" },
-  unknown: { icon: HelpCircle, cls: "border-border bg-muted text-foreground", dot: "bg-muted-foreground", labelAr: "غير كافٍ", labelEn: "Insufficient" },
+  unknown: { icon: HelpCircle, cls: "border-border bg-muted text-foreground", dot: "bg-muted-foreground", labelAr: "غير معروف", labelEn: "Unknown" },
 };
 
 export default function TonightLab() {
@@ -21,14 +21,23 @@ export default function TonightLab() {
   const [ingredients, setIngredients] = useState("");
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
-  useEffect(() => {
-    loadCurrentProfile().then((p) => {
+  const loadProfile = useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const p = await loadCurrentProfile();
       if (!p) navigate("/intake");
       else setProfile(p);
+    } catch {
+      setLoadError(true);
+    } finally {
       setLoading(false);
-    }).catch(() => setLoading(false));
+    }
   }, [navigate]);
+
+  useEffect(() => { loadProfile(); }, [loadProfile]);
 
   const runCheck = () => {
     if (profile) setResult(evaluateTonightProduct(ingredients, profile));
@@ -39,7 +48,22 @@ export default function TonightLab() {
   const StatusIcon = meta?.icon || FlaskConical;
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+    return <div role="status" aria-live="polite" className="min-h-screen flex items-center justify-center"><Loader2 aria-hidden="true" className="w-6 h-6 animate-spin text-primary" /><span className="sr-only">{lang === "ar" ? "جارٍ تحميل ملف البشرة" : "Loading skin profile"}</span></div>;
+  }
+
+  if (loadError && !profile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <AlertCircle className="w-8 h-8 text-destructive" aria-hidden="true" />
+        <p role="alert" className="max-w-sm text-sm text-muted-foreground">
+          {lang === "ar" ? "تعذّر تحميل ملف البشرة؛ لم يُفحص المنتج." : "We couldn't load the skin profile, so the product was not screened."}
+        </p>
+        <button type="button" onClick={loadProfile} className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          {lang === "ar" ? "إعادة المحاولة" : "Try again"}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -83,6 +107,8 @@ export default function TonightLab() {
           <textarea
             value={ingredients}
             onChange={(e) => setIngredients(e.target.value)}
+            aria-label={lang === "ar" ? "قائمة مكونات المنتج" : "Product ingredient list"}
+            dir={lang === "ar" ? "rtl" : "ltr"}
             placeholder={lang === "ar" ? "مثال: Water, Glycerin, Niacinamide, Fragrance..." : "Example: Water, Glycerin, Niacinamide, Fragrance..."}
             className="mt-5 w-full min-h-[180px] rounded-xl border border-border bg-background p-4 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-primary/20"
           />
@@ -98,7 +124,7 @@ export default function TonightLab() {
         </section>
 
         {result && (
-          <section className={"mt-5 rounded-2xl border p-5 sm:p-7 " + meta.cls}>
+          <section role="status" aria-live="polite" className={"mt-5 rounded-2xl border p-5 sm:p-7 " + meta.cls}>
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-3">
                 <div className="w-11 h-11 rounded-full bg-card/70 flex items-center justify-center shrink-0">

@@ -19,7 +19,7 @@ const TABS = [
 export default function TabBar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const lastPath = useRef({});
 
   useEffect(() => {
@@ -41,6 +41,7 @@ export default function TabBar() {
 
   return (
     <nav
+      aria-label={lang === "ar" ? "التنقل الرئيسي" : "Primary navigation"}
       className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-card/95 backdrop-blur border-t border-border overflow-hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -53,6 +54,7 @@ export default function TabBar() {
               key={tab.key}
               onClick={() => handleTab(tab)}
               aria-label={t(tab.label)}
+              aria-current={isActive ? "page" : undefined}
               className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 min-h-[56px]"
             >
               <Icon className={`w-5 h-5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />

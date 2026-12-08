@@ -4,19 +4,25 @@ import { Sun, Droplets, Thermometer, CloudSun, Loader2 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [raw, setRaw] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setRaw(null);
+    setLoadError(false);
     (async () => {
       try {
         const res = await fetch(
           `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,uv_index`
         );
+        if (!res.ok) throw new Error("Climate request failed");
         const json = await res.json();
-        const cur = json.current || {};
+        const cur = json.current;
+        if (!cur) throw new Error("Climate data unavailable");
         if (alive)
           setRaw({
             temp: cur.temperature_2m,
@@ -24,6 +30,7 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
             uv: cur.uv_index,
           });
       } catch {
+        if (alive) setLoadError(true);
       } finally {
         if (alive) setLoading(false);
       }
@@ -51,13 +58,20 @@ export default function ClimateSnapshot({ latitude, longitude, onClimate }) {
 
   if (loading)
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground pt-1">
-        <Loader2 className="w-4 h-4 animate-spin" />
+      <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground pt-1">
+        <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
         {t("clinic.climateDetecting")}
       </div>
     );
 
-  if (!raw) return null;
+  if (!raw) {
+    if (!loadError) return null;
+    return (
+      <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
+        {lang === "ar" ? "تعذّر تحميل بيانات الطقس المحلية. يمكنك متابعة الاستبيان دونها." : "Local weather data couldn't be loaded. You can continue without it."}
+      </p>
+    );
+  }
 
   const stats = [
     { icon: Thermometer, label: t("clinic.climateTemp"), value: raw.temp != null ? `${Math.round(raw.temp)}°C` : "—" },
