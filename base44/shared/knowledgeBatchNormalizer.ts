@@ -12,6 +12,10 @@ function unique(values: unknown[]): string[] {
   return [...new Set(values.map((value) => text(value)).filter(Boolean))];
 }
 
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? unique(value) : [];
+}
+
 function batchIdOf(data: AnyRecord): string {
   return text(data?.patch_metadata?.patch_id) || text(data?.metadata?.knowledge_base_id) || "DSC-KB-UNKNOWN";
 }
@@ -99,7 +103,7 @@ function claimRecord(record: AnyRecord, sourceKind: string, batchId: string): An
   const referralOnly = record?.requires_licensed_physician === true || record?.is_invasive === true;
   const classification = text(record?.ebm_classification);
   const limitation = text(record?.conflict_or_limitation);
-  const researchIds = unique(array(record?.research_ids));
+  const researchIds = stringList(record?.research_ids);
   const aliases = unique([
     names?.en, names?.ar, names?.ko,
     terms?.en, terms?.ar, terms?.ko,
@@ -142,8 +146,8 @@ function claimRecord(record: AnyRecord, sourceKind: string, batchId: string): An
     limitations: unique([limitation, text(record?.reliability_bucket), text(record?.conflict_or_limitation)]),
     known_disagreements: limitation ? [limitation] : [],
     inci: text(record?.inci_name) ? [text(record.inci_name)] : [],
-    contraindications: array(record?.contraindications).map((item) => text(item)).filter(Boolean),
-    allergy_considerations: array(record?.allergy_considerations).map((item) => text(item)).filter(Boolean),
+    contraindications: stringList(record?.contraindications),
+    allergy_considerations: stringList(record?.allergy_considerations),
     referral_criteria: referralOnly ? ["Requires licensed clinician assessment; not eligible for routine cosmetic recommendation."] : [],
     reviewer_role_required: reviewerRoles[0],
     reviewer_roles_required: reviewerRoles,
@@ -182,7 +186,7 @@ function flattenBaseClaims(data: AnyRecord, batchId: string): AnyRecord[] {
 function safetyRecord(record: AnyRecord, batchId: string): AnyRecord | null {
   const id = text(record?.safety_id);
   if (!id) return null;
-  const researchIds = unique(array(record?.research_ids));
+  const researchIds = stringList(record?.research_ids);
   const sourceDocs = unique([
     record?.source_doc_id,
     ...(Array.isArray(record?.source_doc_ids) ? record.source_doc_ids : []),
@@ -215,7 +219,7 @@ function quarantineRecord(record: AnyRecord, batchId: string): AnyRecord | null 
     scientific_refutation_en: text(record?.scientific_refutation_en),
     scientific_refutation_ar: text(record?.scientific_refutation_ar),
     ebm_classification: text(record?.ebm_classification),
-    research_ids: unique(array(record?.research_ids)),
+    research_ids: stringList(record?.research_ids),
     is_rag_eligible: false,
     quarantine_status: "quarantined",
     patient_release_enabled: false,
