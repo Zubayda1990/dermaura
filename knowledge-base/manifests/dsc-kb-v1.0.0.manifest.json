@@ -34,5 +34,13 @@
     "require_current_review_and_audit_gates": true,
     "exclude_quarantined_records": true,
     "diagnosis_or_prescription_authorized": false
+  },
+  "integration_status": {
+    "private_base44_review_records_imported": true,
+    "draft_claim_candidates_created": true,
+    "claims_approved": false,
+    "source_identity_verified": false,
+    "patient_facing_retrieval_active": false,
+    "raw_source_payload_committed_to_public_repository": false
   }
 }
