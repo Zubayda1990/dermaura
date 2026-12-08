@@ -40,6 +40,7 @@ const PrivacyOfficer = lazy(() => import('@/pages/PrivacyOfficer'));
 const ReviewCenter = lazy(() => import('@/pages/ReviewCenter'));
 const ReviewerWorkbench = lazy(() => import('@/pages/ReviewerWorkbench'));
 const SourceFileManager = lazy(() => import('@/pages/SourceFileManager'));
+const KnowledgeLibrary = lazy(() => import('@/pages/KnowledgeLibrary'));
 const BatchAudit = lazy(() => import('@/pages/BatchAudit'));
 const KnowledgeReview = lazy(() => import('@/pages/KnowledgeReview'));
 const ReviewerReadiness = lazy(() => import('@/pages/ReviewerReadiness'));
@@ -157,6 +158,7 @@ const AuthenticatedApp = () => {
               <Route path="/review-center" element={<ReviewCenter />} />
               <Route path="/reviewer-workbench" element={<ReviewerWorkbench />} />
               <Route path="/source-files" element={<SourceFileManager />} />
+              <Route path="/knowledge-library" element={<KnowledgeLibrary />} />
               <Route path="/batch-audit" element={<BatchAudit />} />
               <Route path="/knowledge-review" element={<KnowledgeReview />} />
               <Route path="/reviewer-readiness" element={<ReviewerReadiness />} />
