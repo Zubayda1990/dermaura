@@ -38,7 +38,7 @@ function sourceTypeForResearch(research: AnyRecord): string {
   if (design.includes("meta_analysis") || design.includes("systematic_review")) return "systematic_review";
   if (design === "rct" || design.includes("randomized_controlled")) return "rct";
   if (design.includes("observational")) return "observational";
-  if (design.includes("in_vitro") || design.includes("laboratory") || design.includes("preclinical") || design.includes("animal")) return "in_vitro";
+  if (design.includes("in_vitro") || design === "laboratory_research") return "in_vitro";
   return "scientific_reference";
 }
 
@@ -64,7 +64,7 @@ function sourceRecord(source: AnyRecord, batchId: string, kind: "document" | "re
     doi: text(source?.doi),
     pmid: text(source?.pmid),
     isbn: text(source?.isbn),
-    locator: text(source?.page_count) ? "Document page count: " + String(source.page_count) : "",
+    locator: "",
     verification_status: "requires_access",
     identity_verification_status: "requires_access",
     verification_scope: "Metadata intake only. The original source content and bibliographic identity must be checked by a human reviewer.",
@@ -75,6 +75,8 @@ function sourceRecord(source: AnyRecord, batchId: string, kind: "document" | "re
       "Import type: " + kind,
       text(source?.copyright_license) ? "Source classification: " + text(source.copyright_license) : "",
       text(source?.coi_flag) ? "Conflict-of-interest flag: " + text(source.coi_flag) : "",
+      source?.page_count != null ? "Source page count: " + String(source.page_count) : "",
+      text(source?.topic) ? "Source topic: " + text(source.topic) : "",
       "Imported metadata only; this record is not an evidence approval.",
     ].filter(Boolean).join(" "),
     extraction_notes: text(source?.qa_notes),
@@ -92,7 +94,12 @@ function certaintyFor(classification: string): string {
 
 function claimRecord(record: AnyRecord, sourceKind: string, batchId: string): AnyRecord | null {
   const claimId = text(record?.claim_code) || text(record?.record_id);
-  const sourceId = text(record?.source_doc_id) || text(record?.source_id);
+  const sourceIds = unique([
+    record?.source_doc_id,
+    ...(Array.isArray(record?.source_doc_ids) ? record.source_doc_ids : []),
+    record?.source_id,
+  ]);
+  const sourceId = sourceIds[0] || "";
   const claimEn = text(record?.verified_summary_en) || text(record?.summary_en) || text(record?.verified_statement_en);
   const claimAr = text(record?.verified_summary_ar) || text(record?.summary_ar) || text(record?.verified_statement_ar);
   if (!claimId || !sourceId || (!claimEn && !claimAr)) return null;
@@ -109,11 +116,7 @@ function claimRecord(record: AnyRecord, sourceKind: string, batchId: string): An
     terms?.en, terms?.ar, terms?.ko,
     record?.inci_name,
   ]);
-  const reviewerRoles = sourceKind === "diagnostic"
-    ? ["dermatologist"]
-    : sourceKind === "botanical" || sourceKind === "active"
-      ? ["dermatologist", "cosmetic_scientist"]
-      : ["dermatologist"];
+  const reviewerRoles = ["dermatologist", "cosmetic_scientist"];
 
   return {
     claim_id: claimId,
@@ -137,7 +140,7 @@ function claimRecord(record: AnyRecord, sourceKind: string, batchId: string): An
       "Do not prescribe medicines, doses, or invasive procedures.",
       "Do not generalize preliminary or laboratory findings to proven human clinical efficacy.",
     ],
-    source_ids: unique([sourceId, ...researchIds]),
+    source_ids: unique([...sourceIds, ...researchIds]),
     primary_source_id: sourceId,
     source_locator: text(record?.page_or_slide_ref),
     evidence_tier: "L6",
