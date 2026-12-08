@@ -1,0 +1,70 @@
+{
+  "name": "KnowledgeReferenceTable",
+  "type": "object",
+  "properties": {
+    "table_id": {
+      "type": "string"
+    },
+    "batch_id": {
+      "type": "string"
+    },
+    "source_doc_id": {
+      "type": "string"
+    },
+    "source_locator": {
+      "type": "string"
+    },
+    "regulatory_authority": {
+      "type": "string"
+    },
+    "regulatory_currency_warning": {
+      "type": "string"
+    },
+    "entries_json": {
+      "type": "string"
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "pending_current_regulatory_review",
+        "in_review",
+        "verified"
+      ],
+      "default": "pending_current_regulatory_review"
+    },
+    "patient_release_enabled": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "table_id",
+    "batch_id",
+    "source_doc_id",
+    "entries_json",
+    "review_status",
+    "patient_release_enabled"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
