@@ -156,7 +156,7 @@ describe("governed knowledge batch normalization", () => {
       "DSC-KB-PATCH-V1.1.0-BOTANICALS",
       "DSC-KB-PATCH-V1.2.0-DIAGNOSTICS",
     ]);
-    expect(result.sources).toHaveLength(9);
+    expect(result.sources).toHaveLength(7);
     expect(result.claims).toHaveLength(5);
     expect(result.safety_controls).toHaveLength(3);
     expect(result.quarantined).toHaveLength(3);
