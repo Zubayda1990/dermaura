@@ -86,7 +86,12 @@ export default async function(req: Request): Promise<Response> {
       .filter(({ claim, source }: any) =>
         isEligibleStatus(claim?.status) &&
         hasTraceableClaim(claim, source) &&
-        hasCurrentVerifiedApproval(claim, reviewNotes, reviewerCredentials)
+        hasCurrentVerifiedApproval(
+          claim,
+          reviewNotes,
+          reviewerCredentials,
+          text(source?.source_id)
+        )
       )
       .map(({ claim, source }: any) => {
         // Patient retrieval always emits the canonical stable source ID,
