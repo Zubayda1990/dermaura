@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useTheme } from "next-themes";
-import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck, FolderOpen, ScanLine, ClipboardList, BarChart3, BriefcaseBusiness } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriangle, ShieldCheck, FolderOpen, ScanLine, ClipboardList, BarChart3, BriefcaseBusiness, Database } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
@@ -147,6 +147,23 @@ export default function Settings() {
               <div className="flex-1">
                 <p className="text-base font-heading font-semibold">{lang === "ar" ? "الاستراتيجية التجارية للمنافسة" : "Competition Business Strategy"}</p>
                 <p className="text-sm text-muted-foreground leading-relaxed">{lang === "ar" ? "شرائح العملاء والقيمة والبدائل ونموذج الإيرادات والعرض التعريفي" : "Customers, value, alternatives, revenue model, and pitch"}</p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
+              to="/knowledge-library"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <Database className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "مكتبة المعرفة المركزية" : "Central Knowledge Library"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "جرد ملفات Google Drive وربطها بسجلات المصادر"
+                    : "Inventory Google Drive files and link them to source records"}
+                </p>
               </div>
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </Link>
