@@ -32,11 +32,12 @@ export default function PublicNav({ showDemoTour = false }) {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-1">
+        <nav aria-label={lang === "ar" ? "التنقل الرئيسي" : "Primary navigation"} className="hidden md:flex items-center gap-1">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.to}
               to={item.to}
+              aria-current={isActive(item.to) ? "page" : undefined}
               className={`px-4 py-2 rounded-full text-sm font-medium transition-colors min-h-[44px] flex items-center ${
                 isActive(item.to)
                   ? "bg-primary text-primary-foreground"
@@ -53,6 +54,7 @@ export default function PublicNav({ showDemoTour = false }) {
           <LanguageSwitcher />
           {/* Mobile hamburger */}
           <button
+            type="button"
             onClick={() => setOpen((v) => !v)}
             className="md:hidden p-2 rounded-lg hover:bg-accent min-h-[44px] min-w-[44px] flex items-center justify-center"
             aria-label={t("web.nav.menu")}
@@ -65,12 +67,13 @@ export default function PublicNav({ showDemoTour = false }) {
 
       {/* Mobile menu */}
       {open && (
-        <nav className="md:hidden border-t border-border bg-background px-5 py-3">
+        <nav aria-label={lang === "ar" ? "التنقل الرئيسي" : "Primary navigation"} className="md:hidden border-t border-border bg-background px-5 py-3">
           {NAV_ITEMS.map((item) => (
             <Link
               key={item.to}
               to={item.to}
               onClick={() => setOpen(false)}
+              aria-current={isActive(item.to) ? "page" : undefined}
               className={`block px-4 py-3 rounded-lg text-sm font-medium min-h-[44px] ${
                 isActive(item.to)
                   ? "bg-primary text-primary-foreground"

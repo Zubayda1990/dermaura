@@ -331,13 +331,13 @@ export default function Assistant() {
         ))}
 
         {busy && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground ps-9">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs text-muted-foreground ps-9">
+            <Loader2 aria-hidden="true" className="w-3.5 h-3.5 animate-spin" />
             {ar ? "يتحقق من المعرفة المراجعة…" : "Checking reviewed knowledge…"}
           </div>
         )}
 
-        {error && <p className="text-xs text-destructive text-center">{error}</p>}
+        {error && <p role="alert" className="text-xs text-destructive text-center">{error}</p>}
         <div ref={bottomRef} />
       </div>
 

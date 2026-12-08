@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ChevronDown, Leaf, FlaskConical, Lightbulb, AlertTriangle, ShoppingBag } from "lucide-react";
@@ -8,6 +8,7 @@ export default function RoutineStep({ step, index, delay = 0 }) {
   const { t, isRTL } = useLanguage();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const panelId = useId();
 
   const handleShop = (ingredient) => {
     try {
@@ -24,7 +25,11 @@ export default function RoutineStep({ step, index, delay = 0 }) {
       className="bg-card rounded-xl border border-border overflow-hidden"
     >
       <button
+        id={`${panelId}-trigger`}
+        type="button"
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
         className="w-full flex items-center gap-4 p-4 text-start"
       >
         <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center flex-shrink-0">
@@ -39,6 +44,9 @@ export default function RoutineStep({ step, index, delay = 0 }) {
 
       {open && (
         <motion.div
+          id={panelId}
+          role="region"
+          aria-labelledby={`${panelId}-trigger`}
           initial={{ height: 0, opacity: 0 }}
           animate={{ height: "auto", opacity: 1 }}
           className="px-4 pb-4 space-y-3"

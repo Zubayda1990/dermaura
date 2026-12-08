@@ -10,7 +10,7 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import DemoTourRunner from '@/components/DemoTourRunner';
-import { LanguageProvider } from '@/lib/LanguageContext';
+import { LanguageProvider, useLanguage } from '@/lib/LanguageContext';
 import ThemeProvider from '@/components/ThemeProvider';
 import TabBar from '@/components/TabBar';
 
@@ -68,9 +68,11 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
 
 function RouteFallback() {
+  const { lang } = useLanguage();
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    <div role="status" aria-live="polite" className="min-h-[60vh] flex items-center justify-center">
+      <Loader2 aria-hidden="true" className="w-6 h-6 animate-spin text-primary" />
+      <span className="sr-only">{lang === "ar" ? "جارٍ تحميل الصفحة" : "Loading page"}</span>
     </div>
   );
 }
@@ -89,16 +91,18 @@ const pop = {
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { lang } = useLanguage();
   const location = useLocation();
   const navType = useNavigationType();
   const variants = navType === "POP" ? pop : push;
 
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-background">
+      <div role="status" aria-live="polite" className="fixed inset-0 flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+          <div aria-hidden="true" className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
           <span className="text-xs text-muted-foreground font-medium tracking-wide">Zabella Global</span>
+          <span className="sr-only">{lang === "ar" ? "جارٍ تجهيز العيادة" : "Loading clinic"}</span>
         </div>
       </div>
     );

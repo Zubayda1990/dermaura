@@ -20,6 +20,8 @@ export default function ChatComposer({ value, onChange, onSend, disabled, empty 
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKey}
+          aria-label={lang === "ar" ? "اكتبي سؤالك لمساعد العيادة" : "Write a question for the clinic assistant"}
+          dir={lang === "ar" ? "rtl" : "ltr"}
           rows={1}
           placeholder={
             lang === "ar"
@@ -29,6 +31,7 @@ export default function ChatComposer({ value, onChange, onSend, disabled, empty 
           className="flex-1 resize-none bg-card border border-border rounded-2xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary max-h-32"
         />
         <button
+          type="button"
           onClick={onSend}
           disabled={!canSend}
           aria-label={lang === "ar" ? "إرسال" : "Send"}

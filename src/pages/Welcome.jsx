@@ -167,7 +167,7 @@ export default function Welcome() {
               </motion.div>
             </div>
 
-            {/* live evidence-gate preview */}
+            {/* Illustrative evidence-gate preview; this card does not query live records. */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -181,11 +181,10 @@ export default function Welcome() {
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <span className="relative flex h-1.5 w-1.5">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-royal/60" />
                         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-royal" />
                       </span>
                       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-royal">
-                        {ar ? "بوابة الدليل المباشرة" : "Live evidence gate"}
+                        {ar ? "معاينة توضيحية لمسار المراجعة" : "Illustrative review-gate preview"}
                       </p>
                     </div>
                     <span className="rounded-full border border-pearl-border bg-white/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
