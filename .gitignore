@@ -30,3 +30,11 @@ dist-ssr
 .env
 .vite
 base44/.app.jsonc
+
+# Private knowledge exports must never be committed to this public repository
+/knowledge-base/private/
+/knowledge-base/raw/
+*.knowledge-source.json
+*_knowledge_export.json
+digital_skin_clinic_kb*.json
+gemini-code-*.json
