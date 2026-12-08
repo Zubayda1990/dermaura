@@ -315,7 +315,7 @@ export function normalizeKnowledgeBatchFiles(files: Array<{ file_name: string; c
     }
 
     if (batchId.includes("DIAGNOSTICS")) {
-      const duplicates = array(data?.patch_metadata?.excluded_duplicates);
+      const duplicates = stringList(data?.patch_metadata?.excluded_duplicates);
       if (duplicates.length) warnings.push("Excluded duplicate source file(s): " + duplicates.map((item) => text(item)).filter(Boolean).join(", "));
     }
   }
