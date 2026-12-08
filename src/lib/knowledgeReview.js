@@ -68,6 +68,36 @@ export function claimSourceIds(claim) {
   return [...new Set(ids.filter(Boolean))];
 }
 
+/**
+ * Resolve a source reference by stable source_id or by one exact, unique
+ * legacy title. Unknown SRC-* identifiers, fuzzy title variants and duplicate
+ * titles remain unresolved so the review UI cannot imply a false match.
+ */
+export function resolveSourceReference(reference, sources) {
+  const value = String(reference || "").trim();
+  if (!value) return null;
+  const records = Array.isArray(sources) ? sources : [];
+  const idMatches = records.filter((source) => String(source?.source_id || "").trim() === value);
+  if (idMatches.length === 1) return idMatches[0];
+  if (idMatches.length > 1 || /^SRC[-_]/i.test(value)) return null;
+  const titleMatches = records.filter(
+    (source) => String(source?.title || "").trim().toLowerCase() === value.toLowerCase()
+  );
+  return titleMatches.length === 1 ? titleMatches[0] : null;
+}
+
+export function resolveClaimPrimarySource(claim, sources) {
+  const primary = String(claim?.primary_source_id || "").trim();
+  if (primary) return resolveSourceReference(primary, sources);
+
+  const resolved = new Map();
+  claimSourceIds(claim).forEach((reference) => {
+    const source = resolveSourceReference(reference, sources);
+    if (source?.source_id) resolved.set(String(source.source_id).trim(), source);
+  });
+  return resolved.size === 1 ? [...resolved.values()][0] : null;
+}
+
 export const PAGE_CONFIRMED_OUTCOMES = ["verified", "corrected"];
 
 export const pageConfirmed = (outcome) => PAGE_CONFIRMED_OUTCOMES.includes(outcome);
@@ -123,9 +153,11 @@ export function classifyClaim(claim, context = {}) {
     missing.some((key) => ["no_quote", "no_locator", "no_source"].includes(key));
   if (pageWorkLeft) add("source_page");
 
-  const blockedSources = claimSourceIds(claim).filter((id) => {
-    const source = sources.find((item) => item.source_id === id);
-    return source && source.verification_status !== "verified";
+  const blockedSources = claimSourceIds(claim).filter((reference) => {
+    const source = resolveSourceReference(reference, sources);
+    return !source ||
+      source.verification_status !== "verified" ||
+      source.identity_verification_status !== "internally_verified";
   });
   if (blockedSources.length) {
     add("blocked");
@@ -188,5 +220,5 @@ export function matchesQuery(record, kind, term) {
   return fields.filter(Boolean).join(" ").toLowerCase().includes(text);
 }
 
-export const sourceTitle = (sourceId, sources) =>
-  (sources || []).find((source) => source.source_id === sourceId)?.title || sourceId || "—";
+export const sourceTitle = (sourceReference, sources) =>
+  resolveSourceReference(sourceReference, sources)?.title || sourceReference || "—";

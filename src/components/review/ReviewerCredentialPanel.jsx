@@ -67,7 +67,7 @@ export default function ReviewerCredentialPanel() {
     } finally {
       setLoading(false);
     }
-  }, [isAr, reviewerUserId, user]);
+  }, [isAr, user]);
 
   useEffect(() => {
     if (expanded) load();

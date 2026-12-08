@@ -3,6 +3,11 @@ import {
   hasIndependentCredentialVerifier,
   isFullyVerifiedReviewerCredential,
 } from "../../shared/reviewerCredentialPolicy.ts";
+import {
+  resolveClaimPrimaryKnowledgeSource,
+  resolveKnowledgeSourceReference,
+  isInternallyVerifiedKnowledgeSource,
+} from "../../shared/knowledgeSourceIdentity.ts";
 
 export const DECISION_MARKER = "HUMAN REVIEW BATCH #1 — decision: ";
 export const SINGLE_DECISION_MARKER = "HUMAN REVIEW — decision: ";
@@ -343,9 +348,19 @@ function evidenceWords(value: unknown): string[] {
   return [...new Set(text(value).toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/).filter((word) => word.length > 2))];
 }
 
-export function evidencePreparationOutcome(preparation: any, claim: any, discipline: string): { outcome: "direct" | "partial" | "not_found" | null; blockers: string[] } {
+export function evidencePreparationOutcome(
+  preparation: any,
+  claim: any,
+  discipline: string,
+  sources?: any[],
+): { outcome: "direct" | "partial" | "not_found" | null; blockers: string[] } {
   const blockers: string[] = [];
-  const primarySourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+  const resolvedSource = Array.isArray(sources)
+    ? resolveClaimPrimaryKnowledgeSource(claim, sources)
+    : null;
+  const primarySourceId = Array.isArray(sources)
+    ? text(resolvedSource?.source_id)
+    : (text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : ""));
   const required = requiredRoles(claim);
   const prepDisciplines = Array.isArray(preparation?.discipline)
     ? preparation.discipline.map((role: any) => text(role).toLowerCase())
@@ -385,7 +400,13 @@ export function reviewerCredentialActiveForNote(note: any, credentials: any[]): 
   );
 }
 
-export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutcome: "direct" | "partial" | "not_found" = "direct", credentials: any[] = []): boolean {
+export function hasCurrentEvidenceOutcome(
+  claim: any,
+  notes: any[],
+  expectedOutcome: "direct" | "partial" | "not_found" = "direct",
+  credentials: any[] = [],
+  sources?: any[],
+): boolean {
   const candidates = (notes || []).filter((note) =>
     text(note?.claim_id) === text(claim?.claim_id) &&
     text(note?.claim_record_id) === text(claim?.id) &&
@@ -403,7 +424,10 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
   if (!latest || text(latest.evidence_outcome) !== expectedOutcome) return false;
   const required = requiredRoles(claim);
   const snapshot = latest.evidence_preparation_snapshot || {};
-  const sourceId = text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : "");
+  const sourceId = Array.isArray(sources)
+    ? text(resolveClaimPrimaryKnowledgeSource(claim, sources)?.source_id)
+    : (text(claim?.primary_source_id) || (Array.isArray(claim?.source_ids) ? text(claim.source_ids[0]) : ""));
+  if (!sourceId) return false;
   const roundStart = currentReviewRoundStartedAt(claim, notes);
   if (roundStart && eventTime(latest) <= roundStart) return false;
   if (Number(latest.claim_version_at_note) !== Number(claim?.version)) return false;
@@ -416,8 +440,8 @@ export function hasCurrentEvidenceOutcome(claim: any, notes: any[], expectedOutc
   return text(claim?.evidence_status) === expectedOutcome && claim?.locator_verification_status === "verified";
 }
 
-export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: any[] = []): boolean {
-  if (!hasCurrentEvidenceOutcome(claim, notes, "direct", credentials) || verifiedFinalStatusFor(claim, notes, credentials) !== text(claim?.status)) return false;
+export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: any[] = [], sources?: any[]): boolean {
+  if (!hasCurrentEvidenceOutcome(claim, notes, "direct", credentials, sources) || verifiedFinalStatusFor(claim, notes, credentials) !== text(claim?.status)) return false;
   return requiredRoles(claim).every((role) => {
     const latestNote = newest((notes || []).filter((note) =>
       text(note?.claim_id) === text(claim?.claim_id) && parseVerifiedDecision(note)?.discipline === role
@@ -438,21 +462,14 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[], no
   if (claim?.locator_verification_status !== "verified") blockers.push("locator_unverified");
   if (!text(claim?.quoted_evidence)) blockers.push("missing_verbatim_quote");
   if (claim?.evidence_status !== "direct") blockers.push("evidence_not_direct");
-  if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct", credentials || [])) blockers.push("missing_committed_direct_evidence_review_or_active_credential");
+  if (Array.isArray(notes) && !hasCurrentEvidenceOutcome(claim, notes, "direct", credentials || [], sources)) {
+    blockers.push("missing_committed_direct_evidence_review_or_active_credential");
+  }
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
 
-  const sourceIds = [
-    ...(Array.isArray(claim?.source_ids) ? claim.source_ids : []),
-    ...(claim?.primary_source_id ? [claim.primary_source_id] : []),
-  ].map(text).filter(Boolean);
-  const primarySourceId = text(claim?.primary_source_id) || sourceIds[0] || "";
-  const primarySource = (sources || []).find((source) => text(source?.source_id) === primarySourceId);
-  if (
-    !primarySource ||
-    primarySource.verification_status !== "verified" ||
-    primarySource.identity_verification_status !== "internally_verified" ||
-    !text(primarySource.title)
-  ) {
+  const primarySource = resolveClaimPrimaryKnowledgeSource(claim, sources || []);
+  const primarySourceId = text(primarySource?.source_id);
+  if (!isInternallyVerifiedKnowledgeSource(primarySource) || !primarySourceId || !text(primarySource?.title)) {
     blockers.push("source_identity_unverified");
   }
 
@@ -469,13 +486,9 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[], no
       ...(claim?.primary_source_id ? [claim.primary_source_id] : []),
     ].map(text).filter(Boolean);
     const regulatoryTypes = new Set(["guideline", "regulation", "official_label", "pharmacopoeia"]);
-    const backed = ids.some((id) => {
-      const source = (sources || []).find((item) => text(item?.source_id) === id);
-      if (
-        !source ||
-        source.verification_status !== "verified" ||
-        source.identity_verification_status !== "internally_verified"
-      ) return false;
+    const backed = ids.some((reference) => {
+      const source = resolveKnowledgeSourceReference(reference, sources || []);
+      if (!isInternallyVerifiedKnowledgeSource(source)) return false;
       return regulatoryTypes.has(text(source.source_type));
     });
     if (!backed) blockers.push("missing_verified_regulatory_source");

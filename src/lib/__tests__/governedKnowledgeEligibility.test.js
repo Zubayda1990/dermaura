@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findUniqueSourceById,
   resolveVerifiedEntrySource,
+  resolveVerifiedClaimSource,
   hasCurrentVerifiedEntryApproval,
   isEligibleStatus,
   hasTraceableClaim,
@@ -32,6 +33,29 @@ describe("governed knowledge source identity", () => {
       source_id: "SRC-VERIFIED-001",
       source_title_en: "Verified source title",
     }, [verifiedSource, { ...verifiedSource }])).toBeNull();
+  });
+
+  it("resolves a claim's exact legacy title to one internally verified stable source record", () => {
+    const claim = {
+      primary_source_id: "Verified source title",
+      source_ids: ["Verified source title"],
+    };
+    expect(resolveVerifiedClaimSource(claim, [verifiedSource])).toEqual(verifiedSource);
+    expect(resolveVerifiedClaimSource(claim, [
+      verifiedSource,
+      { ...verifiedSource, source_id: "SRC-VERIFIED-002" },
+    ])).toBeNull();
+    expect(resolveVerifiedClaimSource(claim, [{
+      ...verifiedSource,
+      verification_status: "unverified",
+    }])).toBeNull();
+  });
+
+  it("does not reinterpret an unknown stable source ID as a title", () => {
+    expect(resolveVerifiedClaimSource({
+      primary_source_id: "SRC-MISSING",
+      source_ids: ["SRC-MISSING"],
+    }, [verifiedSource])).toBeNull();
   });
 
   it("allows a legacy entry only when one exact source title matches", () => {
@@ -162,6 +186,35 @@ describe("patient retrieval requires consented independently verified reviewers"
 
   it("accepts a current self-submitted credential verified by a different administrator", () => {
     expect(hasCurrentVerifiedApproval(claim, [note], [credential])).toBe(true);
+  });
+
+  it("uses the resolved source ID when a claim stores its exact legacy source title", () => {
+    const canonicalSource = {
+      ...verifiedSource,
+      source_id: "SRC-TEST-001",
+      title: "Verified source title",
+    };
+    const legacyClaim = {
+      ...claim,
+      primary_source_id: canonicalSource.title,
+      source_ids: [canonicalSource.title],
+    };
+    const canonicalNote = {
+      ...note,
+      source_id: canonicalSource.source_id,
+      evidence_preparation_snapshot: {
+        ...note.evidence_preparation_snapshot,
+        source_id: canonicalSource.source_id,
+      },
+    };
+
+    expect(hasCurrentVerifiedApproval(legacyClaim, [canonicalNote], [credential])).toBe(false);
+    expect(hasCurrentVerifiedApproval(
+      legacyClaim,
+      [canonicalNote],
+      [credential],
+      canonicalSource.source_id,
+    )).toBe(true);
   });
 
 

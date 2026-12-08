@@ -1,4 +1,8 @@
 import { isFullyVerifiedReviewerCredential } from "../../shared/reviewerCredentialPolicy.ts";
+import {
+  resolveClaimPrimaryKnowledgeSource,
+  isInternallyVerifiedKnowledgeSource,
+} from "../../shared/knowledgeSourceIdentity.ts";
 
 // Conditional claims remain excluded from patient retrieval until a trusted,
 // record-specific evaluator can enforce their applicability conditions.
@@ -18,11 +22,13 @@ export function isReferralOnly(scopeDetail: unknown, scope?: unknown): boolean {
 }
 
 export function isVerifiedSource(source: any): boolean {
-  return Boolean(
-    source &&
-    source.verification_status === "verified" &&
-    String(source.identity_verification_status || "").trim() === "internally_verified"
-  );
+  return isInternallyVerifiedKnowledgeSource(source);
+}
+
+/** Resolve a claim's stable source record, including exact unique legacy titles. */
+export function resolveVerifiedClaimSource(claim: any, sources: any[]): any | null {
+  const source = resolveClaimPrimaryKnowledgeSource(claim, sources);
+  return isVerifiedSource(source) ? source : null;
 }
 
 export function hasTraceableEntry(entry: any): boolean {
@@ -102,7 +108,12 @@ function currentDecision(note: any, claim: any, credentials: any[]): string {
 }
 
 /** Patient retrieval fails closed without current credentialed discipline decisions and evidence attestation. */
-export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials: any[]): boolean {
+export function hasCurrentVerifiedApproval(
+  claim: any,
+  notes: any[],
+  credentials: any[],
+  resolvedSourceId?: unknown,
+): boolean {
   if (!claim || !["approved", "conditional"].includes(String(claim.status || ""))) return false;
   const roles = [
     ...(Array.isArray(claim.reviewer_roles_required) ? claim.reviewer_roles_required : []),
@@ -131,7 +142,10 @@ export function hasCurrentVerifiedApproval(claim: any, notes: any[], credentials
   const expectedStatus = decisions.includes("conditional") ? "conditional" : "approved";
   if (String(claim.status) !== expectedStatus) return false;
 
-  const primarySourceId = String(claim.primary_source_id || claim.source_ids?.[0] || "").trim();
+  const primarySourceId = String(
+    resolvedSourceId || claim.primary_source_id || claim.source_ids?.[0] || ""
+  ).trim();
+  if (!primarySourceId) return false;
   const evidenceNotes = currentNotes.filter((note) =>
     note?.evidence_outcome_committed === true &&
     note?.decision_committed === true &&

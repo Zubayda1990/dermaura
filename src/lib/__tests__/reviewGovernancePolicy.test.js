@@ -597,6 +597,73 @@ describe("current reviewer credential registry controls decision validity", () =
 
 });
 
+describe("canonical source identity in human review", () => {
+  const source = {
+    source_id: "SRC-LEGACY-TITLE-001",
+    title: "Verified source title",
+    verification_status: "verified",
+    identity_verification_status: "internally_verified",
+    source_type: "textbook",
+  };
+  const claim = {
+    id: "claim-legacy-title-1",
+    claim_id: "ZG-LEGACY-TITLE-001",
+    claim_en: "A properly formulated moisturizer contains humectant ingredients.",
+    claim_ar: "يحتوي المرطب المصاغ جيدًا على مكونات جاذبة للماء.",
+    status: "in_review",
+    version: 1,
+    reviewer_roles_required: ["cosmetic_scientist"],
+    reviewer_role_required: "cosmetic_scientist",
+    scope: "formulation",
+    scope_detail: "cosmetic_formulation",
+    primary_source_id: source.title,
+    source_ids: [source.title],
+    source_locator: "Printed p. 118",
+    locator_verification_status: "verified",
+    evidence_status: "not_assessed",
+    quoted_evidence: "A properly formulated moisturizer contains humectant ingredients that attract water.",
+  };
+  const preparation = {
+    id: "prep-legacy-title-1",
+    claim_id: claim.claim_id,
+    claim_wording: claim.claim_en,
+    source_id: source.source_id,
+    scope: claim.scope,
+    scope_detail: claim.scope_detail,
+    discipline: ["cosmetic_scientist"],
+    evidence_status: "direct_evidence_found",
+    evidence_strength: "direct",
+    quote: "A properly formulated moisturizer contains humectant ingredients.",
+    recorded_locator: claim.source_locator,
+    locator_check: "locator_verified",
+    sufficient_for_complete_claim: true,
+    audited_at: "2026-12-08",
+    decision_state_unchanged: true,
+  };
+
+  it("matches Drive evidence preparation by canonical source ID when a claim stores the exact legacy title", () => {
+    expect(evidencePreparationOutcome(
+      preparation,
+      claim,
+      "cosmetic_scientist",
+      [source],
+    )).toEqual({ outcome: "direct", blockers: [] });
+  });
+
+  it("recognizes a unique verified exact-title source but still blocks an identity gap", () => {
+    const claimForGate = {
+      ...claim,
+      evidence_status: "direct",
+    };
+    expect(approvalBlockers(claimForGate, [source], ["cosmetic_scientist"]))
+      .not.toContain("source_identity_unverified");
+    expect(approvalBlockers(claimForGate, [{
+      ...source,
+      identity_verification_status: "externally_corroborated_internal_identity_gap",
+    }], ["cosmetic_scientist"])).toContain("source_identity_unverified");
+  });
+});
+
 describe("reviewer credential self-registration and consent boundary", () => {
   it("allows an authenticated professional to register only their own account", () => {
     expect(credentialRegistrationTarget(

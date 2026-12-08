@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { claimSourceIds, requiredRoles } from "@/lib/knowledgeReview";
+import { claimSourceIds, requiredRoles, resolveSourceReference } from "@/lib/knowledgeReview";
 
 // Read-only batch summary. It computes the exact blocker per claim so the whole
 // remaining queue can be worked in one session. It never changes a record.
@@ -28,8 +28,12 @@ export default function BatchReadinessSummary({ claims, sources, notesByClaim, i
 
       const notes = notesByClaim?.get(claim.claim_id) || [];
       const ids = claimSourceIds(claim);
-      const linked = ids.map((id) => (sources || []).find((source) => source.source_id === id)).filter(Boolean);
-      const identityBlocked = linked.length !== ids.length || linked.some((source) => source.verification_status !== "verified");
+      const linked = ids.map((reference) => resolveSourceReference(reference, sources));
+      const identityBlocked = linked.length !== ids.length || linked.some((source) =>
+        !source ||
+        source.verification_status !== "verified" ||
+        source.identity_verification_status !== "internally_verified"
+      );
       const hasQuote = Boolean(String(claim.quoted_evidence || "").trim());
       const locatorOk = claim.locator_verification_status === "verified";
       const hasArabic = Boolean(String(claim.claim_ar || "").trim());

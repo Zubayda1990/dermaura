@@ -1,10 +1,11 @@
 import React from "react";
 import { LaneChips, StatusPill } from "@/components/knowledge-review/Badges";
+import { resolveClaimPrimarySource } from "@/lib/knowledgeReview";
 
 export default function ClaimQueueRow({ row, sources, noteCount, selected, onSelect, isAr }) {
   const claim = row.claim;
   const title = (isAr ? claim.canonical_name_ar || claim.canonical_name_en : claim.canonical_name_en) || claim.claim_id;
-  const source = (sources || []).find((item) => item.source_id === claim.primary_source_id);
+  const source = resolveClaimPrimarySource(claim, sources);
   return (
     <button
       onClick={onSelect}
