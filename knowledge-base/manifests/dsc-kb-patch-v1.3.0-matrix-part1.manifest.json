@@ -1,0 +1,56 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "manifest_type": "public_metadata_only",
+  "patch_id": "DSC-KB-PATCH-V1.3.0-MATRIX-PART1",
+  "target_base_kb": "DSC-KB-V1.2.0",
+  "verification_date": "2026-12-09",
+  "source": {
+    "source_file_name": "مصفوفة بيانات العيادة الرقمية (5).xlsx",
+    "source_sheet_name": "الورقة1",
+    "source_id": "SRC-BI-MATRIX5",
+    "proprietary_source_payload_included": false,
+    "raw_json_payload_committed": false
+  },
+  "inventory": {
+    "total_source_rows": 141,
+    "audited_rows_accessed": 16,
+    "audited_row_range": "AI-DERM-001 to AI-DERM-016",
+    "pending_direct_upload_rows": 125,
+    "pending_row_range": "AI-DERM-017 to AI-DERM-141",
+    "triage_distribution": {
+      "self_care_education": 10,
+      "self_care_or_dermatologist": 2,
+      "dermatologist_referral": 3,
+      "urgent_emergency": 1
+    },
+    "source_declared_rag_eligible_rows": 14,
+    "duplicate_and_merge_metadata_preserved": true
+  },
+  "private_runtime_intake": {
+    "base44_entity": "ConditionMatrixRecord",
+    "rows_imported": 16,
+    "source_linked": true,
+    "review_status": "pending_source_and_clinical_review",
+    "source_identity_verified": false,
+    "evidence_locator_verified": false,
+    "runtime_rag_eligible_rows": 0,
+    "patient_release_enabled_rows": 0
+  },
+  "governance_notes": [
+    "The source-provided is_rag_eligible flag is preserved separately and is not an approval or runtime activation.",
+    "Prescription-only treatments are retained in a separate physician-only field and are not cosmetic actives.",
+    "Urgent and dermatologist-referral rows remain blocked from cosmetic self-care recommendations.",
+    "Legacy template/Hanuihak fields marked for quarantine are retained only in the restricted audit snapshot.",
+    "Duplicate groups and merge/suppression instructions are preserved without destructive consolidation.",
+    "All records remain admin-only until source identity, evidence locators, and qualified clinical review are complete.",
+    "The 125 pending rows were not available in this patch and must be uploaded separately before the full matrix is complete."
+  ],
+  "integration_status": {
+    "manifest_added_to_public_repository": true,
+    "private_base44_records_imported": true,
+    "raw_source_payload_committed_to_public_repository": false,
+    "agent_retrieval_integration_completed": false,
+    "claims_approved": false,
+    "patient_facing_release": false
+  }
+}
