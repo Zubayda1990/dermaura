@@ -185,6 +185,23 @@ export default function Settings() {
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </Link>
             <Link
+              to="/reviewer-readiness"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "جاهزية المراجعين وسجل المؤهلات" : "Reviewer Readiness & Credential Registry"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "تسجيل المؤهلات والتحقق المستقل ومتابعة نواقص مراجعة المعرفة"
+                    : "Register credentials, verify them independently, and track knowledge-review blockers"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
               to="/product-validation"
               className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
             >
