@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function ResultCard({ icon: Icon, label, value, emptyLabel }) {
+export default function ResultCard({ icon: Icon, label, value, emptyLabel = "—" }) {
   return (
     <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 pearl-glow h-auto self-start">
       <div className="flex items-center gap-2 mb-2.5">

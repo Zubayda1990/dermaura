@@ -9,7 +9,7 @@ const C = 2 * Math.PI * R;
  * Compact white bento KPI card with a minimal circular ring icon.
  * `ring` is 0–100 and reflects real state; pass null for no measurement.
  */
-export default function BentoKpiCard({ icon: Icon, eyebrow, value, caption, ring, badge, to, demoKey }) {
+export default function BentoKpiCard({ icon: Icon, eyebrow, value, caption, ring = null, badge = null, to = "", demoKey = undefined }) {
   const pct = typeof ring === "number" ? Math.min(100, Math.max(0, ring)) : null;
 
   const card = (

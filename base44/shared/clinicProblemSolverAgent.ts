@@ -1,3 +1,6 @@
+import { CLINIC_PROBLEM_SOLVER_AGENT_NAME } from "./clinicProblemSolverAgentIdentity.js";
+export { CLINIC_PROBLEM_SOLVER_AGENT_NAME };
+
 export const CLINIC_PROBLEM_SOLVER_DECISIONS = [
   "ANSWER",
   "CLARIFY",
@@ -70,25 +73,24 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
 
   return result.evidence.every((item: any) => {
     if (
+      item?.record_type !== "knowledge_claim" ||
       item?.status !== "approved" ||
       !String(item?.record_id || "").trim() ||
       !String(item?.source_title || "").trim() ||
       !String(item?.source_locator || "").trim()
     ) return false;
 
-    if (item.record_type === "knowledge_entry") {
-      return Boolean(String(item.scientific_information || item.practical_application || "").trim());
-    }
-    if (item.record_type === "knowledge_claim") {
-      return Boolean(
-        String(item.claim_ar || item.claim_en || "").trim() &&
-        String(item.permitted_interpretation || "").trim() &&
-        String(item.source_id || "").trim() &&
-        String(item.quoted_evidence || "").trim() &&
-        item.evidence_status === "direct" &&
-        item.locator_verification_status === "verified"
-      );
-    }
-    return false;
+    const scope = String(item.scope || "").trim().toLowerCase();
+    const scopeDetail = String(item.scope_detail || "").trim().toLowerCase();
+    if (scope === "referral_only" || scope === "referral-only" || scopeDetail.includes("referral_only") || scopeDetail.includes("referral-only")) return false;
+
+    return Boolean(
+      String(item.claim_ar || item.claim_en || "").trim() &&
+      String(item.permitted_interpretation || "").trim() &&
+      String(item.source_id || "").trim() &&
+      String(item.quoted_evidence || "").trim() &&
+      item.evidence_status === "direct" &&
+      item.locator_verification_status === "verified"
+    );
   });
 }

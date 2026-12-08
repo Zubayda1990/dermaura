@@ -9,7 +9,7 @@ const ASSET_A =
  * Transparent PNG, object-contain, height-fixed + width-auto so the
  * aspect ratio is never stretched or cropped.
  */
-export default function BrandLogo({ to, className = "h-9 sm:h-11", alt = "Zabella Global" }) {
+export default function BrandLogo({ to = "", className = "h-9 sm:h-11", alt = "Zabella Global" }) {
   const img = (
     <img
       src={ASSET_A}

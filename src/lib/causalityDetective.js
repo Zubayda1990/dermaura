@@ -25,7 +25,7 @@ const toDay = (value) => {
   return d;
 };
 
-const daysBetween = (a, b) => Math.round((toDay(b) - toDay(a)) / DAY_MS);
+const daysBetween = (a, b) => Math.round((toDay(b).getTime() - toDay(a).getTime()) / DAY_MS);
 
 function average(values) {
   return values.length ? values.reduce((sum, n) => sum + n, 0) / values.length : null;

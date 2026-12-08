@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/** @type {import("react").ForwardRefExoticComponent<import("react").ComponentPropsWithoutRef<"textarea"> & import("react").RefAttributes<HTMLTextAreaElement>>} */
 const Textarea = React.forwardRef(({ className, ...props }, ref) => {
   return (
     (<textarea

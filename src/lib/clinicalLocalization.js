@@ -117,15 +117,6 @@ function applyTranslations(rows, translated) {
   });
 }
 
-/**
- * Returns the rows unchanged in English mode, and with Arabic explanatory text
- * (scientific names kept in Latin) in Arabic mode. Falls back to the original
- * rows if the translation is unavailable, so the screen always renders.
- *
- * @param {array} rows - matched ClinicalEntry records
- * @param {string} lang - interface language ("en" | "ar")
- * @returns {Promise<array>} rows ready to display
- */
 // Shared translation pass. Returns null when the translation is unavailable so
 // callers can fall back to the stored English text.
 async function translateRows(rows) {
@@ -148,7 +139,7 @@ async function translateRows(rows) {
       prompt: buildPrompt(payload),
       response_json_schema: RESPONSE_SCHEMA,
     });
-    const translated = (res && res.rows) || [];
+    const translated = res && typeof res === "object" && "rows" in res && Array.isArray(res.rows) ? res.rows : [];
     if (translated.length === 0) return null;
     writeCache(cacheKey, translated);
     return translated;
@@ -157,6 +148,14 @@ async function translateRows(rows) {
   }
 }
 
+/**
+ * Returns the rows unchanged in English mode, and with Arabic explanatory text
+ * (scientific names kept in Latin) in Arabic mode. Falls back to the original
+ * rows if translation is unavailable.
+ * @param {any[]} rows
+ * @param {"en" | "ar"} lang
+ * @returns {Promise<any[]>}
+ */
 export async function localizeClinicalRows(rows, lang) {
   if (!rows || rows.length === 0 || lang !== "ar") return rows || [];
   const translated = await translateRows(rows);

@@ -13,10 +13,12 @@ const NOTIFICATION_TO = "zabellaglobal393@gmail.com";
 export default function ContactForm() {
   const { t } = useLanguage();
   const [form, setForm] = useState({ name: "", email: "", message: "" });
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState(/** @type {Record<string, string | undefined>} */ ({}));
   const [status, setStatus] = useState("idle"); // idle | sending | success | error
 
+  /** @returns {Record<string, string | undefined>} */
   const validate = () => {
+    /** @type {Record<string, string | undefined>} */
     const e = {};
     if (!form.name.trim()) e.name = t("web.contact.errorName");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))

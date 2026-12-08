@@ -14,7 +14,7 @@ export default function LegalPage({
   seoDescKey,
   titleKey,
   subtitleKey,
-  introKey,
+  introKey = "",
   sections,
   lastUpdatedKey = "web.legal.lastUpdated",
   showLawyerNotice = true,

@@ -11,6 +11,7 @@
  */
 
 // Ordered longest-phrase first, so "Moisturizing Cream" wins over "Cream".
+/** @type {[RegExp, string][]} */
 const TERMS = [
   [/\bFunctional Wrinkle Actives\b/gi, "مواد فعالة للتجاعيد"],
   [/\bTopical Corticosteroids?\b/gi, "الكورتيكوستيرويدات الموضعية"],

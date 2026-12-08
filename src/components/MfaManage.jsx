@@ -17,7 +17,7 @@ const SMS_RESEND_SECONDS = 30;
 // The helper also offers session.forgetDevices(code, method) for a "forget remembered devices" control.
 export default function MfaManage({ session, returnTo }) {
   const [status, setStatus] = useState(null);
-  const [view, setView] = useState({ name: "list" });
+  const [view, setView] = useState(/** @type {{name:"list"} | {name:"setup" | "disable",method:"totp" | "sms"}} */ ({ name: "list" }));
   const [error, setError] = useState(null);
 
   const load = async () => {
@@ -55,11 +55,11 @@ export default function MfaManage({ session, returnTo }) {
                 </div>
                 {/* On a narrow screen the actions drop below the method instead of squeezing it. */}
                 <div className="flex gap-2 ml-auto">
-                  <Button size="sm" variant="outline" onClick={() => setView({ name: "setup", method: id })}>
+                  <Button size="sm" variant="outline" onClick={() => setView({ name: "setup", method: /** @type {"totp" | "sms"} */ (id) })}>
                     {enrolled ? "Replace" : "Enable"}
                   </Button>
                   {enrolled && (
-                    <Button size="sm" variant="ghost" onClick={() => setView({ name: "disable", method: id })}>
+                    <Button size="sm" variant="ghost" onClick={() => setView({ name: "disable", method: /** @type {"totp" | "sms"} */ (id) })}>
                       Disable
                     </Button>
                   )}
