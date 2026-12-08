@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizeKnowledgeBatchFiles } from "../../../base44/shared/knowledgeBatchNormalizer.ts";
+
+const read = (relativePath) => readFileSync(new URL(relativePath, import.meta.url), "utf8");
 
 function file(file_name, value) {
   return { file_name, content: JSON.stringify(value) };
@@ -191,5 +194,43 @@ describe("governed knowledge batch normalization", () => {
       { file_name: "3.json", content: "{}" },
       { file_name: "4.json", content: "{}" },
     ])).toThrow();
+  });
+});
+
+
+describe("knowledge batch import security boundary", () => {
+  const importer = read("../../../base44/functions/importKnowledgeBatch/entry.ts");
+  const patientRoute = read("../../../base44/functions/runClinicProblemSolver/entry.ts");
+  const adminPage = read("../../../src/pages/KnowledgeBatchImport.jsx");
+
+  it("checks authenticated admin access before parsing or writing batch content", () => {
+    const adminGate = importer.indexOf('user?.role !== "admin"');
+    const parseBatch = importer.indexOf("normalizeKnowledgeBatchFiles(files.map");
+    const createRecords = importer.indexOf("createMissing(service.entities");
+    expect(adminGate).toBeGreaterThan(-1);
+    expect(parseBatch).toBeGreaterThan(adminGate);
+    expect(createRecords).toBeGreaterThan(parseBatch);
+  });
+
+  it("does not auto-approve claims or set reviewer evidence fields during import", () => {
+    expect(importer).not.toContain('status: "approved"');
+    expect(importer).not.toContain("quoted_evidence:");
+    expect(importer).not.toContain("locator_verification_status:");
+    expect(importer).not.toContain("evidence_status:");
+    expect(importer).toContain("reviewer_decisions_created: false");
+    expect(importer).toContain("patient_facing_release: false");
+  });
+
+  it("keeps quarantined and safety-control entities outside patient retrieval", () => {
+    expect(patientRoute).toContain('base44.functions.invoke("getGovernedKnowledge"');
+    expect(patientRoute).not.toContain("KnowledgeQuarantine");
+    expect(patientRoute).not.toContain("KnowledgeSafetyControl");
+    expect(patientRoute).not.toContain("KnowledgeReferenceTable");
+  });
+
+  it("shows the import screen only to administrators and invokes the protected backend function", () => {
+    expect(adminPage).toContain('user?.role === "admin"');
+    expect(adminPage).toContain('functions.invoke("importKnowledgeBatch"');
+    expect(adminPage).toContain("No claim was approved");
   });
 });
