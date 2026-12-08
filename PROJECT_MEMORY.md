@@ -186,6 +186,7 @@ Do not turn every user conversation into a memory entry. Update project memory w
 ## 9. Change log
 
 - 2026-11-25 — Initial project memory and architecture decision log created on `docs/project-memory`; `CLAUDE.md` updated to read and maintain them. Draft PR #15 opened to `main`. Content is a snapshot based on repository files, GitHub metadata, and the explicitly recorded project review report. No application code or production data was changed.
+- 2026-12-02 — Investigated Application CI run `46968704453`, job `143776896315`. Its unit-test failures came from EVAL-007 fixtures still describing the old ANSWER/YELLOW policy after the case changed to CLARIFY/UNKNOWN. The current checkout already has the aligned fixture, classifier behavior, and regression tests; no application-code edits were needed. Verified `npm test` (16 files, 199 tests passed), the focused EVAL test (55 passed), `npm run lint`, and `npm run build`. `npm run typecheck` failed on existing frontend prop diagnostics; the CI backend type-check step was skipped after the unit-test failure and remains unverified. No publish or deployment occurred.
 
 
 ## 10. Current engineering handoff — 2026-12-03
