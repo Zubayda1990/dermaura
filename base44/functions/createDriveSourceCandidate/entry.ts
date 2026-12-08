@@ -124,11 +124,7 @@ export default async function(req: Request): Promise<Response> {
 
     const sourceId = await stableSourceId(fileId);
     const existingResult = await base44.asServiceRole.entities.KnowledgeSource.list("-created_date", 500);
-    const existing = Array.isArray(existingResult)
-      ? existingResult
-      : Array.isArray(existingResult?.items)
-        ? existingResult.items
-        : [];
+    const existing = Array.isArray(existingResult) ? existingResult : [];
 
     const duplicate = existing.find((source: any) => {
       const sameSourceId = normalize(text(source?.source_id)) === normalize(sourceId);
