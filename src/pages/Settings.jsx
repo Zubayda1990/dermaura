@@ -151,6 +151,23 @@ export default function Settings() {
               <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
             </Link>
             <Link
+              to="/knowledge-import"
+              className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
+            >
+              <Database className="w-5 h-5 text-primary shrink-0" />
+              <div className="flex-1">
+                <p className="text-base font-heading font-semibold">
+                  {lang === "ar" ? "استيراد دفعات المعرفة" : "Knowledge Batch Import"}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {lang === "ar"
+                    ? "تحويل ملفات Gemini إلى سجلات مصادر ومسودات ومراجعة منفصلة"
+                    : "Turn Gemini exports into source, draft, safety, and quarantine review records"}
+                </p>
+              </div>
+              <ForwardIcon className="w-5 h-5 text-muted-foreground shrink-0" />
+            </Link>
+            <Link
               to="/knowledge-library"
               className="mt-3 flex items-center gap-3 bg-card rounded-2xl p-5 border border-border pearl-glow hover:border-primary/40 transition-colors min-h-[44px]"
             >
