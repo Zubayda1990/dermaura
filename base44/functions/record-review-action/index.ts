@@ -686,7 +686,8 @@ async function recordDecision(base44: any, user: any, body: any) {
     verdict,
     note_text: formatDecisionNote(marker, decisionKey, verdict, rationale),
     evidence_locator_checked: text(claim.source_locator),
-    source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
+    // Store the stable internal source ID in the review ledger.
+    source_id: resolvedPrimarySourceId,
     reviewer_discipline: discipline,
     reviewer_user_id: user.id,
     reviewer_qualification_ref: credentialReference,
