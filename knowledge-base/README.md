@@ -12,6 +12,7 @@ The manifests in this directory contain only high-level inventory metadata, reco
 
 - `manifests/dsc-kb-v1.0.0.manifest.json` — metadata-only inventory for the initial multilingual knowledge package.
 - `manifests/dsc-kb-patch-v1.1.0-botanicals.manifest.json` — metadata-only inventory for the botanical cosmetics patch.
+- `manifests/dsc-kb-patch-v1.2.0-diagnostics.manifest.json` — metadata-only inventory for the skin, scalp, hair and biophysical diagnostic-methods patch.
 
 ## Required ingestion and release controls
 
@@ -29,5 +30,7 @@ The manifests in this directory contain only high-level inventory metadata, reco
 These manifests document inventory only. They do not trigger Google Drive ingestion, create or approve clinical claims, change reviewer decisions, activate RAG records, or deploy application changes.
 
 ## Adding future knowledge batches
+
+The three current manifests describe the inventory only. They do not mean the extracted facts have been imported into Base44 or made available to the patient-facing agent. The next step is a private, admin-only ingestion into governed draft records, followed by source and evidence verification and the existing qualified human-review workflow.
 
 Add a new metadata-only manifest after the source batch has been inventoried and reviewed for public disclosure. Keep proprietary source payloads and detailed extracted content out of this public repository.
