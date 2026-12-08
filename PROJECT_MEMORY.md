@@ -461,3 +461,14 @@ The current open inventory after replacing/closing the older docs branch is 13 a
 - Direct patient retrieval permits only exact `approved` status and additionally requires current credentialed multidisciplinary decisions, verified source identity, direct claim-level evidence and a verified printed locator. Conditional claims remain excluded until a trusted record-specific applicability evaluator is implemented and tested.
 - Updated the Base44 release checklist to identify this as a schema-description clarification, not a structural field migration.
 - No production schema, knowledge record or review decision was changed.
+
+
+## 28. Clinic frontend reliability and accessibility PR — 2026-12-08
+
+- Feature branch: `feat/clinic-professional-upgrade`, based on `origin/main` at `94dd65fa182684ac48da59cf6d9e96f45f8253ca` when the work began. Application changes are committed as `7c7041914cf110479898d880a5dc85c0742ef4a9`.
+- Pull request [#70](https://github.com/Zubayda1990/dermaura/pull/70) is open, targets `main`, and is not a draft. It is not merged. Only the feature branch was pushed; no Base44 publish or deployment action was run. Per `AGENTS.md` and the README, a GitHub push may be reflected in the connected Base44 Builder.
+- The PR changes 17 frontend files. It improves loading/error/retry and unknown states, clears stale location data on manual changes, handles geolocation failure, cleans up camera and temporary image-preview resources, adds upload progress, improves interaction announcements, and clarifies illustrative and non-diagnostic wording.
+- No backend functions, agent decision/evidence governance, API or database schemas, production records, dependencies, or core integrations were changed.
+- Exact local validation: `npm test` passed (23 files, 300 tests); `npm run lint` passed; `npm run build` passed with the existing Vite chunk-size warning; `git diff --check` passed. `npm run typecheck` reported 309 diagnostics, the same total as baseline, with matching counts by source file and diagnostic code.
+- The earlier `npm ci` audit reported 18 dependency advisories (6 moderate, 11 high, 1 critical); dependencies were not changed. Local preview visually covered the landing page at desktop width only. Mobile was not separately visually checked, and backend-dependent flows were not verified because `VITE_BASE44_APP_BASE_URL` was unavailable in the local preview.
+- The temporary Vite preview server was stopped. After human review and any authorized merge, manually smoke-test the changed flows on mobile and desktop in Arabic and English against the intended backend. If a Base44 deployment is wanted, use its normal release process separately; none was initiated here.
