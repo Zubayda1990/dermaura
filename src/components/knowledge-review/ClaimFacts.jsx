@@ -1,6 +1,6 @@
 import React from "react";
 import { LaneChips, MissingChips, RoleChips } from "@/components/knowledge-review/Badges";
-import { sourceTitle } from "@/lib/knowledgeReview";
+import { sourceTitle, resolveClaimPrimarySource } from "@/lib/knowledgeReview";
 
 const Row = ({ label, value }) => (
   <div className="flex flex-col gap-0.5">
@@ -10,7 +10,7 @@ const Row = ({ label, value }) => (
 );
 
 export default function ClaimFacts({ claim, row, sources, isAr }) {
-  const source = (sources || []).find((item) => item.source_id === claim.primary_source_id);
+  const source = resolveClaimPrimarySource(claim, sources);
   return (
     <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
       <Row label={isAr ? "النطاق" : "Scope"} value={`${claim.scope || "—"} · ${claim.scope_detail || "—"}`} />
