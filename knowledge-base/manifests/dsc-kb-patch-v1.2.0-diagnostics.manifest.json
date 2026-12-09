@@ -1,0 +1,49 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "manifest_type": "public_metadata_only",
+  "patch_id": "DSC-KB-PATCH-V1.2.0-DIAGNOSTICS",
+  "target_knowledge_base_id": "DSC-KB-V1.1.0",
+  "verification_date": "2026-12-09",
+  "package_topic": "Skin, scalp and hair biophysical assessment instruments and cosmetic consultation methods",
+  "inventory": {
+    "audited_source_document_records": 3,
+    "excluded_duplicate_source_files": 1,
+    "scientific_research_records": 16,
+    "diagnostic_device_and_method_records": 8,
+    "safety_control_records": 3,
+    "quarantined_or_myth_debunk_records": 4,
+    "total_devices_and_methods_processed": 8
+  },
+  "source_handling": {
+    "source_license_classification": "proprietary_internal_only",
+    "original_source_files_included": false,
+    "original_language_text_included": false,
+    "extracted_slide_text_included": false,
+    "detailed_device_protocols_included": false,
+    "verbatim_quotes_included": false,
+    "excluded_duplicate": "맞춤형화장품_7주차_2차시 (1).pdf",
+    "original_source_storage": "Access-controlled Google Drive workspace"
+  },
+  "audit_flags": [
+    "The batch records protocol corrections and source conflicts; they must be reviewed against the original lecture files and applicable validated device instructions.",
+    "A 10x decimal-place error in hair-shaft measurements is isolated from eligible records.",
+    "The non-standard hair-pull test force is quarantined and must not be repeated as a cosmetic procedure.",
+    "The Sebumeter contact-time discrepancy is isolated; validated operating instructions must be checked before any procedure guidance.",
+    "Wood's Lamp and Mexameter outputs are non-diagnostic and have optical limitations."
+  ],
+  "governance_notes": [
+    "Cosmetic skin, scalp and hair analyzers support non-diagnostic tracking only; they do not establish a medical diagnosis.",
+    "Quarantined measurement errors and unsafe procedures must never enter patient-facing retrieval.",
+    "Instrument numbers require device-specific protocol, calibration, operator training and clinical context.",
+    "A public inventory manifest does not approve or activate any diagnostic-device claim.",
+    "All application-level source, safety, review, and audit gates remain mandatory."
+  ],
+  "integration_status": {
+    "private_base44_review_records_imported": true,
+    "draft_claim_candidates_created": true,
+    "claims_approved": false,
+    "source_identity_verified": false,
+    "patient_facing_retrieval_active": false,
+    "raw_source_payload_committed_to_public_repository": false
+  }
+}

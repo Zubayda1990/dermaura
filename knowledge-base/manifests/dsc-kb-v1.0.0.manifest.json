@@ -1,0 +1,46 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "manifest_type": "public_metadata_only",
+  "knowledge_base_id": "DSC-KB-V1.0.0",
+  "platform": "Digital Skin Clinic AI Knowledge System",
+  "verification_date": "2026-12-09",
+  "supported_languages": [
+    "ar",
+    "en",
+    "ko"
+  ],
+  "scope": "Educational skin science and evidence-based cosmetics; non-diagnostic and non-prescriptive.",
+  "inventory": {
+    "source_document_records": 9,
+    "scientific_research_records": 22,
+    "skin_anatomy_and_physiology_records": 4,
+    "lifestyle_and_emerging_aesthetics_records": 2,
+    "cosmetic_ingredient_and_regulatory_modules": 4,
+    "safety_and_red_flag_records": 4,
+    "quarantined_or_myth_debunk_records": 6
+  },
+  "public_release_boundary": {
+    "original_source_files_included": false,
+    "extracted_lecture_text_included": false,
+    "verbatim_quotes_included": false,
+    "detailed_scientific_summaries_included": false,
+    "patient_data_included": false,
+    "original_sources_storage": "Access-controlled Google Drive workspace",
+    "note": "This file is an inventory manifest only. It is not a substitute for the original sources or the private evidence records."
+  },
+  "runtime_governance": {
+    "manifest_or_eligibility_flag_alone_authorizes_patient_use": false,
+    "require_application_source_and_page_verification_gates": true,
+    "require_current_review_and_audit_gates": true,
+    "exclude_quarantined_records": true,
+    "diagnosis_or_prescription_authorized": false
+  },
+  "integration_status": {
+    "private_base44_review_records_imported": true,
+    "draft_claim_candidates_created": true,
+    "claims_approved": false,
+    "source_identity_verified": false,
+    "patient_facing_retrieval_active": false,
+    "raw_source_payload_committed_to_public_repository": false
+  }
+}
