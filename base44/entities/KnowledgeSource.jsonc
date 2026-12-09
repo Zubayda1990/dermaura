@@ -19,7 +19,10 @@
         "textbook",
         "course_material",
         "traditional_text",
-        "pharmacopoeia"
+        "pharmacopoeia",
+        "scientific_reference",
+        "user_original",
+        "unattributed_report"
       ],
       "description": "Type of source, used to derive an evidence tier"
     },

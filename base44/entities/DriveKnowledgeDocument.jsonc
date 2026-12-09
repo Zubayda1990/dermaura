@@ -1,0 +1,130 @@
+{
+  "name": "DriveKnowledgeDocument",
+  "type": "object",
+  "properties": {
+    "drive_file_id": {
+      "type": "string",
+      "description": "Stable Google Drive file ID. Used for idempotent inventory matching; never a patient identifier."
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "mime_type": {
+      "type": "string"
+    },
+    "modified_time": {
+      "type": "string",
+      "description": "Google Drive modifiedTime value as returned by the API; blank when not yet observed."
+    },
+    "web_view_link": {
+      "type": "string",
+      "description": "Admin-only Drive viewer link. Never return in patient responses."
+    },
+    "size_bytes": {
+      "type": "number"
+    },
+    "md5_checksum": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string",
+      "description": "Optional KnowledgeSource.source_id linked through the protected Drive source intake."
+    },
+    "source_status": {
+      "type": "string",
+      "enum": [
+        "unlinked",
+        "linked"
+      ],
+      "default": "unlinked"
+    },
+    "index_status": {
+      "type": "string",
+      "enum": [
+        "discovered",
+        "pending_extraction",
+        "indexed",
+        "stale",
+        "unsupported",
+        "failed"
+      ],
+      "default": "discovered"
+    },
+    "extraction_status": {
+      "type": "string",
+      "enum": [
+        "not_started",
+        "processing",
+        "complete",
+        "partial",
+        "ocr_required",
+        "unsupported",
+        "failed"
+      ],
+      "default": "not_started"
+    },
+    "page_count": {
+      "type": "integer"
+    },
+    "chunk_count": {
+      "type": "integer"
+    },
+    "extracted_char_count": {
+      "type": "integer"
+    },
+    "indexed_modified_time": {
+      "type": "string",
+      "description": "Drive modifiedTime snapshot for the last completed extraction."
+    },
+    "content_hash": {
+      "type": "string"
+    },
+    "last_seen_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_indexed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "is_current": {
+      "type": "boolean",
+      "default": true
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "drive_file_id",
+    "file_name",
+    "mime_type",
+    "index_status",
+    "extraction_status"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

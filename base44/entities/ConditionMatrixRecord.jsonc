@@ -1,0 +1,169 @@
+{
+  "name": "ConditionMatrixRecord",
+  "type": "object",
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "description": "Original stable matrix row key, e.g. AI-DERM-001."
+    },
+    "canonical_condition_id": {
+      "type": "string"
+    },
+    "source_id": {
+      "type": "string",
+      "description": "KnowledgeSource.source_id; links to the existing clinic matrix source."
+    },
+    "matrix_batch_id": {
+      "type": "string"
+    },
+    "target_base_kb": {
+      "type": "string"
+    },
+    "source_file_name": {
+      "type": "string"
+    },
+    "source_sheet_name": {
+      "type": "string"
+    },
+    "source_audited_rows": {
+      "type": "string"
+    },
+    "source_pending_rows": {
+      "type": "string"
+    },
+    "triage_level": {
+      "type": "string"
+    },
+    "name_en": {
+      "type": "string"
+    },
+    "name_ar": {
+      "type": "string"
+    },
+    "is_medical_diagnosis_only": {
+      "type": "boolean",
+      "default": false
+    },
+    "climate_context": {
+      "type": "string"
+    },
+    "cosmetic_actives_allowed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "medical_treatments_physician_only": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "pregnancy_lactation_safety": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "fitzpatrick_guidance": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "contraindications_cleaned": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "conflicting_ingredients": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "quarantined_original_fields": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "duplicate_group": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "merge_status": {
+      "type": "string"
+    },
+    "suppression_reason": {
+      "type": "string"
+    },
+    "routing_override": {
+      "type": "string"
+    },
+    "source_declared_rag_eligible": {
+      "type": "boolean",
+      "default": false,
+      "description": "Preserves the source file value only; it does not activate patient retrieval."
+    },
+    "rag_eligible": {
+      "type": "boolean",
+      "default": false,
+      "description": "Runtime gate. Remains false until source, evidence and clinical reviews are complete."
+    },
+    "review_status": {
+      "type": "string",
+      "enum": [
+        "pending_source_and_clinical_review",
+        "in_review",
+        "reviewed"
+      ],
+      "default": "pending_source_and_clinical_review"
+    },
+    "source_identity_verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "evidence_locator_verified": {
+      "type": "boolean",
+      "default": false
+    },
+    "patient_release_enabled": {
+      "type": "boolean",
+      "default": false
+    },
+    "raw_matrix_record_json": {
+      "type": "string",
+      "description": "Exact JSON snapshot of the source row for audit and later comparison."
+    }
+  },
+  "required": [
+    "record_id",
+    "matrix_batch_id",
+    "source_id",
+    "name_en",
+    "triage_level",
+    "review_status",
+    "rag_eligible",
+    "patient_release_enabled"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "manifest_type": "public_metadata_only",
+  "patch_id": "DSC-KB-PATCH-V1.1.0-BOTANICALS",
+  "target_knowledge_base_id": "DSC-KB-V1.0.0",
+  "verification_date": "2026-12-09",
+  "package_topic": "Botanical ingredients in cosmetic formulations",
+  "inventory": {
+    "source_document_records": 1,
+    "scientific_research_records": 18,
+    "botanical_extract_records": 11,
+    "additional_formulation_marketing_disclosure_records": 1,
+    "total_botanical_module_records": 12,
+    "safety_control_records": 3,
+    "quarantined_or_myth_debunk_records": 4,
+    "source_extracts_processed": 11
+  },
+  "source_handling": {
+    "source_license_classification": "proprietary_internal_only",
+    "original_source_file_included": false,
+    "original_language_text_included": false,
+    "extracted_slide_text_included": false,
+    "detailed_ingredient_summaries_included": false,
+    "verbatim_quotes_included": false,
+    "original_source_storage": "Access-controlled Google Drive workspace"
+  },
+  "governance_notes": [
+    "Botanical origin does not establish that an ingredient is universally safe or free of sensitization risk.",
+    "Disease-treatment, folk-remedy, and unsupported efficacy claims remain quarantined.",
+    "A public inventory manifest does not approve or activate any botanical claim.",
+    "Product-level efficacy must not be inferred from an ingredient name without formulation, concentration, and evidence review.",
+    "All application-level source, safety, review, and audit gates remain mandatory."
+  ],
+  "integration_status": {
+    "private_base44_review_records_imported": true,
+    "draft_claim_candidates_created": true,
+    "claims_approved": false,
+    "source_identity_verified": false,
+    "patient_facing_retrieval_active": false,
+    "raw_source_payload_committed_to_public_repository": false
+  }
+}

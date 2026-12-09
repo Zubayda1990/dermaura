@@ -1,0 +1,90 @@
+{
+  "manifest_schema_version": "1.0.0",
+  "manifest_type": "public_metadata_only",
+  "patch_id": "DSC-KB-PATCH-V1.4.0-FORMULATION-SAFETY-HANBANG",
+  "target_base_kb": "DSC-KB-V1.3.0",
+  "verification_date": "2026-12-09",
+  "source_inventory": {
+    "new_files_processed": 19,
+    "source_document_entries": 22,
+    "excluded_duplicates": 1,
+    "excluded_out_of_scope_entries": 2,
+    "proprietary_source_payload_included": false,
+    "raw_json_payload_committed": false
+  },
+  "content_inventory": {
+    "cosmetic_formulation_science": {
+      "count": 3,
+      "record_ids": [
+        "FORM-001",
+        "FORM-002",
+        "FORM-003"
+      ]
+    },
+    "mfds_cosmetic_safety_and_qc_standards": {
+      "count": 1,
+      "current_official_regulatory_verification_required": true,
+      "ocr_corrected_values_require_primary_source_check": true
+    },
+    "skin_type_ingredient_guides_korean": {
+      "count": 3,
+      "record_ids": [
+        "SKINTYPE-KO-001",
+        "SKINTYPE-KO-002",
+        "SKINTYPE-KO-003"
+      ]
+    },
+    "korean_hanbang_and_aroma_catalog": {
+      "count": 2,
+      "record_ids": [
+        "HANBANG-001",
+        "AROMA-001"
+      ],
+      "traditional_and_preliminary_claim_framing_required": true,
+      "sensitization_safety_framing_required": true
+    },
+    "lifestyle_exercise_addendum": {
+      "count": 1,
+      "record_ids": [
+        "LIFE-EX-001"
+      ]
+    },
+    "quarantined_and_myth_debunk": {
+      "count": 3,
+      "claim_codes": [
+        "QUAR-AROMA-01",
+        "QUAR-FORM-01",
+        "QUAR-HANBANG-01"
+      ]
+    },
+    "total_structured_content_items": 13,
+    "source_declared_rag_true_items": 10,
+    "source_declared_rag_false_items": 3
+  },
+  "private_runtime_intake": {
+    "base44_import_status": "pending_workspace_integration_credit_availability",
+    "source_identity_verification": "pending_primary_source_access",
+    "evidence_locator_verification": "pending_primary_source_access",
+    "official_regulatory_verification": "required_before_any_regulatory_reuse",
+    "runtime_rag_eligible_items": 0,
+    "patient_release_enabled_items": 0
+  },
+  "governance_notes": [
+    "Source-provided is_rag_eligible flags are inventory metadata only and do not enable runtime retrieval.",
+    "Original Korean lecture PDFs, extracted lesson content, and raw JSON remain private and are not committed to the public repository.",
+    "MFDS regulatory limits, legal pH requirements, labeling thresholds, and other compliance claims require verification against current official primary sources before regulatory or product-compliance use.",
+    "OCR-corrected values and slide locators must be checked against the original source files.",
+    "Hanbang items must retain traditional-practice/preliminary-cosmetic framing and must not be represented as established medical treatments.",
+    "Essential-oil content must retain sensitization and irritation cautions; the skin-cancer claim remains quarantined.",
+    "Quarantined items must remain excluded from patient-facing retrieval.",
+    "No Base44 records were imported by this repository manifest; no KnowledgeClaim was approved and no patient-facing release occurred."
+  ],
+  "integration_status": {
+    "metadata_manifest_added_to_public_repository": true,
+    "raw_source_payload_committed_to_public_repository": false,
+    "private_base44_import_completed": false,
+    "agent_retrieval_integration_completed": false,
+    "claims_approved": false,
+    "patient_facing_release": false
+  }
+}
