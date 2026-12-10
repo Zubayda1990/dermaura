@@ -1,0 +1,64 @@
+name: Firebase migration phase 1 validation
+
+on:
+  push:
+    branches:
+      - feat/firebase-phase1-foundation
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-phase1-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Unit tests, lint, type checks, governance preflights, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=moderate
+
+      - name: Validate Firebase configuration and deny-all rules
+        run: npm run test:migration-preflight
+
+      - name: Validate governed patient-release boundary
+        run: npm run test:governance-preflight
+
+      - name: Validate centralized auth facade
+        run: npm run test:auth-facade-preflight
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run frontend TypeScript diagnostics
+        run: npm run typecheck
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check changed patient retrieval functions
+        run: deno check --no-config --no-lock base44/functions/getReviewedKnowledge/entry.ts base44/functions/getClinicalEvidence/entry.ts
+
+      - name: Build production bundle
+        run: npm run build
