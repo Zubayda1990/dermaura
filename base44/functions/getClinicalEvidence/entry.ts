@@ -29,9 +29,17 @@ export default async function (req: Request): Promise<Response> {
 
     // Legacy ClinicalEntry is read only to construct selector labels. It is not
     // used to derive matches, actives, ingredients, scores, or patient advice.
-    const legacyResult = await base44.asServiceRole.entities.ClinicalEntry.list("-created_date", 500);
-    const legacyEntries = Array.isArray(legacyResult) ? legacyResult : (legacyResult?.items || []);
-    const options = buildClinicalMetadataOptions(legacyEntries);
+    const legacyResult: unknown = await base44.asServiceRole.entities.ClinicalEntry.list("-created_date", 500);
+    let legacyEntries: unknown[] = [];
+
+    if (Array.isArray(legacyResult)) {
+      legacyEntries = legacyResult;
+    } else if (legacyResult && typeof legacyResult === "object" && "items" in legacyResult) {
+      const items = (legacyResult as { items?: unknown }).items;
+      if (Array.isArray(items)) legacyEntries = items;
+    }
+
+    const options = buildClinicalMetadataOptions(legacyEntries as any[]);
 
     return Response.json({
       entries: [],
