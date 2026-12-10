@@ -1,6 +1,6 @@
 # Firebase Functions v2 entrypoint
 
-**Status:** source wrapper and CI build are configured on the migration feature branch. No Firebase project has been selected, no Emulator Suite run has been completed, and nothing has been deployed.
+**Status:** source wrapper, dependency lock generation, and Firestore Emulator integration checks are configured on the migration feature branch. No Firebase project has been selected, and nothing has been deployed.
 
 ## Runtime package
 
@@ -8,9 +8,10 @@ The isolated package in `firebase/functions` uses pinned direct dependencies:
 
 - `firebase-functions@7.4.0`
 - `firebase-admin@14.6.0`
+- Firebase CLI `firebase-tools@15.38.1` for local emulator workflows only
 - Node.js 22 runtime
 
-It compiles the shared deterministic agent and repository code into the package's `lib/` directory. The frontend root package and its Base44 dependencies are not modified.
+The package overrides `@firebase/database-compat` to `2.1.7`, a release used by Firebase Admin's own compatible dependency line. This avoids resolving the newer Realtime Database compatibility package that produced a Node.js 24.12 engine warning in a Node.js 22 Functions build. The override must remain covered by the package lock and dependency audit.
 
 ## Exported HTTPS function
 
@@ -32,20 +33,24 @@ The HTTP core continues to enforce POST-only requests, a 16 KiB body limit, revo
 - Rate limiting, App Check enforcement, IAM least-privilege service-account assignment, monitoring/alerting, and production secret/configuration review remain deployment blockers.
 - Firestore and Storage client rules remain deny-all. The Admin SDK bypasses Firestore Security Rules, so server authorization and verified-UID path scoping remain mandatory.
 
-## Local setup
+## Emulator tests
 
-1. Install the isolated runtime dependencies: `npm --prefix firebase/functions install`.
-2. Set `ZABELLA_FUNCTION_REGION` to the exact Firestore region in the local Firebase Functions environment file. Do not use a guessed region.
-3. Start Authentication, Firestore, and Functions emulators with a demo project ID, for example: `firebase emulators:start --only auth,firestore,functions --project demo-zabella`.
-4. Do not point the emulator at production data. Use synthetic test accounts and records only.
+The CI workflow generates and uploads the isolated Functions package lock, then uses `npm ci` against that exact lock during the job. It starts the Firestore Emulator with a demo project ID and runs integration tests against synthetic data only.
 
-The repo's CI workflow installs the isolated package, audits its dependency tree, and compiles the Functions source. That compile check is not an Emulator Suite integration test.
+The integration suite verifies:
+
+- the Admin repository reads the latest profile from the authenticated user's own nested path;
+- user-owned factor and symptom logs remain isolated by verified UID;
+- audit traces use Firestore create-only semantics and duplicate IDs are rejected;
+- unauthenticated client REST reads are rejected by the repository's deny-all Firestore rules.
+
+These emulator tests do not prove deployed IAM, App Check, Firebase Auth revocation, production CORS, or a live end-to-end Assistant route. Those remain separate staging requirements.
 
 ## Still required before any deploy or frontend cutover
 
+- Review and commit the generated Functions package lockfile artifact.
 - Select and verify the Firebase project ID and Firestore region.
-- Generate and commit the Functions package lockfile after a successful dependency resolution.
-- Run Auth/Firestore/Functions Emulator Suite integration tests, including revoked tokens, cross-user isolation, create-only audit writes, and response privacy.
+- Add Auth/Functions emulator integration tests for revoked-token requests and HTTPS response privacy.
 - Configure exact CORS origins, App Check, request rate limits, observability, least-privilege runtime identity, and budget alerts.
 - Complete authenticated staging tests before changing the app's provider or Assistant route.
 - Keep Base44 as the active production backend until the human-approved cutover checklist is complete.

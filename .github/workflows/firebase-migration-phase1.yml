@@ -15,9 +15,9 @@ concurrency:
 
 jobs:
   validate:
-    name: Unit tests, lint, type checks, governance preflights, and build
+    name: Unit tests, lint, type checks, emulator integration, and build
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,9 +34,21 @@ jobs:
       - name: Audit frontend dependencies
         run: npm audit --audit-level=moderate
 
-      - name: Install isolated Firebase Functions dependencies
+      - name: Generate isolated Functions package lock
         working-directory: firebase/functions
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Upload generated Functions package lock
+        uses: actions/upload-artifact@v4
+        with:
+          name: firebase-functions-package-lock
+          path: firebase/functions/package-lock.json
+          if-no-files-found: error
+          retention-days: 2
+
+      - name: Install locked Firebase Functions dependencies
+        working-directory: firebase/functions
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Audit Firebase Functions dependencies
         working-directory: firebase/functions
@@ -45,6 +57,9 @@ jobs:
       - name: Build Firebase Functions v2 package
         working-directory: firebase/functions
         run: npm run build
+
+      - name: Run Firestore Admin and security-rules emulator integration tests
+        run: ./firebase/functions/node_modules/.bin/firebase emulators:exec --config firebase.json --only firestore --project demo-zabella "npm --prefix firebase/functions run test:emulator"
 
       - name: Validate Firebase configuration and deny-all rules
         run: npm run test:migration-preflight

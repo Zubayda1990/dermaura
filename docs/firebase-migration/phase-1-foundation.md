@@ -1,6 +1,6 @@
 # Firebase migration — Phase 1 foundation
 
-**Status:** foundation and Functions v2 source wrapper; no production cutover.  
+**Status:** foundation and Functions v2 source wrapper with Firestore Emulator integration tests; no production cutover.  
 **Source baseline:** feat/firebase-migration-aistudio at e001923fa7860c82e6dc41bf65c5c79bba4052b7.  
 **Working branch:** feat/firebase-phase1-foundation.
 
@@ -19,9 +19,11 @@
 - Added a Request/Response HTTP handler that checks Firebase ID-token revocation before reading the body, derives UID only from the verified token, ignores client-supplied identity fields, and caps request payloads.
 - Added a Firebase Functions v2 HTTPS wrapper that initializes Firebase Admin with platform Application Default Credentials and injects Auth and Firestore into the tested HTTP handler.
 - Isolated the Functions runtime dependencies from the frontend package and pinned the direct Firebase SDK versions.
+- Added a Node 22-compatible override for Firebase Realtime Database compatibility dependencies to remove the transitive Node 24 engine mismatch.
 - Registered the Functions codebase and local Auth/Firestore/Functions emulator ports in firebase.json; the required Functions region is an explicit parameter with no guessed default.
-- Extended CI to audit and compile the isolated Functions package in addition to the existing application checks.
-- Added tests for unauthenticated requests, early safety gates, personal-context ownership, legacy-evidence exclusion, retrieval failure, audit-write failure, Firestore Admin query paths, append-only audit behavior, and HTTP identity/payload boundaries.
+- Added CI generation and artifact retention for the Functions package lock, followed by clean locked installation and dependency auditing.
+- Added Firestore Emulator integration tests for owner-path isolation, latest-profile reads, create-only audit traces, and client denial under the current deny-all rules.
+- Extended CI to build the Functions package, run the Firestore Emulator integration suite, and run the existing application checks.
 
 ## Agent-runtime contract
 
@@ -45,8 +47,8 @@ See [functions-v2-entrypoint.md](functions-v2-entrypoint.md) for its runtime con
 - Firebase is not the active backend. Base44 remains the live provider and the default provider.
 - No Firebase project ID, deployed endpoint, service identity, live Firebase resource, or production secret has been configured.
 - No Authentication or Firestore data has been migrated. No patient or knowledge records have been copied.
-- The Emulator Suite configuration is present, but no live emulator integration tests have been executed yet.
-- The isolated Functions package has pinned direct dependency versions; its package lockfile still needs to be generated and committed after a successful dependency resolution.
+- The Firestore Emulator integration suite is defined in CI and uses synthetic data. It does not emulate a production deployment or replace authenticated staging tests.
+- The Functions package lock is generated in CI and uploaded as a short-lived artifact pending review and commit to this branch.
 - No KnowledgeClaim, KnowledgeEntry, or ConditionMatrixRecord has been newly approved or made patient-eligible.
 - main was not changed, PR #71/#72 were not merged, and no GitHub permissions were changed.
 
@@ -61,21 +63,22 @@ Legacy KnowledgeEntry has no formal current-round credentialed reviewer-decision
 
 ## Hard blockers before Firebase cutover
 
-1. Select and verify the Firebase project ID and Firestore database region.
-2. Generate and commit the Functions package lockfile; then run Auth/Firestore/Functions Emulator Suite integration tests, including revoked tokens, cross-user isolation, create-only audit writes, and response privacy.
-3. Configure exact CORS origins, App Check, request rate limits, observability, least-privilege runtime identity, and budget alerts.
-4. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
-5. Define tenant-owned document paths and Firestore security rules; test cross-user access with the Firebase Emulator Suite. Current rules deny all client access.
-6. Port governed claims, reviewer credentials, decision history, source verification, and audit writes as server-only protected operations.
-7. Port each of the 15 Base44 function directories to authenticated server endpoints with explicit input schemas, idempotency, logging, rate limits, and authorization tests.
-8. Locate the authoritative implementations for create-checkout-session and delete-account; their matching source directories are absent from this repository snapshot.
-9. Port Drive, Sheets, Stripe, and AI Gateway integrations using server-side secrets and least-privilege scopes.
-10. Create a repeatable, checked, reversible migration for any approved data. Never promote pending, quarantined, or legacy material during import.
-11. Complete unit, integration, emulator security-rules, build, lint, type-check, and authenticated staging end-to-end tests before changing the production provider.
+1. Review and commit the generated Functions package lockfile; do not replace it with a hand-authored or partial lock.
+2. Select and verify the Firebase project ID and Firestore database region.
+3. Add Auth/Functions emulator tests for revocation-aware authentication and HTTPS response privacy.
+4. Configure exact CORS origins, App Check, request rate limits, observability, least-privilege runtime identity, and budget alerts.
+5. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
+6. Define tenant-owned document paths and Firestore security rules; test cross-user access with the Firebase Emulator Suite. Current rules deny all client access.
+7. Port governed claims, reviewer credentials, decision history, source verification, and audit writes as server-only protected operations.
+8. Port each of the 15 Base44 function directories to authenticated server endpoints with explicit input schemas, idempotency, logging, rate limits, and authorization tests.
+9. Locate the authoritative implementations for create-checkout-session and delete-account; their matching source directories are absent from this repository snapshot.
+10. Port Drive, Sheets, Stripe, and AI Gateway integrations using server-side secrets and least-privilege scopes.
+11. Create a repeatable, checked, reversible migration for any approved data. Never promote pending, quarantined, or legacy material during import.
+12. Complete unit, integration, emulator security-rules, build, lint, type-check, and authenticated staging end-to-end tests before changing the production provider.
 
 ## Preflight commands
 
     node scripts/firebase-migration-preflight.mjs
     node scripts/governance-boundary-preflight.mjs
 
-These source-level checks do not prove deployed Firebase security or replace the Firebase Emulator Suite and authenticated staging tests.
+These source-level checks do not prove deployed Firebase security or replace Firebase Emulator Suite and authenticated staging tests.
