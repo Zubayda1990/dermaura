@@ -1,6 +1,6 @@
 # Firebase migration — Phase 1 foundation
 
-**Status:** foundation only; no production cutover.  
+**Status:** foundation and Functions v2 source wrapper; no production cutover.  
 **Source baseline:** feat/firebase-migration-aistudio at e001923fa7860c82e6dc41bf65c5c79bba4052b7.  
 **Working branch:** feat/firebase-phase1-foundation.
 
@@ -17,38 +17,38 @@
 - Added a deterministic Firebase Problem Solver core with injected repository and audit ports; it reuses the existing decision policy without a Base44 or Firebase SDK dependency.
 - Added a Firestore Admin data adapter for user-owned profile/log subcollections, server-only knowledge/reviewer collections, and create-only append-only audit traces.
 - Added a Request/Response HTTP handler that checks Firebase ID-token revocation before reading the body, derives UID only from the verified token, ignores client-supplied identity fields, and caps request payloads.
+- Added a Firebase Functions v2 HTTPS wrapper that initializes Firebase Admin with platform Application Default Credentials and injects Auth and Firestore into the tested HTTP handler.
+- Isolated the Functions runtime dependencies from the frontend package and pinned the direct Firebase SDK versions.
+- Registered the Functions codebase and local Auth/Firestore/Functions emulator ports in firebase.json; the required Functions region is an explicit parameter with no guessed default.
+- Extended CI to audit and compile the isolated Functions package in addition to the existing application checks.
 - Added tests for unauthenticated requests, early safety gates, personal-context ownership, legacy-evidence exclusion, retrieval failure, audit-write failure, Firestore Admin query paths, append-only audit behavior, and HTTP identity/payload boundaries.
 
 ## Agent-runtime contract
 
-The current code-owned agent request flow and its migration contract are documented in [agent-runtime-contract.md](agent-runtime-contract.md). The new Firebase decision core follows the same policy gates and audit-release rules, but it is not wired to an HTTP endpoint or the live assistant.
+The current code-owned agent request flow and its migration contract are documented in [agent-runtime-contract.md](agent-runtime-contract.md). The Firebase decision core and Functions v2 endpoint follow those policy gates, but they are not connected to the live Assistant route.
 
 ## Firebase server HTTP handler
 
-- Added `firebase/core/firebaseProblemSolverHttpHandler.ts`, which verifies a Firebase bearer token with revocation checking before reading the request body.
-- The handler ignores client-supplied UID fields and passes only the verified token identity to the deterministic decision core.
-- It limits the JSON payload, rejects non-POST and malformed requests, and returns generic server errors without exposing internal exceptions.
-- The handler composes the Firestore Admin data port and deterministic agent service, but still requires an initialized Firebase Admin Auth and Firestore instance supplied by a trusted deployment wrapper.
-- It is not deployed and is not connected to the live Assistant route.
+- The framework-independent handler remains in `firebase/core/firebaseProblemSolverHttpHandler.ts`.
+- The deployed-platform adapter source is in `firebase/functions/src/index.ts`; it initializes Firebase Admin once and injects the Auth and Firestore SDK instances.
+- The endpoint is exported as `problemSolverAgent` through Firebase Functions v2 `onRequest`.
+- It ignores client-supplied UID fields, checks revoked Firebase ID tokens before reading the body, and preserves the 16 KiB input boundary.
+- The runtime requires `ZABELLA_FUNCTION_REGION`; this must match the actual Firestore database region.
+- CORS is disabled until the real application origin is known. Rate limiting, App Check, least-privilege runtime identity, and production monitoring still require implementation and verification.
+- The Functions package is isolated under `firebase/functions`; the Base44 frontend package is not changed by the server dependency additions.
+- The endpoint is not deployed and is not connected to the live Assistant route.
+
+See [functions-v2-entrypoint.md](functions-v2-entrypoint.md) for its runtime contract, setup, and remaining blockers.
 
 ## What has not been migrated
 
-- Firebase is not initialized by the running application.
-- Base44 remains the active backend and default provider.
-- Firebase Authentication, Firestore repositories, Cloud Functions, agent orchestration, Drive/Sheets, Stripe, and account deletion are not ported.
-- The HTTP handler and repository adapter still require a trusted Firebase Functions/Cloud Run deployment wrapper that initializes and injects Firebase Admin Auth and Firestore.
-- No Firebase Admin or Firebase Functions dependency, server runtime configuration, project ID, service identity, Emulator Suite, or deployment has been added.
-- No Firebase project or cloud resources have been connected, deployed, or populated.
-- No user or knowledge data has been copied.
+- Firebase is not the active backend. Base44 remains the live provider and the default provider.
+- No Firebase project ID, deployed endpoint, service identity, live Firebase resource, or production secret has been configured.
+- No Authentication or Firestore data has been migrated. No patient or knowledge records have been copied.
+- The Emulator Suite configuration is present, but no live emulator integration tests have been executed yet.
+- The isolated Functions package has pinned direct dependency versions; its package lockfile still needs to be generated and committed after a successful dependency resolution.
 - No KnowledgeClaim, KnowledgeEntry, or ConditionMatrixRecord has been newly approved or made patient-eligible.
-- main was not changed, PR #71/#72 were not merged, and no new GitHub permissions were granted.
-
-## Server-side agent port contracts
-
-- The deterministic decision core is described in [agent-runtime-contract.md](agent-runtime-contract.md).
-- The Firestore Admin query paths and append-only trace adapter are described in [firestore-agent-repository-contract.md](firestore-agent-repository-contract.md) and [firestore-admin-data-adapter.md](firestore-admin-data-adapter.md).
-- The HTTPS authentication and request boundary is described in [http-entrypoint-contract.md](http-entrypoint-contract.md).
-- These are tested server-side building blocks only. The live Assistant still calls Base44 and no Firebase deployment wrapper is registered.
+- main was not changed, PR #71/#72 were not merged, and no GitHub permissions were changed.
 
 ## Retrieval safety change
 
@@ -61,16 +61,17 @@ Legacy KnowledgeEntry has no formal current-round credentialed reviewer-decision
 
 ## Hard blockers before Firebase cutover
 
-1. Add the Firebase Functions/Cloud Run deployment wrapper and initialize Firebase Admin with the platform-managed service identity; configure functions source, region, timeouts, CORS, rate limits, and secrets without committing credentials.
-2. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
-2. Define tenant-owned document paths and Firestore security rules; test cross-user access with the Firebase Emulator Suite. Current rules deny all access.
-3. Port governed claims, reviewer credentials, decision history, source verification, and audit writes as server-only protected operations.
-4. Port each of the 15 Base44 function directories to authenticated server endpoints with explicit input schemas, idempotency, logging, rate limits, and authorization tests.
-5. Locate the authoritative implementations for create-checkout-session and delete-account; their matching source directories are absent from this repository snapshot.
-6. Port the deterministic decision gateway and zabella_code_problem_solver contract without browser secrets or direct model-to-database access.
-7. Replace Drive, Sheets, Stripe, and AI Gateway integrations using server-side secrets and least-privilege scopes.
-8. Create a repeatable, checked, reversible migration for any approved data. Never promote pending, quarantined, or legacy material during import.
-9. Complete unit, integration, emulator security-rules, build, lint, type-check, and authenticated staging end-to-end tests before changing the production provider.
+1. Select and verify the Firebase project ID and Firestore database region.
+2. Generate and commit the Functions package lockfile; then run Auth/Firestore/Functions Emulator Suite integration tests, including revoked tokens, cross-user isolation, create-only audit writes, and response privacy.
+3. Configure exact CORS origins, App Check, request rate limits, observability, least-privilege runtime identity, and budget alerts.
+4. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
+5. Define tenant-owned document paths and Firestore security rules; test cross-user access with the Firebase Emulator Suite. Current rules deny all client access.
+6. Port governed claims, reviewer credentials, decision history, source verification, and audit writes as server-only protected operations.
+7. Port each of the 15 Base44 function directories to authenticated server endpoints with explicit input schemas, idempotency, logging, rate limits, and authorization tests.
+8. Locate the authoritative implementations for create-checkout-session and delete-account; their matching source directories are absent from this repository snapshot.
+9. Port Drive, Sheets, Stripe, and AI Gateway integrations using server-side secrets and least-privilege scopes.
+10. Create a repeatable, checked, reversible migration for any approved data. Never promote pending, quarantined, or legacy material during import.
+11. Complete unit, integration, emulator security-rules, build, lint, type-check, and authenticated staging end-to-end tests before changing the production provider.
 
 ## Preflight commands
 

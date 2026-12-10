@@ -28,11 +28,23 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install locked dependencies
+      - name: Install locked frontend dependencies
         run: npm ci
 
-      - name: Audit dependencies
+      - name: Audit frontend dependencies
         run: npm audit --audit-level=moderate
+
+      - name: Install isolated Firebase Functions dependencies
+        working-directory: firebase/functions
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Audit Firebase Functions dependencies
+        working-directory: firebase/functions
+        run: npm audit --audit-level=moderate
+
+      - name: Build Firebase Functions v2 package
+        working-directory: firebase/functions
+        run: npm run build
 
       - name: Validate Firebase configuration and deny-all rules
         run: npm run test:migration-preflight
@@ -60,5 +72,5 @@ jobs:
       - name: Type-check changed patient retrieval functions
         run: deno check --no-config --no-lock base44/shared/firebaseIdentityPolicy.ts firebase/core/firebaseProblemSolverService.ts firebase/core/firestoreProblemSolverDependencies.ts firebase/core/firestoreAdminProblemSolverDataPort.ts firebase/core/firebaseProblemSolverHttpHandler.ts base44/functions/getGovernedKnowledge/eligibility.ts base44/functions/getReviewedKnowledge/entry.ts base44/functions/getClinicalEvidence/entry.ts
 
-      - name: Build production bundle
+      - name: Build production frontend bundle
         run: npm run build
