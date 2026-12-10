@@ -20,7 +20,7 @@ export function resolveBackendProvider(value) {
 
   if (!BACKEND_PROVIDERS.includes(provider)) {
     throw new Error(
-      \`Unsupported backend provider "\${provider}". Expected one of: \${BACKEND_PROVIDERS.join(', ')}.\`,
+      `Unsupported backend provider "${provider}". Expected one of: ${BACKEND_PROVIDERS.join(', ')}.`,
     );
   }
 
