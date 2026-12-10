@@ -90,7 +90,7 @@ export default function KnowledgeLibrary() {
 
   useEffect(() => {
     if (authChecked && !isLoadingAuth && !isAuthenticated) {
-      base44.auth.redirectToLogin(window.location.href);
+      authService.redirectToLogin(window.location.href);
     }
   }, [authChecked, isLoadingAuth, isAuthenticated]);
 
