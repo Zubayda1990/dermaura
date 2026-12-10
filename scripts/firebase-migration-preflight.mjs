@@ -14,7 +14,7 @@ assert.equal(resolveBackendProvider(' FIREBASE '), 'firebase');
 assert.throws(() => resolveBackendProvider('unknown-backend'), /Unsupported backend provider/);
 
 const validEnv = Object.fromEntries(
-  Object.values(FIREBASE_CONFIG_ENV_KEYS).map((key) => [key, \`test-\${key.toLowerCase()}\`]),
+  Object.values(FIREBASE_CONFIG_ENV_KEYS).map((key) => [key, `test-${key.toLowerCase()}`]),
 );
 const configured = inspectFirebaseEnvironment(validEnv);
 assert.equal(configured.isConfigured, true);
