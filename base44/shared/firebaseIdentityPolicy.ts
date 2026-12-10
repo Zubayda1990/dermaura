@@ -41,11 +41,13 @@ const isTimestamp = (value: unknown): value is number =>
 function readAuthorizationHeader(request: FirebaseRequestLike): string | null {
   const headers = request?.headers;
   if (!headers) return null;
-  if ("get" in headers && typeof headers.get === "function") {
-    return headers.get("authorization");
+  const getHeader = (headers as { get?: unknown }).get;
+  if (typeof getHeader === "function") {
+    return (getHeader as (name: string) => string | null).call(headers, "authorization");
   }
-  const key = Object.keys(headers).find((name) => name.toLowerCase() === "authorization");
-  const value = key ? headers[key] : null;
+  const record = headers as Record<string, unknown>;
+  const key = Object.keys(record).find((name) => name.toLowerCase() === "authorization");
+  const value = key ? record[key] : null;
   return typeof value === "string" ? value : null;
 }
 
