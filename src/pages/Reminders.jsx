@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Sun, Droplets, UtensilsCrossed, Thermometer, LogIn, Loader2, Bell, BellOff, Moon, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ReminderCard from "@/components/reminders/ReminderCard";
@@ -33,11 +34,11 @@ export default function Reminders() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const ok = await base44.auth.isAuthenticated();
+      const ok = await authService.isAuthenticated();
       if (!alive) return;
       setAuthed(ok);
       if (!ok) return;
-      const me = await base44.auth.me();
+      const me = await authService.me();
       const page = await base44.entities.CareReminder.filter({ created_by_id: me.id }, { limit: 1 });
       const existing = (page.items || page || [])[0];
       const rec = existing || (await base44.entities.CareReminder.create({ ...DEFAULT_SETTINGS, last_fired: {}, started_at: new Date().toISOString() }));

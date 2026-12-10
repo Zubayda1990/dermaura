@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useLanguage } from "@/lib/LanguageContext";
+import { authService } from "@/lib/authService";
 
 export default function ForgotPassword() {
   const { t, isRTL } = useLanguage();
@@ -18,7 +18,7 @@ export default function ForgotPassword() {
     e.preventDefault();
     setLoading(true);
     try {
-      await base44.auth.resetPasswordRequest(email);
+      await authService.resetPasswordRequest(email);
     } catch {
       // Always show success regardless
     } finally {

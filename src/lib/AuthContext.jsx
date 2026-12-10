@@ -1,8 +1,8 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { clearFlowSession } from '@/lib/profileSession';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { authService } from "@/lib/authService";
 
 const AuthContext = createContext(null);
 
@@ -94,7 +94,7 @@ export const AuthProvider = ({ children }) => {
     try {
       // Now check if the user is authenticated
       setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
+      const currentUser = await authService.me();
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsLoadingAuth(false);
@@ -123,10 +123,10 @@ export const AuthProvider = ({ children }) => {
     
     if (shouldRedirect) {
       // Use the SDK's logout method which handles token cleanup and redirect
-      base44.auth.logout(window.location.href);
+      authService.logout(window.location.href);
     } else {
       // Just remove the token without redirect
-      base44.auth.logout();
+      authService.logout();
     }
   };
 

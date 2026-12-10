@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Loader2, Lock, ShieldAlert } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -42,7 +43,7 @@ export default function ReviewerReadiness() {
 
   useEffect(() => {
     if (authChecked && !isLoadingAuth && !isAuthenticated) {
-      base44.auth.redirectToLogin(window.location.href);
+      authService.redirectToLogin(window.location.href);
     }
   }, [authChecked, isLoadingAuth, isAuthenticated]);
 

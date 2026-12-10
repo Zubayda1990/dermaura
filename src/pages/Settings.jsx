@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Sun, Moon, Monitor, Trash2, Loader2, AlertTriang
 import BrandLogo from "@/components/BrandLogo";
 import { Button } from "@/components/ui/button";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -40,7 +41,7 @@ export default function Settings() {
       await base44.functions.invoke("delete-account", {});
       // Real backend deletion succeeded — clear session and go to login.
       try {
-        await base44.auth.logout("/login");
+        await authService.logout("/login");
       } catch {}
       window.location.href = "/login";
     } catch (e) {

@@ -7,6 +7,8 @@
 ## Completed in this branch
 
 - Added a pure, testable validator for Firebase web-app configuration.
+- Centralized all client-side Base44 authentication calls behind `src/lib/authService.js`; the current adapter remains Base44-only, so login/session behavior is unchanged while a Firebase adapter is prepared.
+- Added adapter contract tests and an auth-facade preflight that checks source files for direct client-side Base44 auth calls.
 - Added a backend-provider value validator; the live app is not wired to switch providers.
 - Added Firebase CLI configuration and deny-all Firestore and Storage rules.
 - Added a dependency-free Firebase migration preflight and an inventory of the 37 Base44 entity schemas and 15 backend function directories.

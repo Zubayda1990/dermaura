@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +10,7 @@ import GoogleIcon from "@/components/GoogleIcon";
 import { toast } from "@/components/ui/use-toast";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import { useLanguage } from "@/lib/LanguageContext";
+import { authService } from "@/lib/authService";
 
 export default function Register() {
   const { t } = useLanguage();
@@ -31,7 +31,7 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
+      await authService.register({ email, password });
       setShowOtp(true);
     } catch (err) {
       setError(err.message || t("auth.registrationFailed"));
@@ -44,9 +44,9 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      const result = await base44.auth.verifyOtp({ email, otpCode });
+      const result = await authService.verifyOtp({ email, otpCode });
       if (result?.access_token) {
-        base44.auth.setToken(result.access_token);
+        authService.setToken(result.access_token);
       }
       window.location.href = safeReturnTo();
     } catch (err) {
@@ -59,7 +59,7 @@ export default function Register() {
   const handleResend = async () => {
     setError("");
     try {
-      await base44.auth.resendOtp(email);
+      await authService.resendOtp(email);
       toast({
         title: t("auth.codeSent"),
         description: t("auth.codeSentDesc"),
@@ -70,7 +70,7 @@ export default function Register() {
   };
 
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", safeReturnTo());
+    authService.loginWithProvider("google", safeReturnTo());
   };
 
   if (showOtp) {

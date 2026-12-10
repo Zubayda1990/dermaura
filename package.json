@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "audit": "npm audit --audit-level=moderate",
     "test:migration-preflight": "node scripts/firebase-migration-preflight.mjs",
-    "test:governance-preflight": "node scripts/governance-boundary-preflight.mjs"
+    "test:governance-preflight": "node scripts/governance-boundary-preflight.mjs",
+    "test:auth-facade-preflight": "node scripts/auth-facade-preflight.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.65",

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { AlertCircle, Loader2, RefreshCw, UserRound, FlaskConical, ShieldCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import { useLanguage } from "@/lib/LanguageContext";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import PullToRefresh from "@/components/PullToRefresh";
@@ -23,7 +24,7 @@ export default function Dashboard() {
   const load = useCallback(async () => {
     setLoadError(false);
     try {
-      const me = await base44.auth.me();
+      const me = await authService.me();
       setUser(me);
       const list = await base44.entities.SkinProfile.filter(
         { created_by_id: me.id },

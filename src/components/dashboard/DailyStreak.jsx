@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Flame, Sun, Moon, Check, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import { useLanguage } from "@/lib/LanguageContext";
 import { useToast } from "@/components/ui/use-toast";
 import { useRoutineReminder } from "@/hooks/useRoutineReminder";
@@ -36,7 +37,7 @@ export default function DailyStreak() {
       }
       if (!p) {
         try {
-          const me = await base44.auth.me();
+          const me = await authService.me();
           const list = await base44.entities.SkinProfile.filter(
             { created_by_id: me.id },
             "-created_date",

@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { Activity, Plus, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import { useLanguage } from "@/lib/LanguageContext";
 
 const CHART_COLORS = [
@@ -51,7 +52,7 @@ export default function SymptomProgress() {
   useEffect(() => {
     (async () => {
       try {
-        const me = await base44.auth.me();
+        const me = await authService.me();
         setUser(me);
         await load(me.id);
       } catch {

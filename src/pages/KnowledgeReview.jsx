@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ClipboardCheck, ClipboardList, Loader2, Lock, UserCheck } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { authService } from "@/lib/authService";
 import { useAuth } from "@/lib/AuthContext";
 import { useLanguage } from "@/lib/LanguageContext";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -73,7 +74,7 @@ export default function KnowledgeReview() {
 
   useEffect(() => {
     if (authChecked && !isLoadingAuth && !isAuthenticated) {
-      base44.auth.redirectToLogin(window.location.href);
+      authService.redirectToLogin(window.location.href);
     }
   }, [authChecked, isLoadingAuth, isAuthenticated]);
 

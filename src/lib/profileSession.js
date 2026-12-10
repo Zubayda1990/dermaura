@@ -4,6 +4,7 @@
 
 import { base44 } from "@/api/base44Client";
 
+import { authService } from "@/lib/authService";
 export function getProfileId() {
   try {
     return sessionStorage.getItem("profileId");
@@ -36,7 +37,7 @@ let cachedUserId;
 async function currentUserId() {
   if (cachedUserId !== undefined) return cachedUserId;
   try {
-    const me = await base44.auth.me();
+    const me = await authService.me();
     cachedUserId = me?.id || null;
   } catch {
     cachedUserId = null;

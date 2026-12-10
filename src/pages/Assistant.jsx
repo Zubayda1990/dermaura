@@ -12,7 +12,6 @@ import {
   GitBranch,
   AlertCircle,
 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
 import BrandLogo from "@/components/BrandLogo";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ChatMessage from "@/components/assistant/ChatMessage";
@@ -20,6 +19,7 @@ import ChatComposer from "@/components/assistant/ChatComposer";
 import { useLanguage } from "@/lib/LanguageContext";
 import { goBack } from "@/lib/navBack";
 import { runLiveAgent } from "@/lib/agentLiveRun";
+import { authService } from "@/lib/authService";
 
 export default function Assistant() {
   const { lang, isRTL } = useLanguage();
@@ -47,7 +47,7 @@ export default function Assistant() {
     let alive = true;
     (async () => {
       try {
-        const ok = await base44.auth.isAuthenticated();
+        const ok = await authService.isAuthenticated();
         if (alive) setAuthed(Boolean(ok));
       } catch {
         if (alive) setAuthed(false);
