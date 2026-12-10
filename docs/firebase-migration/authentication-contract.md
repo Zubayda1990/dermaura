@@ -13,7 +13,7 @@ All browser-side authentication method calls are routed through `src/lib/authSer
 - `resetPasswordRequest(email)` and `resetPassword({ resetToken, newPassword })`: password recovery.
 - `logout(returnTo?)` and `redirectToLogin(returnTo)`: session termination and login navigation.
 
-## Firebase blockers
+## Firebase server-side identity boundary\n\nThe framework-independent, fail-closed identity policy is documented in [firebase-server-identity.md](firebase-server-identity.md). It requires a production adapter to use Firebase Admin token verification with revocation checking; the policy is not deployed or used to switch the app.\n\n## Firebase blockers
 
 Firebase Authentication cannot be enabled by changing a frontend provider flag alone:
 

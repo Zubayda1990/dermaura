@@ -58,7 +58,7 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check changed patient retrieval functions
-        run: deno check --no-config --no-lock base44/functions/getReviewedKnowledge/entry.ts base44/functions/getClinicalEvidence/entry.ts
+        run: deno check --no-config --no-lock base44/shared/firebaseIdentityPolicy.ts base44/functions/getReviewedKnowledge/entry.ts base44/functions/getClinicalEvidence/entry.ts
 
       - name: Build production bundle
         run: npm run build
