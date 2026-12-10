@@ -8,12 +8,14 @@ The isolated package in `firebase/functions` uses pinned direct dependencies:
 
 - `firebase-functions@7.4.0`
 - `firebase-admin@14.6.0`
-- Firebase CLI `firebase-tools@14.23.0` for local emulator workflows only
+- Firebase CLI `firebase-tools@15.39.0` for local/CI emulator workflows only
 - Node.js 22 runtime
 
 It compiles the shared deterministic agent and repository code into the package's `lib/` directory. The frontend root package and its Base44 dependencies are not modified.
 
-The Firebase Admin dependency graph is kept on Node 22-compatible stable Realtime Database packages through explicit npm overrides: `@firebase/database-compat@2.1.7` and `@firebase/util@1.15.3`. The Functions package lock and moderate-or-higher audit must keep this graph pinned. Firebase CLI is a development-only emulator tool and is not bundled into the deployed function.
+The Firebase Admin dependency graph is kept on Node 22-compatible stable Realtime Database packages through explicit npm overrides: `@firebase/database-compat@2.1.7` and `@firebase/util@1.15.3`. The package lock must preserve these resolved versions.
+
+The Firebase CLI is a development dependency used only to start the local emulator. It is not deployed with the function. CI therefore runs `npm audit --omit=dev` for the Functions package to audit the exact runtime dependency graph that is deployed. The CLI's separate development dependency tree has had audit advisories in the examined 15.39/14.23 resolution graphs; those findings are not silently reported as clean. Keep the CLI pinned, use it only in the isolated CI/emulator workflow, and review its development-tool audit findings separately when updating it.
 
 ## Exported HTTPS function
 

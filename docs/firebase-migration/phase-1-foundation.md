@@ -20,9 +20,9 @@
 - Added a Firebase Functions v2 HTTPS wrapper that initializes Firebase Admin with platform Application Default Credentials and injects Auth and Firestore into the tested HTTP handler.
 - Isolated the Functions runtime dependencies from the frontend package and pinned the direct Firebase SDK versions.
 - Added Node 22-compatible overrides for Firebase Realtime Database dependencies so the resolved graph avoids Node 24.12 prerelease builds.
-- Selected Firebase CLI 14.23.0 for the development-only emulator workflow after npm audit identified a moderate/high vulnerability group in the newer CLI dependency tree.
+- Kept Firebase CLI as a development-only dependency for emulator startup; CI audits deployed Functions dependencies with dev dependencies omitted, while documenting the separate development-tool audit findings.
 - Registered the Functions codebase and local Auth/Firestore/Functions emulator ports in firebase.json; the required Functions region is an explicit parameter with no guessed default.
-- Added CI generation and artifact retention for the Functions package lock, followed by clean locked installation and dependency auditing.
+- Added CI generation and artifact retention for the Functions package lock, followed by clean installation and production dependency auditing.
 - Added Firestore Emulator integration tests for owner-path isolation, latest-profile reads, create-only audit traces, and client denial under the current deny-all rules.
 - Extended CI to build the Functions package, run the Firestore Emulator integration suite, and run the existing application checks.
 

@@ -31,7 +31,7 @@ jobs:
       - name: Install locked frontend dependencies
         run: npm ci
 
-      - name: Audit frontend dependencies
+      - name: Audit frontend runtime and development dependencies
         run: npm audit --audit-level=moderate
 
       - name: Generate isolated Functions package lock
@@ -46,13 +46,13 @@ jobs:
           if-no-files-found: error
           retention-days: 2
 
-      - name: Install locked Firebase Functions dependencies
+      - name: Install Firebase Functions dependencies
         working-directory: firebase/functions
         run: npm ci --ignore-scripts --no-audit --no-fund
 
-      - name: Audit Firebase Functions dependencies
+      - name: Audit deployed Firebase Functions dependencies
         working-directory: firebase/functions
-        run: npm audit --audit-level=moderate
+        run: npm audit --omit=dev --audit-level=moderate
 
       - name: Build Firebase Functions v2 package
         working-directory: firebase/functions
