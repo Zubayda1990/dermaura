@@ -4,51 +4,48 @@
 **Source baseline:** feat/firebase-migration-aistudio at e001923fa7860c82e6dc41bf65c5c79bba4052b7.  
 **Working branch:** feat/firebase-phase1-foundation.
 
-## What this phase changes
+## Completed in this branch
 
-- Adds a pure, testable validator for Firebase web-app configuration.
-- Adds a backend-provider value validator; the live app is not yet wired to switch providers.
-- Adds Firebase CLI configuration and deny-all Firestore and Storage rules.
-- Adds a dependency-free Node preflight check and a repository inventory.
+- Added a pure, testable validator for Firebase web-app configuration.
+- Added a backend-provider value validator; the live app is not wired to switch providers.
+- Added Firebase CLI configuration and deny-all Firestore and Storage rules.
+- Added a dependency-free Firebase migration preflight and an inventory of the 37 Base44 entity schemas and 15 backend function directories.
+- Hardened patient retrieval so the legacy KnowledgeEntry collection is no longer released through getReviewedKnowledge or getClinicalEvidence.
 
-## What this phase does not change
+## What has not been migrated
 
-- It does not initialize Firebase in the running app.
-- It does not replace Base44 authentication, entities, serverless functions, or agent runtime.
-- It does not connect a Firebase project, create cloud resources, deploy rules, or migrate user data.
-- It does not make KnowledgeClaim, KnowledgeEntry, or ConditionMatrixRecord eligible for retrieval.
-- It does not alter main, merge PR #71/#72, or grant additional GitHub permissions.
+- Firebase is not initialized by the running application.
+- Base44 remains the active backend and default provider.
+- Firebase Authentication, Firestore repositories, Cloud Functions, agent runtime, Drive/Sheets, Stripe, and account deletion are not ported.
+- No Firebase project or cloud resources have been connected, deployed, or populated.
+- No user or knowledge data has been copied.
+- No KnowledgeClaim, KnowledgeEntry, or ConditionMatrixRecord has been newly approved or made patient-eligible.
+- main was not changed, PR #71/#72 were not merged, and no new GitHub permissions were granted.
 
-## Configuration contract
+## Retrieval safety change
 
-The firebase.env.example file contains the public Firebase web-app configuration keys. These identifiers are not server secrets. Never put a service-account private key, Gemini API key, or other server credential into a VITE_* variable.
+Legacy KnowledgeEntry has no formal current-round credentialed reviewer-decision ledger linked to an approved KnowledgeClaim. Therefore source-title matching, a verified source identity, a page locator, or an old review_status value cannot authorize patient release.
 
-The provider validator accepts base44 or firebase and defaults an empty value to base44. This helper is not connected to application startup yet. Do not switch the app to Firebase until all gates below pass.
+- getReviewedKnowledge now returns an empty entries array for authenticated users.
+- getClinicalEvidence now returns selector options from legacy ClinicalEntry only and an empty advice-grade entries array.
+- getGovernedKnowledge remains the sole patient-facing knowledge retrieval gate for KnowledgeClaim and continues to require the current credential/evidence review checks.
+- Personalized analysis stops before the LLM when no reviewed clinical rows match. This intentionally withholds personalized output until an appropriate reviewed clinical-row model exists.
 
-## Migration gates before any patient-facing cutover
+## Hard blockers before Firebase cutover
 
-1. **Identity and access:** implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity. Never trust a role, user id, reviewer name, or credential sent by the browser.
-2. **Tenant isolation:** define owner-scoped document paths and Firestore rules; test cross-user reads/writes with the Firebase Emulator Suite. Current rules intentionally deny all access.
-3. **Governed data:** migrate schemas and protected writes. Reviewer credentials, claim review decisions, review logs, source verification, approval status, and audit events must remain server-only and auditable.
-4. **Retrieval:** port getGovernedKnowledge eligibility and central answer gates before patient-facing retrieval. Legacy KnowledgeEntry and unreviewed ClinicalEntry must remain excluded under AGENTS.md.
-5. **Functions:** port each Base44 function to authenticated Cloud Functions or Cloud Run endpoints with input schemas, idempotency, logging, rate limits, and authorization tests.
-6. **Agent:** port the deterministic decision gateway and zabella_code_problem_solver contract. No browser-side API key, direct model-to-database access, Drive search, or unreviewed evidence retrieval.
-7. **External services:** replace Google Drive, Sheets, Stripe, and other integrations with server-side secrets and least-privilege scopes. Preserve restricted Drive intake.
-8. **Data migration:** use a reviewed, repeatable migration with counts, checksums, quarantine rules, dry-run, rollback, and no silent approval promotion.
-9. **Verification:** run unit, integration, security-rules emulator, build, lint, type checks, and authenticated end-to-end tests on staging before changing the production provider.
+1. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
+2. Define tenant-owned document paths and Firestore security rules; test cross-user access with the Firebase Emulator Suite. Current rules deny all access.
+3. Port governed claims, reviewer credentials, decision history, source verification, and audit writes as server-only protected operations.
+4. Port each of the 15 Base44 function directories to authenticated server endpoints with explicit input schemas, idempotency, logging, rate limits, and authorization tests.
+5. Locate the authoritative implementations for create-checkout-session and delete-account; their matching source directories are absent from this repository snapshot.
+6. Port the deterministic decision gateway and zabella_code_problem_solver contract without browser secrets or direct model-to-database access.
+7. Replace Drive, Sheets, Stripe, and AI Gateway integrations using server-side secrets and least-privilege scopes.
+8. Create a repeatable, checked, reversible migration for any approved data. Never promote pending, quarantined, or legacy material during import.
+9. Complete unit, integration, emulator security-rules, build, lint, type-check, and authenticated staging end-to-end tests before changing the production provider.
 
-## Current hard blockers
+## Preflight commands
 
-- src/api/base44Client.js creates the Base44 SDK client directly; src/lib/AuthContext.jsx calls Base44 public-settings and auth endpoints.
-- The frontend directly references 22 Base44 entity types.
-- There are 15 Base44 function directories. Browser invocation sites also refer to create-checkout-session and delete-account, for which no matching source directory exists in this snapshot. Locate their authoritative implementation before porting.
-- Base44 managed agent/AI Gateway and Drive/Sheets integrations have no drop-in Firebase equivalent in this repository.
-- AGENTS.md records a known governance discrepancy: getReviewedKnowledge and getClinicalEvidence must be re-audited so legacy KnowledgeEntry is not released based only on status/source title/page locator without the formal current-round credentialed decision ledger.
+    node scripts/firebase-migration-preflight.mjs
+    node scripts/governance-boundary-preflight.mjs
 
-## Preflight
-
-Run:
-
-    npm run test:migration-preflight
-
-This validates configuration parsing and the deny-all baseline. It does not prove deployed Firebase security or replace emulator tests.
+These source-level checks do not prove deployed Firebase security or replace the Firebase Emulator Suite and authenticated staging tests.

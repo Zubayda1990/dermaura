@@ -30,10 +30,11 @@ describe("ConditionMatrixRecord governance boundary", () => {
     expect(schema.properties.raw_matrix_record_json.type).toBe("string");
   });
 
-  it("does not expose the new matrix table through patient-facing clinical retrieval", () => {
+  it("does not expose the new matrix table or legacy KnowledgeEntry through patient-facing clinical retrieval", () => {
     expect(clinicalRetrieval).not.toContain("ConditionMatrixRecord");
-    expect(clinicalRetrieval).toContain("KnowledgeEntry.list");
-    expect(clinicalRetrieval).toContain('GOVERNED_STATUSES = ["approved", "conditional"]');
+    expect(clinicalRetrieval).not.toContain("KnowledgeEntry.list");
+    expect(clinicalRetrieval).toContain("ClinicalEntry.list");
+    expect(clinicalRetrieval).toContain('decision: "NO_GOVERNED_CLINICAL_ROW"');
     expect(analysis).toContain("No reviewed clinical evidence is available for this selection.");
   });
 });
