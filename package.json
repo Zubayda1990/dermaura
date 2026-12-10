@@ -12,7 +12,8 @@
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "vite preview",
     "audit": "npm audit --audit-level=moderate",
-    "test:migration-preflight": "node scripts/firebase-migration-preflight.mjs"
+    "test:migration-preflight": "node scripts/firebase-migration-preflight.mjs",
+    "test:governance-preflight": "node scripts/governance-boundary-preflight.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.65",
