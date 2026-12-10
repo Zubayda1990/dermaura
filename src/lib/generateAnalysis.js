@@ -236,10 +236,9 @@ export async function generateAnalysis({ profileData, imageUrl = null, lang = "e
     );
   }
 
-  // Only approved/conditional knowledge entries with traceable pages and
-  // explicitly internally verified source identity are returned here.
-  // Retrieved references may inform limited educational rationale, but the
-  // reviewed clinical record remains required for a personalized routine.
+  // Legacy KnowledgeEntry records are currently held out because they lack a
+  // current-round credentialed decision ledger linked to an approved claim.
+  // The endpoint returns an empty list until that formal linkage is available.
   const reviewedKnowledgeResponse = await base44.functions.invoke("getReviewedKnowledge", {});
   const knowledgeEntries = functionEntries(reviewedKnowledgeResponse);
   const knowledgeContext = buildKnowledgeContext(
