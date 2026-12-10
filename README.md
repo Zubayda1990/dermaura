@@ -55,6 +55,12 @@ The patient-facing orchestration path has no web search, Drive search, or direct
 
 A successful unit-test or build run is not a substitute for fresh authenticated live-agent verification. Historical evaluation runs do not certify a later code version. Repository-wide TypeScript diagnostics are tracked separately from the blocking build and test checks.
 
+## Firebase migration status
+
+The repository is in a staged migration foundation phase. Base44 remains the active backend. Firebase is not initialized by the application, and no production data or cloud resources have been migrated. The initial Firestore and Storage rules intentionally deny all client access until collection-level authorization and governance policies are implemented and tested. See the Firebase migration foundation and inventory documents under docs/firebase-migration/.
+
+Run `npm run test:migration-preflight` to validate the migration configuration and fail-closed rules baseline. This preflight does not prove deployed Firebase security or replace emulator tests.
+
 ## Local development
 
 ```bash

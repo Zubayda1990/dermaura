@@ -11,7 +11,8 @@
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "vite preview",
-    "audit": "npm audit --audit-level=moderate"
+    "audit": "npm audit --audit-level=moderate",
+    "test:migration-preflight": "node scripts/firebase-migration-preflight.mjs"
   },
   "dependencies": {
     "@base44/sdk": "^0.8.65",

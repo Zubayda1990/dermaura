@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Migration safety baseline: deny all client access until file ownership,
+    // upload validation, retention, and access policies are reviewed.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
