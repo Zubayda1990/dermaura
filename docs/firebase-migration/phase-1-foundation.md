@@ -21,6 +21,14 @@
 
 The current code-owned agent request flow and its migration contract are documented in [agent-runtime-contract.md](agent-runtime-contract.md). The new Firebase decision core follows the same policy gates and audit-release rules, but it is not wired to an HTTP endpoint or the live assistant.
 
+## Firebase server HTTP handler
+
+- Added `firebase/core/firebaseProblemSolverHttpHandler.ts`, which verifies a Firebase bearer token with revocation checking before reading the request body.
+- The handler ignores client-supplied UID fields and passes only the verified token identity to the deterministic decision core.
+- It limits the JSON payload, rejects non-POST and malformed requests, and returns generic server errors without exposing internal exceptions.
+- The handler composes the Firestore Admin data port and deterministic agent service, but still requires an initialized Firebase Admin Auth and Firestore instance supplied by a trusted deployment wrapper.
+- It is not deployed and is not connected to the live Assistant route.
+
 ## What has not been migrated
 
 - Firebase is not initialized by the running application.
