@@ -14,7 +14,7 @@
 - Added a dependency-free Firebase migration preflight and an inventory of the 37 Base44 entity schemas and 15 backend function directories.
 - Hardened patient retrieval so the legacy KnowledgeEntry collection is no longer released through getReviewedKnowledge or getClinicalEvidence.
 
-## What has not been migrated
+## Agent-runtime contract\n\nThe current code-owned agent request flow and its migration contract are documented in [agent-runtime-contract.md](agent-runtime-contract.md). This document is based on the source files inspected and retains the one-tool, deterministic gateway, context ownership, governed evidence, and audit release-gate constraints.\n\n## What has not been migrated
 
 - Firebase is not initialized by the running application.
 - Base44 remains the active backend and default provider.
