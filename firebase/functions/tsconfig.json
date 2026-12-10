@@ -17,8 +17,11 @@
   "include": [
     "src/**/*.ts",
     "../core/**/*.ts",
-    "../../base44/shared/**/*.ts",
-    "../../base44/functions/getGovernedKnowledge/**/*.ts"
+    "../../base44/shared/firebaseIdentityPolicy.ts",
+    "../../base44/shared/problemSolverDecision.ts",
+    "../../base44/shared/reviewerCredentialPolicy.ts",
+    "../../base44/shared/knowledgeSourceIdentity.ts",
+    "../../base44/functions/getGovernedKnowledge/eligibility.ts"
   ],
   "exclude": ["node_modules", "lib"]
 }
