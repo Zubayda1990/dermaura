@@ -8,10 +8,12 @@ The isolated package in `firebase/functions` uses pinned direct dependencies:
 
 - `firebase-functions@7.4.0`
 - `firebase-admin@14.6.0`
-- Firebase CLI `firebase-tools@15.38.1` for local emulator workflows only
+- Firebase CLI `firebase-tools@15.39.0` for local emulator workflows only
 - Node.js 22 runtime
 
-The package overrides `@firebase/database-compat` to `2.1.7`, a release used by Firebase Admin's own compatible dependency line. This avoids resolving the newer Realtime Database compatibility package that produced a Node.js 24.12 engine warning in a Node.js 22 Functions build. The override must remain covered by the package lock and dependency audit.
+It compiles the shared deterministic agent and repository code into the package's `lib/` directory. The frontend root package and its Base44 dependencies are not modified.
+
+The Firebase Admin dependency graph is kept on Node 22-compatible stable Realtime Database packages through explicit npm overrides: `@firebase/database-compat@2.1.7` and `@firebase/util@1.15.3`. These are compatible with the published Firebase Admin 14.6 dependency line and avoid resolving the newer prerelease package versions that carry a Node 24.12 engine requirement. The lockfile and audit job must keep this graph pinned.
 
 ## Exported HTTPS function
 
@@ -48,7 +50,7 @@ These emulator tests do not prove deployed IAM, App Check, Firebase Auth revocat
 
 ## Still required before any deploy or frontend cutover
 
-- Review and commit the generated Functions package lockfile artifact.
+- Review and commit the generated Functions package lockfile.
 - Select and verify the Firebase project ID and Firestore region.
 - Add Auth/Functions emulator integration tests for revoked-token requests and HTTPS response privacy.
 - Configure exact CORS origins, App Check, request rate limits, observability, least-privilege runtime identity, and budget alerts.
