@@ -11,7 +11,7 @@ assert.doesNotMatch(clinical, /KnowledgeEntry\.list/);
 assert.match(reviewed, /entries:\s*\[\]/);
 assert.match(clinical, /entries:\s*\[\]/);
 assert.match(clinical, /ClinicalEntry\.list/);
-assert.match(clinical, /buildClinicalMetadataOptions\(legacyEntries\)/);
+assert.match(clinical, /buildClinicalMetadataOptions\(legacyEntries(?: as any\[\])?\)/);
 assert.match(governed, /hasCurrentVerifiedApproval\(/);
 assert.match(governed, /hasTraceableClaim\(claim, source\)/);
 assert.match(analysis, /No reviewed clinical evidence is available for this selection\./);

@@ -18,7 +18,7 @@ describe("legacy knowledge patient-release boundary", () => {
 
   it("keeps ClinicalEntry limited to selector labels", () => {
     expect(clinicalEvidence).toContain("ClinicalEntry.list");
-    expect(clinicalEvidence).toContain("buildClinicalMetadataOptions(legacyEntries)");
+    expect(clinicalEvidence).toContain("buildClinicalMetadataOptions(legacyEntries as any[])");
     expect(clinicalEvidence).toContain("legacy_clinical_entries_used_for_selector_labels_only: true");
     expect(clinicalEvidence).toContain('decision: "NO_GOVERNED_CLINICAL_ROW"');
   });
