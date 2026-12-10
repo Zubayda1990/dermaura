@@ -15,7 +15,9 @@
 - Hardened patient retrieval so the legacy KnowledgeEntry collection is no longer released through getReviewedKnowledge or getClinicalEvidence.
 - Added a framework-independent Firebase identity policy requiring a verified UID, revocation checking through the injected Admin verifier, and server-issued role claims.
 - Added a deterministic Firebase Problem Solver core with injected repository and audit ports; it reuses the existing decision policy without a Base44 or Firebase SDK dependency.
-- Added tests for unauthenticated requests, early safety gates, personal-context ownership, legacy-evidence exclusion, retrieval failure, and audit-write failure.
+- Added a Firestore Admin data adapter for user-owned profile/log subcollections, server-only knowledge/reviewer collections, and create-only append-only audit traces.
+- Added a Request/Response HTTP handler that checks Firebase ID-token revocation before reading the body, derives UID only from the verified token, ignores client-supplied identity fields, and caps request payloads.
+- Added tests for unauthenticated requests, early safety gates, personal-context ownership, legacy-evidence exclusion, retrieval failure, audit-write failure, Firestore Admin query paths, append-only audit behavior, and HTTP identity/payload boundaries.
 
 ## Agent-runtime contract
 
@@ -34,11 +36,19 @@ The current code-owned agent request flow and its migration contract are documen
 - Firebase is not initialized by the running application.
 - Base44 remains the active backend and default provider.
 - Firebase Authentication, Firestore repositories, Cloud Functions, agent orchestration, Drive/Sheets, Stripe, and account deletion are not ported.
-- The identity policy is not connected to Firebase Admin Auth; repository and audit ports have no production adapters.
+- The HTTP handler and repository adapter still require a trusted Firebase Functions/Cloud Run deployment wrapper that initializes and injects Firebase Admin Auth and Firestore.
+- No Firebase Admin or Firebase Functions dependency, server runtime configuration, project ID, service identity, Emulator Suite, or deployment has been added.
 - No Firebase project or cloud resources have been connected, deployed, or populated.
 - No user or knowledge data has been copied.
 - No KnowledgeClaim, KnowledgeEntry, or ConditionMatrixRecord has been newly approved or made patient-eligible.
 - main was not changed, PR #71/#72 were not merged, and no new GitHub permissions were granted.
+
+## Server-side agent port contracts
+
+- The deterministic decision core is described in [agent-runtime-contract.md](agent-runtime-contract.md).
+- The Firestore Admin query paths and append-only trace adapter are described in [firestore-agent-repository-contract.md](firestore-agent-repository-contract.md) and [firestore-admin-data-adapter.md](firestore-admin-data-adapter.md).
+- The HTTPS authentication and request boundary is described in [http-entrypoint-contract.md](http-entrypoint-contract.md).
+- These are tested server-side building blocks only. The live Assistant still calls Base44 and no Firebase deployment wrapper is registered.
 
 ## Retrieval safety change
 
@@ -51,7 +61,8 @@ Legacy KnowledgeEntry has no formal current-round credentialed reviewer-decision
 
 ## Hard blockers before Firebase cutover
 
-1. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
+1. Add the Firebase Functions/Cloud Run deployment wrapper and initialize Firebase Admin with the platform-managed service identity; configure functions source, region, timeouts, CORS, rate limits, and secrets without committing credentials.
+2. Implement Firebase Authentication, role claims, session lifecycle, account deletion, MFA/step-up where required, and server-derived identity.
 2. Define tenant-owned document paths and Firestore security rules; test cross-user access with the Firebase Emulator Suite. Current rules deny all access.
 3. Port governed claims, reviewer credentials, decision history, source verification, and audit writes as server-only protected operations.
 4. Port each of the 15 Base44 function directories to authenticated server endpoints with explicit input schemas, idempotency, logging, rate limits, and authorization tests.
