@@ -9,7 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:emulator": "node --test test/firestore-admin-emulator.test.mjs"
+    "test:emulator": "node --test test/firestore-admin-emulator.test.mjs test/problem-solver-function-emulator.test.mjs"
   },
   "dependencies": {
     "firebase-admin": "14.6.0",

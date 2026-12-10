@@ -17,7 +17,7 @@ jobs:
   validate:
     name: Unit tests, lint, type checks, emulator integration, and build
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -58,8 +58,11 @@ jobs:
         working-directory: firebase/functions
         run: npm run build
 
-      - name: Run Firestore Admin and security-rules emulator integration tests
-        run: ./firebase/functions/node_modules/.bin/firebase emulators:exec --config firebase.json --only firestore --project demo-zabella "npm --prefix firebase/functions run test:emulator"
+      - name: Run Auth, Firestore, and Functions emulator integration tests
+        run: |
+          printf 'ZABELLA_FUNCTION_REGION=us-central1\n' > firebase/functions/.env.demo-zabella
+          trap 'rm -f firebase/functions/.env.demo-zabella' EXIT
+          ./firebase/functions/node_modules/.bin/firebase emulators:exec --config firebase.json --only auth,firestore,functions --project demo-zabella "npm --prefix firebase/functions run test:emulator"
 
       - name: Validate Firebase configuration and deny-all rules
         run: npm run test:migration-preflight

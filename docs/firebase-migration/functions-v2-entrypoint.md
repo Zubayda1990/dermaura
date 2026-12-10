@@ -1,6 +1,6 @@
 # Firebase Functions v2 entrypoint
 
-**Status:** source wrapper, dependency lock generation, and Firestore Emulator integration checks are configured on the migration feature branch. No Firebase project has been selected, and nothing has been deployed.
+**Status:** source wrapper with Auth, Firestore, and Functions Emulator integration tests configured on the migration feature branch. No Firebase project has been selected, and nothing has been deployed.
 
 ## Runtime package
 
@@ -39,24 +39,27 @@ The HTTP core continues to enforce POST-only requests, a 16 KiB body limit, revo
 
 ## Emulator tests
 
-The CI workflow generates and uploads the isolated Functions package lock, then uses `npm ci` against that exact lock during the job. It starts the Firestore Emulator with a demo project ID and runs integration tests against synthetic data only.
+The CI workflow generates and uploads the isolated Functions package lock, then uses `npm ci` against that exact lock during the job. It starts a demo project with the Auth, Firestore, and Functions emulators and uses synthetic accounts and records only.
 
 The integration suite verifies:
 
-- the Admin repository reads the latest profile from the authenticated user's own nested path;
-- user-owned factor and symptom logs remain isolated by verified UID;
+- an invalid token is rejected by the actual HTTPS Functions emulator endpoint;
+- a synthetic user created through the Auth Emulator can invoke the endpoint and receives the deterministic no-evidence outcome with a committed audit trace;
+- a client-supplied UID and role do not change the verified identity;
+- a sentinel profile stored under a spoofed UID is not read when the authenticated user's own profile is absent;
+- the same ID token is rejected after its refresh tokens are revoked through the Auth Emulator;
+- Firestore Admin repository reads remain within the verified user's nested paths;
 - audit traces use Firestore create-only semantics and duplicate IDs are rejected;
 - unauthenticated client REST reads are rejected by the repository's deny-all Firestore rules.
 
-These emulator tests do not prove deployed IAM, App Check, Firebase Auth revocation, production CORS, or a live end-to-end Assistant route. Those remain separate staging requirements.
+Auth Emulator tokens are emulator-only unsigned test tokens. This confirms the application-level flow against local emulators; it is not proof of production token signing, IAM, App Check, production CORS, or a live deployment.
 
 ## Still required before any deploy or frontend cutover
 
 - Review and commit the generated Functions package lockfile.
 - Select and verify the Firebase project ID and Firestore region.
-- Add Auth/Functions emulator integration tests for revoked-token requests and HTTPS response privacy.
 - Configure exact CORS origins, App Check, request rate limits, observability, least-privilege runtime identity, and budget alerts.
-- Complete authenticated staging tests before changing the app's provider or Assistant route.
+- Complete authenticated staging tests with production Firebase Authentication before changing the app's provider or Assistant route.
 - Keep Base44 as the active production backend until the human-approved cutover checklist is complete.
 
 No deployment URL, patient record, production Firebase resource, or credential is included here.
