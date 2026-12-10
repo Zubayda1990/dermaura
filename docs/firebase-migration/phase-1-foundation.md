@@ -13,12 +13,20 @@
 - Added Firebase CLI configuration and deny-all Firestore and Storage rules.
 - Added a dependency-free Firebase migration preflight and an inventory of the 37 Base44 entity schemas and 15 backend function directories.
 - Hardened patient retrieval so the legacy KnowledgeEntry collection is no longer released through getReviewedKnowledge or getClinicalEvidence.
+- Added a framework-independent Firebase identity policy requiring a verified UID, revocation checking through the injected Admin verifier, and server-issued role claims.
+- Added a deterministic Firebase Problem Solver core with injected repository and audit ports; it reuses the existing decision policy without a Base44 or Firebase SDK dependency.
+- Added tests for unauthenticated requests, early safety gates, personal-context ownership, legacy-evidence exclusion, retrieval failure, and audit-write failure.
 
-## Agent-runtime contract\n\nThe current code-owned agent request flow and its migration contract are documented in [agent-runtime-contract.md](agent-runtime-contract.md). This document is based on the source files inspected and retains the one-tool, deterministic gateway, context ownership, governed evidence, and audit release-gate constraints.\n\n## What has not been migrated
+## Agent-runtime contract
+
+The current code-owned agent request flow and its migration contract are documented in [agent-runtime-contract.md](agent-runtime-contract.md). The new Firebase decision core follows the same policy gates and audit-release rules, but it is not wired to an HTTP endpoint or the live assistant.
+
+## What has not been migrated
 
 - Firebase is not initialized by the running application.
 - Base44 remains the active backend and default provider.
-- Firebase Authentication, Firestore repositories, Cloud Functions, agent runtime, Drive/Sheets, Stripe, and account deletion are not ported.
+- Firebase Authentication, Firestore repositories, Cloud Functions, agent orchestration, Drive/Sheets, Stripe, and account deletion are not ported.
+- The identity policy is not connected to Firebase Admin Auth; repository and audit ports have no production adapters.
 - No Firebase project or cloud resources have been connected, deployed, or populated.
 - No user or knowledge data has been copied.
 - No KnowledgeClaim, KnowledgeEntry, or ConditionMatrixRecord has been newly approved or made patient-eligible.

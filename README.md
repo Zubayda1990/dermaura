@@ -59,7 +59,7 @@ A successful unit-test or build run is not a substitute for fresh authenticated 
 
 The repository is in a staged migration foundation phase. Base44 remains the active backend. Firebase is not initialized by the application, and no production data or cloud resources have been migrated. The initial Firestore and Storage rules intentionally deny all client access until collection-level authorization and governance policies are implemented and tested. See the Firebase migration foundation and inventory documents under docs/firebase-migration/.
 
-Run `npm run test:migration-preflight` to validate the Firebase configuration and deny-all rules baseline, and `npm run test:governance-preflight` to verify the legacy patient-release boundary. These source-level checks do not prove deployed Firebase security or replace emulator and live integration tests. Run `npm run test:auth-facade-preflight` to verify client authentication is routed through the staged auth adapter.
+Run `npm run test:migration-preflight` to validate the Firebase configuration and deny-all rules baseline, and `npm run test:governance-preflight` to verify the legacy patient-release boundary. These source-level checks do not prove deployed Firebase security or replace emulator and live integration tests. Run `npm run test:auth-facade-preflight` to verify client authentication is routed through the staged auth adapter. Run `npm run test` to execute the Firebase decision-core contract tests as part of the existing suite.
 
 ## Local development
 
