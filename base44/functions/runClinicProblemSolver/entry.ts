@@ -124,6 +124,7 @@ export default async function(req: Request): Promise<Response> {
     });
     if (
       earlyDecision.reasonCode === "URGENT_SAFETY_SIGNAL" ||
+      earlyDecision.reasonCode === "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE" ||
       earlyDecision.reasonCode === "PRODUCT_CHOICE_CONTEXT_MISSING" ||
       earlyDecision.reasonCode === "MEDICATION_ADVICE_OUT_OF_SCOPE"
     ) {
