@@ -164,9 +164,24 @@ export function analyzeTemporal(
     baseline_average: number;
     interpretation: "association_only";
   }> = [];
+  let hasAdequateComparison = false;
 
   for (const [factor, factorDates] of factorDatesByType.entries()) {
     if (factorDates.size < 3) continue;
+
+    // Exclude dates affected by other logged factors from this factor's
+    // exposed group so overlapping factor windows do not masquerade as an
+    // isolated association.
+    const otherFactorWindowDates = new Set<string>();
+    for (const [otherFactor, otherDates] of factorDatesByType.entries()) {
+      if (otherFactor === factor) continue;
+      for (const otherDate of otherDates) {
+        otherFactorWindowDates.add(otherDate);
+        for (const otherLag of [1, 2, 3]) {
+          otherFactorWindowDates.add(addDays(otherDate, otherLag));
+        }
+      }
+    }
 
     for (const [symptom, dailyValues] of symptomDailyAverages.entries()) {
       for (const lag of [1, 2, 3]) {
@@ -174,7 +189,7 @@ export function analyzeTemporal(
           [...factorDates].map((factorDate) => addDays(factorDate, lag))
         );
         const exposed = [...dailyValues.entries()]
-          .filter(([date]) => exposedDates.has(date) && !allFactorDates.has(date))
+          .filter(([date]) => exposedDates.has(date) && !allFactorDates.has(date) && !otherFactorWindowDates.has(date))
           .map(([, value]) => value);
         const baseline = [...dailyValues.entries()]
           .filter(([date]) => !allFactorExposureWindowDates.has(date))
@@ -183,6 +198,7 @@ export function analyzeTemporal(
         // Require at least three distinct dates in each group. Repeated entries
         // on one day are averaged and cannot inflate the observation count.
         if (exposed.length < 3 || baseline.length < 3) continue;
+        hasAdequateComparison = true;
 
         const difference = average(exposed) - average(baseline);
         if (Math.abs(difference) < 0.6) continue;
@@ -209,7 +225,11 @@ export function analyzeTemporal(
   );
 
   return {
-    status: insights.length ? "reviewable_pattern" : "no_reviewable_pattern",
+    status: insights.length
+      ? "reviewable_pattern"
+      : hasAdequateComparison
+        ? "no_reviewable_pattern"
+        : "insufficient_data",
     factor_count: totalFactorDates,
     symptom_count: totalSymptomDays,
     insights: insights.slice(0, 6),
