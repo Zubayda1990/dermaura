@@ -55,9 +55,10 @@ export default async function (req: Request): Promise<Response> {
         reason: "No reviewed clinical-row model is currently linked to approved KnowledgeClaims with current credentialed decisions and verified evidence. Personalized recommendations are withheld.",
       },
     });
-  } catch (error: any) {
+  } catch {
+    // Do not expose SDK or backend exception details to patient-facing callers.
     return Response.json(
-      { error: error?.message || "Clinical evidence lookup failed" },
+      { error: "Clinical evidence lookup failed." },
       { status: 500 }
     );
   }
