@@ -188,6 +188,24 @@ describe("patient retrieval requires consented independently verified reviewers"
     expect(hasCurrentVerifiedApproval(claim, [note], [credential])).toBe(true);
   });
 
+  it("fails closed when the claim has no current review-round boundary", () => {
+    const { review_round_started_at: _missing, ...claimWithoutRoundBoundary } = claim;
+    expect(hasCurrentVerifiedApproval(claimWithoutRoundBoundary, [note], [credential])).toBe(false);
+  });
+
+  it("fails closed when the claim review-round boundary is malformed", () => {
+    expect(hasCurrentVerifiedApproval(
+      { ...claim, review_round_started_at: "not-a-date" },
+      [note],
+      [credential],
+    )).toBe(false);
+  });
+
+  it("rejects otherwise valid reviewer decisions from before the current round", () => {
+    const priorRoundNote = { ...note, created_date: "2026-11-30T10:00:00.000Z" };
+    expect(hasCurrentVerifiedApproval(claim, [priorRoundNote], [credential])).toBe(false);
+  });
+
   it("uses the resolved source ID when a claim stores its exact legacy source title", () => {
     const canonicalSource = {
       ...verifiedSource,
