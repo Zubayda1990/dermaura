@@ -105,8 +105,11 @@ describe("server temporal context analysis", () => {
   it("fails closed when the reference date or window is invalid", () => {
     expect(analyzeTemporal(factorRows, symptomRows, { now: "2026-02-31" })).toEqual({
       status: "insufficient_data",
+      factor_count: 0,
+      symptom_count: 0,
       insights: [],
     });
+    expect(analyzeTemporal(factorRows, symptomRows, { now: new Date("invalid") }).status).toBe("insufficient_data");
     expect(analyzeTemporal(factorRows, symptomRows, { now: "2026-12-15", windowDays: 0 })).toEqual(
       analyzeTemporal(factorRows, symptomRows, { now: "2026-12-15", windowDays: 30 })
     );
