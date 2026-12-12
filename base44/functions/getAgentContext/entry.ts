@@ -56,7 +56,8 @@ export default async function(req: Request): Promise<Response> {
         do_not_use_as: ["diagnosis", "proof_of_causality", "prescription_authority"],
       },
     });
-  } catch (error: any) {
-    return Response.json({ error: error?.message || "Agent context retrieval failed" }, { status: 500 });
+  } catch {
+    // Do not expose SDK, entity, or service-role error details to callers.
+    return Response.json({ error: "Agent context retrieval failed." }, { status: 500 });
   }
 }
