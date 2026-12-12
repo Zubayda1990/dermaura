@@ -102,6 +102,29 @@ describe("server temporal context analysis", () => {
     expect(result.insights).toEqual([]);
   });
 
+  it("does not treat three different one-off factors as repeated observations of one factor", () => {
+    const mixedFactors = [
+      { factor: "poor_sleep", logged_date: "2026-12-01" },
+      { factor: "high_stress", logged_date: "2026-12-04" },
+      { factor: "heat_sweat", logged_date: "2026-12-07" },
+    ];
+    const result = analyzeTemporal(mixedFactors, symptomRows, { now: "2026-12-15" });
+    expect(result.status).toBe("insufficient_data");
+    expect(result.insights).toEqual([]);
+  });
+
+  it("excludes apparent exposure days that overlap another factor's follow-up window", () => {
+    const overlappingFactors = [
+      ...factorRows,
+      { factor: "high_stress", logged_date: "2026-12-02" },
+      { factor: "high_stress", logged_date: "2026-12-05" },
+      { factor: "high_stress", logged_date: "2026-12-08" },
+    ];
+    const result = analyzeTemporal(overlappingFactors, symptomRows, { now: "2026-12-15" });
+    expect(result.status).toBe("insufficient_data");
+    expect(result.insights).toEqual([]);
+  });
+
   it("fails closed when the reference date or window is invalid", () => {
     expect(analyzeTemporal(factorRows, symptomRows, { now: "2026-02-31" })).toEqual({
       status: "insufficient_data",
