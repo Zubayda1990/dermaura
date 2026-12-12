@@ -11,14 +11,14 @@ const symptomRows = [
   { symptom: "dryness", severity: 4, logged_date: "2026-12-02" },
   { symptom: "dryness", severity: 4, logged_date: "2026-12-05" },
   { symptom: "dryness", severity: 4, logged_date: "2026-12-08" },
-  { symptom: "dryness", severity: 2, logged_date: "2026-12-14" },
-  { symptom: "dryness", severity: 2, logged_date: "2026-12-16" },
+  { symptom: "dryness", severity: 2, logged_date: "2026-12-12" },
+  { symptom: "dryness", severity: 2, logged_date: "2026-12-13" },
   { symptom: "dryness", severity: 2, logged_date: "2026-12-14" },
   { symptom: "breakouts", severity: 1, logged_date: "2026-12-02" },
   { symptom: "breakouts", severity: 1, logged_date: "2026-12-05" },
   { symptom: "breakouts", severity: 1, logged_date: "2026-12-08" },
-  { symptom: "breakouts", severity: 5, logged_date: "2026-12-14" },
-  { symptom: "breakouts", severity: 5, logged_date: "2026-12-16" },
+  { symptom: "breakouts", severity: 5, logged_date: "2026-12-12" },
+  { symptom: "breakouts", severity: 5, logged_date: "2026-12-13" },
   { symptom: "breakouts", severity: 5, logged_date: "2026-12-14" },
 ];
 
