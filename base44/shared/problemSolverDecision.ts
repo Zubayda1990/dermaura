@@ -305,10 +305,10 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
       return "المعلومات المتاحة لا تكفي لإجراء هذا الفحص. يرجى تزويدي بقائمة المكونات كاملة أو توضيح السياق المطلوب.";
     }
-      if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE") {
+    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE") {
       return "لا يتوفر حاليًا مُقيّم مستقل وموثق للتحقق من ملاءمة المنتجات وفق الحساسية أو الأدوية أو الحمل أو الرضاعة. لذلك لن أصدر توصية شخصية؛ راجعي طبيبًا أو صيدليًا مؤهلًا قبل اتخاذ قرار.";
     }
-  if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
+    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
       return "تعذر إكمال التحقق من الدليل في هذه المحاولة، لذلك لن أقدم إجابة أو أختلق مصدرًا. يرجى إعادة المحاولة لاحقًا.";
     }
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
