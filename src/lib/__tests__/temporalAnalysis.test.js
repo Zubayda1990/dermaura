@@ -11,20 +11,20 @@ const symptomRows = [
   { symptom: "dryness", severity: 4, logged_date: "2026-12-02" },
   { symptom: "dryness", severity: 4, logged_date: "2026-12-05" },
   { symptom: "dryness", severity: 4, logged_date: "2026-12-08" },
-  { symptom: "dryness", severity: 2, logged_date: "2026-12-10" },
-  { symptom: "dryness", severity: 2, logged_date: "2026-12-11" },
-  { symptom: "dryness", severity: 2, logged_date: "2026-12-12" },
+  { symptom: "dryness", severity: 2, logged_date: "2026-12-14" },
+  { symptom: "dryness", severity: 2, logged_date: "2026-12-16" },
+  { symptom: "dryness", severity: 2, logged_date: "2026-12-14" },
   { symptom: "breakouts", severity: 1, logged_date: "2026-12-02" },
   { symptom: "breakouts", severity: 1, logged_date: "2026-12-05" },
   { symptom: "breakouts", severity: 1, logged_date: "2026-12-08" },
-  { symptom: "breakouts", severity: 5, logged_date: "2026-12-10" },
-  { symptom: "breakouts", severity: 5, logged_date: "2026-12-11" },
-  { symptom: "breakouts", severity: 5, logged_date: "2026-12-12" },
+  { symptom: "breakouts", severity: 5, logged_date: "2026-12-14" },
+  { symptom: "breakouts", severity: 5, logged_date: "2026-12-16" },
+  { symptom: "breakouts", severity: 5, logged_date: "2026-12-14" },
 ];
 
 describe("server temporal context analysis", () => {
   it("keeps factor-to-symptom comparisons separate", () => {
-    const result = analyzeTemporal(factorRows, symptomRows, { now: "2026-12-12" });
+    const result = analyzeTemporal(factorRows, symptomRows, { now: "2026-12-15" });
     expect(result.status).toBe("reviewable_pattern");
     expect(result.insights).toEqual(expect.arrayContaining([
       expect.objectContaining({
@@ -49,7 +49,7 @@ describe("server temporal context analysis", () => {
     const factors = [
       ...factorRows,
       { factor: "poor_sleep", logged_date: "2026-02-31" },
-      { factor: "poor_sleep", logged_date: "2026-12-13" },
+      { factor: "poor_sleep", logged_date: "2026-12-16" },
       { factor: "unknown_factor", logged_date: "2026-12-09" },
       { factor: "poor_sleep", logged_date: "2026-10-01" },
     ];
@@ -61,10 +61,10 @@ describe("server temporal context analysis", () => {
       { symptom: "dryness", severity: "5", logged_date: "2026-12-05" },
       { symptom: "private free text", severity: 5, logged_date: "2026-12-06" },
       { symptom: "dryness", severity: 5, logged_date: "2026-10-01" },
-      { symptom: "dryness", severity: 5, logged_date: "2026-12-13" },
+      { symptom: "dryness", severity: 5, logged_date: "2026-12-16" },
     ];
 
-    const result = analyzeTemporal(factors, symptoms, { now: "2026-12-12" });
+    const result = analyzeTemporal(factors, symptoms, { now: "2026-12-15" });
     expect(result.status).toBe("reviewable_pattern");
     expect(result.insights.every((item) => item.symptom === "dryness" || item.symptom === "breakouts")).toBe(true);
   });
@@ -83,7 +83,7 @@ describe("server temporal context analysis", () => {
       { symptom: "dryness", severity: 4, logged_date: "2026-12-08" },
     ];
 
-    const result = analyzeTemporal(repeatedFactors, repeatedSymptoms, { now: "2026-12-12" });
+    const result = analyzeTemporal(repeatedFactors, repeatedSymptoms, { now: "2026-12-15" });
     const drynessInsight = result.insights.find((item) =>
       item.factor === "poor_sleep" && item.symptom === "dryness" && item.lag_days === 1
     );
@@ -96,7 +96,7 @@ describe("server temporal context analysis", () => {
     const result = analyzeTemporal(
       factorRows.slice(0, 2),
       symptomRows,
-      { now: "2026-12-12" }
+      { now: "2026-12-15" }
     );
     expect(result.status).toBe("insufficient_data");
     expect(result.insights).toEqual([]);
@@ -107,8 +107,8 @@ describe("server temporal context analysis", () => {
       status: "insufficient_data",
       insights: [],
     });
-    expect(analyzeTemporal(factorRows, symptomRows, { now: "2026-12-12", windowDays: 0 })).toEqual(
-      analyzeTemporal(factorRows, symptomRows, { now: "2026-12-12", windowDays: 30 })
+    expect(analyzeTemporal(factorRows, symptomRows, { now: "2026-12-15", windowDays: 0 })).toEqual(
+      analyzeTemporal(factorRows, symptomRows, { now: "2026-12-15", windowDays: 30 })
     );
   });
 });
