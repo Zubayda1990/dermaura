@@ -98,7 +98,7 @@ describe("server temporal context analysis", () => {
       symptomRows,
       { now: "2026-12-12" }
     );
-    expect(result.status).toBe("no_reviewable_pattern");
+    expect(result.status).toBe("insufficient_data");
     expect(result.insights).toEqual([]);
   });
 
