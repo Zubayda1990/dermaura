@@ -8,6 +8,7 @@ import {
   isProductScreenRequest,
   isSourceConflictPolicyQuestion,
   validateDeclaredIngredients,
+  needsPersonalSafetyEvaluation,
   buildSafeContextSummary,
 } from "../../../base44/shared/problemSolverDecision.ts";
 
@@ -160,6 +161,45 @@ describe("central Problem Solver policy", () => {
     });
     expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.CLARIFY);
     expect(result.reasonCode).toBe("PRODUCT_SCREEN_RULES_UNAVAILABLE");
+  });
+
+  it.each([
+    ["personal allergy", "Can I use this if I have my allergies?"],
+    ["explicit allergen", "I am allergic to fragrance. Is this suitable for me?"],
+    ["personal medication", "Can this ingredient interact with my medication?"],
+    ["pregnancy", "Is this safe during pregnancy?"],
+    ["breastfeeding", "Can I use this while breastfeeding?"],
+    ["Arabic allergy", "هل يناسب المنتج حساسيتي؟"],
+    ["Arabic medicine", "هل يتعارض هذا المكوّن مع أدويتي؟"],
+    ["Arabic pregnancy", "هل أستخدمه أثناء الحمل؟"],
+    ["Arabic breastfeeding", "هل يناسبني أثناء الرضاعة؟"],
+  ])("requires the unavailable personal-safety evaluator for %s", (_name, question) => {
+    expect(needsPersonalSafetyEvaluation(question)).toBe(true);
+    const result = chooseProblemSolverDecision({
+      question,
+      contextAvailable: true,
+      retrieval: validRetrieval,
+    });
+    expect(result.decision).toBe(PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE);
+    expect(result.reasonCode).toBe("PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE");
+  });
+
+  it("does not route ordinary educational skincare questions into the personal-safety gate", () => {
+    expect(needsPersonalSafetyEvaluation("What is the difference between dry and oily skin?")).toBe(false);
+    expect(needsPersonalSafetyEvaluation("ما الفرق بين البشرة الجافة والدهنية؟")).toBe(false);
+  });
+
+  it("explains unavailable personal-safety evaluation in Arabic and English", () => {
+    expect(safeProblemSolverReply(
+      PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE,
+      "ar",
+      "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE"
+    )).toContain("لن أصدر توصية شخصية");
+    expect(safeProblemSolverReply(
+      PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE,
+      "en",
+      "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE"
+    )).toContain("will not make a personalized suitability recommendation");
   });
 
   it("escalates medication advice even if approved records happen to be returned", () => {
