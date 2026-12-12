@@ -66,7 +66,7 @@ export function analyzeTemporal(
   options: { now?: Date | string; windowDays?: number } = {},
 ) {
   const todayValue = options.now instanceof Date
-    ? options.now.toISOString().slice(0, 10)
+    ? (Number.isFinite(options.now.getTime()) ? options.now.toISOString().slice(0, 10) : "")
     : options.now ?? new Date().toISOString().slice(0, 10);
   const today = dateKey(todayValue);
   const windowDays = Number.isInteger(options.windowDays) &&
