@@ -1,5 +1,3 @@
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 const FACTORS = new Set([
   "poor_sleep",
   "high_stress",
@@ -120,6 +118,14 @@ export function analyzeTemporal(
     byDate.get(loggedDate)!.push(severity);
   }
 
+  const allFactorExposureWindowDates = new Set<string>();
+  for (const factorDate of allFactorDates) {
+    allFactorExposureWindowDates.add(factorDate);
+    for (const lag of [1, 2, 3]) {
+      allFactorExposureWindowDates.add(addDays(factorDate, lag));
+    }
+  }
+
   const totalFactorDates = new Set(
     [...factorDatesByType.values()].flatMap((dates) => [...dates])
   ).size;
@@ -156,10 +162,10 @@ export function analyzeTemporal(
           [...factorDates].map((factorDate) => addDays(factorDate, lag))
         );
         const exposed = [...dailyValues.entries()]
-          .filter(([date]) => exposedDates.has(date))
+          .filter(([date]) => exposedDates.has(date) && !allFactorDates.has(date))
           .map(([, value]) => value);
         const baseline = [...dailyValues.entries()]
-          .filter(([date]) => !exposedDates.has(date) && !allFactorDates.has(date))
+          .filter(([date]) => !allFactorExposureWindowDates.has(date))
           .map(([, value]) => value);
 
         // Require at least three distinct dates in each group. Repeated entries
