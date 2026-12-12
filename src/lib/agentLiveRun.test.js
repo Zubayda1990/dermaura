@@ -77,11 +77,12 @@ describe("code-owned live agent client", () => {
       language: "en",
     });
 
-    await vi.advanceTimersByTimeAsync(LIVE_RUN_TIMEOUT_MS);
-
-    await expect(pendingRun).rejects.toThrow(
+    const timedOut = expect(pendingRun).rejects.toThrow(
       `timed out after ${LIVE_RUN_TIMEOUT_MS} ms`
     );
+
+    await vi.advanceTimersByTimeAsync(LIVE_RUN_TIMEOUT_MS);
+    await timedOut;
     expect(vi.getTimerCount()).toBe(0);
   });
 
