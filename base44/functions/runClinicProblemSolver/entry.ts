@@ -25,24 +25,58 @@ function addTrace(trace: any[], tool: string, status: string, outcome: string) {
   trace.push({ tool, status, outcome });
 }
 
+const TEMPORAL_FACTORS = new Set([
+  "poor_sleep", "high_stress", "heat_sweat", "sun_exposure",
+  "new_product", "irritant_exposure", "other",
+]);
+const TEMPORAL_SYMPTOMS = new Set([
+  "redness", "dryness", "breakouts", "irritation", "oiliness", "itching",
+]);
+
 function safeTemporalSummary(context: any) {
   const analysis = context?.temporal_context?.analysis;
   if (!analysis || typeof analysis !== "object") {
     return { status: "insufficient_data", insights: [] };
   }
+
+  const sourceStatus = text(analysis.status);
+  if (sourceStatus !== "reviewable_pattern") {
+    return {
+      status: sourceStatus === "insufficient_data" ? "insufficient_data" : "no_reviewable_pattern",
+      insights: [],
+    };
+  }
+
   const insights = Array.isArray(analysis.insights)
-    ? analysis.insights.slice(0, 6).map((item: any) => ({
-        factor: text(item?.factor),
-        lag_days: Number(item?.lag_days) || 0,
-        confidence: item?.confidence === "moderate" ? "moderate" : "low",
-        interpretation: "association_only",
-        exposed_observations: Number(item?.exposed_observations) || 0,
-        baseline_observations: Number(item?.baseline_observations) || 0,
-        average_difference: Number(item?.average_difference) || 0,
-      }))
+    ? analysis.insights.slice(0, 6).map((item: any) => {
+        const factor = text(item?.factor);
+        const symptom = text(item?.symptom);
+        const lagDays = Number(item?.lag_days);
+        const exposed = Number(item?.exposed_observations);
+        const baseline = Number(item?.baseline_observations);
+        const difference = Number(item?.average_difference);
+        if (
+          !TEMPORAL_FACTORS.has(factor) ||
+          !TEMPORAL_SYMPTOMS.has(symptom) ||
+          ![1, 2, 3].includes(lagDays) ||
+          !Number.isInteger(exposed) || exposed < 3 || exposed > 100 ||
+          !Number.isInteger(baseline) || baseline < 3 || baseline > 100 ||
+          !Number.isFinite(difference) || Math.abs(difference) <= 0.6 || Math.abs(difference) > 4
+        ) return null;
+        return {
+          factor,
+          symptom,
+          lag_days: lagDays,
+          interpretation: "association_only",
+          exposed_observations: exposed,
+          baseline_observations: baseline,
+          average_difference: difference,
+        };
+      }).filter((item: any) => item !== null)
     : [];
+
   return {
-    status: text(analysis.status) || "insufficient_data",
+    status: insights.length ? "reviewable_pattern" : "no_reviewable_pattern",
     insights,
   };
 }
