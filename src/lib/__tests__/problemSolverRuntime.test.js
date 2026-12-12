@@ -258,7 +258,8 @@ describe("patient-context minimization", () => {
     const summary = buildSafeContextSummary(true, {
       status: "reviewable_pattern",
       insights: [{
-        factor: "sleep",
+        factor: "poor_sleep",
+        symptom: "dryness",
         lag_days: 2,
         confidence: "moderate",
         exposed_observations: 4,
@@ -279,9 +280,9 @@ describe("patient-context minimization", () => {
       temporal_context: {
         status: "reviewable_pattern",
         insights: [{
-          factor: "sleep",
+          factor: "poor_sleep",
+          symptom: "dryness",
           lag_days: 2,
-          confidence: "moderate",
           interpretation: "association_only",
           exposed_observations: 4,
           baseline_observations: 8,
