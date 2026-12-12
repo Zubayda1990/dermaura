@@ -22,6 +22,7 @@ const validClaim = {
   claim_en: "A traceable educational claim.",
   claim_ar: "ادعاء تعليمي قابل للتتبع.",
   version: 4,
+  review_round_started_at: "2026-11-25T00:00:00.000Z",
   reviewer_role_required: "cosmetic_scientist",
   reviewer_roles_required: ["cosmetic_scientist"],
   status: "approved",
@@ -153,6 +154,8 @@ describe("governed knowledge eligibility", () => {
     };
     const credentials = [credential];
     expect(hasCurrentVerifiedApproval(validClaim, [note], credentials)).toBe(true);
+    const { review_round_started_at: _missing, ...claimWithoutRoundBoundary } = validClaim;
+    expect(hasCurrentVerifiedApproval(claimWithoutRoundBoundary, [note], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome_committed: false }], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, reviewer_qualification_verified: false }], credentials)).toBe(false);
