@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/api/base44Client", () => ({
   base44: {
@@ -7,7 +7,7 @@ vi.mock("@/api/base44Client", () => ({
 }));
 
 const { base44 } = await import("@/api/base44Client");
-const { runLiveAgent } = await import("./agentLiveRun.js");
+const { runLiveAgent, LIVE_RUN_TIMEOUT_MS } = await import("./agentLiveRun.js");
 
 const clarificationResult = {
   decision: "CLARIFY",
@@ -25,6 +25,7 @@ const clarificationResult = {
 
 describe("code-owned live agent client", () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.useRealTimers());
 
   it("invokes only the authenticated code-owned backend route", async () => {
     base44.functions.invoke.mockResolvedValue({ data: clarificationResult });
@@ -47,6 +48,41 @@ describe("code-owned live agent client", () => {
       { tool: "runClinicProblemSolver", status: "completed", outcome: "CLARIFY" },
       { tool: "getAgentContext", status: "completed", outcome: "CONTEXT_AVAILABLE" },
     ]);
+  });
+
+  it("unwraps multiple nested Base44 response envelopes", async () => {
+    base44.functions.invoke.mockResolvedValue({
+      data: {
+        result: {
+          data: clarificationResult,
+        },
+      },
+    });
+
+    const run = await runLiveAgent({
+      userMessage: "What moisturizer should I use?",
+      language: "en",
+    });
+
+    expect(run.text).toBe("Please share your skin type.");
+    expect(run.traceId).toBe("trace-code-agent-1");
+  });
+
+  it("fails with a bounded timeout when the backend request does not settle", async () => {
+    vi.useFakeTimers();
+    base44.functions.invoke.mockReturnValue(new Promise(() => {}));
+
+    const pendingRun = runLiveAgent({
+      userMessage: "What moisturizer should I use?",
+      language: "en",
+    });
+
+    await vi.advanceTimersByTimeAsync(LIVE_RUN_TIMEOUT_MS);
+
+    await expect(pendingRun).rejects.toThrow(
+      `timed out after ${LIVE_RUN_TIMEOUT_MS} ms`
+    );
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("infers Arabic for live evaluation calls that omit an explicit language", async () => {
