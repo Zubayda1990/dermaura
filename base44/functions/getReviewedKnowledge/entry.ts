@@ -39,9 +39,10 @@ export default async function(req: Request): Promise<Response> {
         reason: "Legacy KnowledgeEntry records are withheld because they are not linked to a current approved KnowledgeClaim and credentialed review-decision ledger.",
       },
     });
-  } catch (error: any) {
+  } catch {
+    // Do not expose SDK or backend exception details to patient-facing callers.
     return Response.json(
-      { error: error?.message || "Reviewed knowledge lookup failed" },
+      { error: "Reviewed knowledge lookup failed." },
       { status: 500 }
     );
   }
