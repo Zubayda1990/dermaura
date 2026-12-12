@@ -441,9 +441,10 @@ export default async function(req: Request): Promise<Response> {
         : null,
       internal_tool_trace: internalToolTrace,
     });
-  } catch (error: any) {
+  } catch {
+    // Keep backend exception details out of the authenticated patient response.
     return Response.json(
-      { error: error?.message || "Problem Solver runtime failed" },
+      { error: "Problem Solver runtime failed." },
       { status: 500 }
     );
   }
