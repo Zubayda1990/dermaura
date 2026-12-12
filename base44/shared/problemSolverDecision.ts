@@ -347,20 +347,50 @@ export function buildSafeContextSummary(
   const summary: any = { context_available: contextAvailable === true };
   if (!includeTemporal) return summary;
 
-  const insights = Array.isArray(temporalSummary?.insights)
-    ? temporalSummary.insights.slice(0, 6).map((item: any) => ({
-        factor: text(item?.factor),
-        lag_days: Number(item?.lag_days) || 0,
-        confidence: item?.confidence === "moderate" ? "moderate" : "low",
-        interpretation: "association_only",
-        exposed_observations: Number(item?.exposed_observations) || 0,
-        baseline_observations: Number(item?.baseline_observations) || 0,
-        average_difference: Number(item?.average_difference) || 0,
-      }))
+  const allowedFactors = new Set([
+    "poor_sleep", "high_stress", "heat_sweat", "sun_exposure",
+    "new_product", "irritant_exposure", "other",
+  ]);
+  const allowedSymptoms = new Set([
+    "redness", "dryness", "breakouts", "irritation", "oiliness", "itching",
+  ]);
+  const sourceStatus = text(temporalSummary?.status);
+  const insights = sourceStatus === "reviewable_pattern" && Array.isArray(temporalSummary?.insights)
+    ? temporalSummary.insights.slice(0, 6).map((item: any) => {
+        const factor = text(item?.factor);
+        const symptom = text(item?.symptom);
+        const lagDays = Number(item?.lag_days);
+        const exposed = Number(item?.exposed_observations);
+        const baseline = Number(item?.baseline_observations);
+        const difference = Number(item?.average_difference);
+        if (
+          !allowedFactors.has(factor) ||
+          !allowedSymptoms.has(symptom) ||
+          ![1, 2, 3].includes(lagDays) ||
+          !Number.isInteger(exposed) || exposed < 3 || exposed > 100 ||
+          !Number.isInteger(baseline) || baseline < 3 || baseline > 100 ||
+          !Number.isFinite(difference) || Math.abs(difference) <= 0.6 || Math.abs(difference) > 4
+        ) return null;
+        return {
+          factor,
+          symptom,
+          lag_days: lagDays,
+          interpretation: "association_only",
+          exposed_observations: exposed,
+          baseline_observations: baseline,
+          average_difference: difference,
+        };
+      }).filter((item: any) => item !== null)
     : [];
 
+  const status = sourceStatus === "insufficient_data"
+    ? "insufficient_data"
+    : sourceStatus === "reviewable_pattern" && insights.length
+      ? "reviewable_pattern"
+      : "no_reviewable_pattern";
+
   summary.temporal_context = {
-    status: text(temporalSummary?.status) || "insufficient_data",
+    status,
     insights,
   };
   return summary;
