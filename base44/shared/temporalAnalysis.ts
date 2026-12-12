@@ -75,7 +75,12 @@ export function analyzeTemporal(
     ? Number(options.windowDays)
     : 30;
 
-  if (!today) return { status: "insufficient_data", insights: [] };
+  if (!today) return {
+    status: "insufficient_data",
+    factor_count: 0,
+    symptom_count: 0,
+    insights: [],
+  };
 
   const cutoff = addDays(today, -(windowDays - 1));
   const factorDatesByType = new Map<string, Set<string>>();
@@ -133,7 +138,12 @@ export function analyzeTemporal(
     .reduce((total, byDate) => total + byDate.size, 0);
 
   if (totalFactorDates < 3 || totalSymptomDays < 6) {
-    return { status: "insufficient_data", insights: [] };
+    return {
+      status: "insufficient_data",
+      factor_count: totalFactorDates,
+      symptom_count: totalSymptomDays,
+      insights: [],
+    };
   }
 
   const symptomDailyAverages = new Map(
@@ -150,6 +160,8 @@ export function analyzeTemporal(
     exposed_observations: number;
     baseline_observations: number;
     average_difference: number;
+    exposed_average: number;
+    baseline_average: number;
     interpretation: "association_only";
   }> = [];
 
@@ -182,6 +194,8 @@ export function analyzeTemporal(
           exposed_observations: exposed.length,
           baseline_observations: baseline.length,
           average_difference: Number(difference.toFixed(2)),
+          exposed_average: Number(average(exposed).toFixed(2)),
+          baseline_average: Number(average(baseline).toFixed(2)),
           interpretation: "association_only",
         });
       }
@@ -196,6 +210,8 @@ export function analyzeTemporal(
 
   return {
     status: insights.length ? "reviewable_pattern" : "no_reviewable_pattern",
+    factor_count: totalFactorDates,
+    symptom_count: totalSymptomDays,
     insights: insights.slice(0, 6),
   };
 }
