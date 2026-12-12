@@ -45,9 +45,10 @@ export default async function(req: Request): Promise<Response> {
       reason: "Product compatibility screening is paused because no source-linked, independently reviewed product-screen rule registry is active. UNKNOWN is not evidence that the product is safe or unsafe.",
       checked: splitIngredients(ingredientText),
     });
-  } catch (error: any) {
+  } catch {
+    // Do not expose SDK or backend error details to authenticated callers.
     return Response.json({
-      error: error?.message || "Product screening failed",
+      error: "Product screening failed.",
     }, { status: 500 });
   }
 }
