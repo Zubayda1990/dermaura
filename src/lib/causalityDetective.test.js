@@ -26,4 +26,37 @@ describe("Skin Causality Detective", () => {
     const result = analyzeCausality({ factors, symptoms });
     expect(result.sufficientData).toBe(true);
   });
+  it("uses the shared per-symptom analysis without unsupported confidence labels", () => {
+    const factors = [
+      { factor: "poor_sleep", logged_date: "2026-12-01", intensity: 2 },
+      { factor: "poor_sleep", logged_date: "2026-12-04", intensity: 2 },
+      { factor: "poor_sleep", logged_date: "2026-12-07", intensity: 2 },
+    ];
+    const symptoms = [
+      ...["2026-12-02", "2026-12-05", "2026-12-08"].map((logged_date) => ({
+        symptom: "dryness", severity: 4, logged_date,
+      })),
+      ...["2026-12-12", "2026-12-13", "2026-12-14"].map((logged_date) => ({
+        symptom: "dryness", severity: 2, logged_date,
+      })),
+    ];
+
+    const result = analyzeCausality({ factors, symptoms, now: "2026-12-15" });
+    expect(result.factorCount).toBe(3);
+    expect(result.symptomCount).toBe(6);
+    expect(result.sufficientData).toBe(true);
+    expect(result.insights).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        factor: "poor_sleep",
+        symptom: "dryness",
+        lagHours: 24,
+        exposedCount: 3,
+        baselineCount: 3,
+        difference: 2,
+        direction: "higher",
+      }),
+    ]));
+    expect(result.insights.every((item) => !("confidence" in item))).toBe(true);
+  });
+
 });
