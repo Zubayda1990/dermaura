@@ -30,9 +30,11 @@ export default async function(req: Request): Promise<Response> {
       base44.asServiceRole.entities.SkinFactorLog.filter({ created_by_id: user.id }, "-logged_date", 100),
       base44.asServiceRole.entities.SymptomLog.filter({ created_by_id: user.id }, "-logged_date", 100),
     ]);
-    const profile = Array.isArray(profiles) ? profiles[0] : (profiles?.items || [])[0];
-    const factors = Array.isArray(factorsResult) ? factorsResult : (factorsResult?.items || []);
-    const symptoms = Array.isArray(symptomsResult) ? symptomsResult : (symptomsResult?.items || []);
+    // Base44 SDK filter() is typed to return arrays; do not branch into an
+    // impossible { items: [...] } envelope that Deno narrows to never.
+    const profile = profiles[0];
+    const factors = factorsResult;
+    const symptoms = symptomsResult;
     if (!profile) return Response.json({ authenticated: true, context_available: false, reason: "No saved skin profile is available." });
     const medicalHistory = arr(profile.medical_history);
     return Response.json({
