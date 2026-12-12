@@ -1,4 +1,4 @@
-export const PROBLEM_SOLVER_POLICY_VERSION = "2026-12-07.1";
+export const PROBLEM_SOLVER_POLICY_VERSION = "2026-12-12.1";
 
 export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
   ANSWER: "ANSWER",
