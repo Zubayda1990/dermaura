@@ -1,11 +1,8 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import { buildUnknownProductScreenResult } from "../../shared/productScreenPolicy.ts";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
-}
-
-function splitIngredients(value: string): string[] {
-  return value.split(/[,;|\n]+/).map(text).filter(Boolean);
 }
 
 export default async function(req: Request): Promise<Response> {
@@ -28,23 +25,8 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const body = await req.json().catch(() => ({}));
-    const ingredientText = text(body?.ingredients);
-    if (ingredientText.length < 3) {
-      return Response.json({
-        decision: "UNKNOWN",
-        reason: "Ingredient data is missing or insufficient. No compatibility classification can be issued.",
-        checked: [],
-      });
-    }
-
-    // Fail closed until the source-linked, independently reviewed product-rule
-    // registry is implemented and enforced by this endpoint. An empty or
-    // unreviewed rule set must never produce GREEN by absence of a match.
-    return Response.json({
-      decision: "UNKNOWN",
-      reason: "Product compatibility screening is paused because no source-linked, independently reviewed product-screen rule registry is active. UNKNOWN is not evidence that the product is safe or unsafe.",
-      checked: splitIngredients(ingredientText),
-    });
+    // The shared policy deliberately has no GREEN/YELLOW/RED release path.
+    return Response.json(buildUnknownProductScreenResult(body?.ingredients));
   } catch {
     // Do not expose SDK or backend error details to authenticated callers.
     return Response.json({
