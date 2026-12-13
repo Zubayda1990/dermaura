@@ -121,11 +121,20 @@ export function hasCurrentVerifiedApproval(
   ].map((role) => String(role || "").trim().toLowerCase()).filter(Boolean);
   const required = [...new Set(roles)];
   if (!required.length) return false;
+  // A patient-facing approval must be anchored to an explicit, valid current
+  // review-round boundary. Missing or malformed timestamps cannot fall back to
+  // historical decisions; the claim must be reopened and reviewed again.
   const roundStart = String(claim.review_round_started_at || "").trim();
-  const currentNotes = (Array.isArray(notes) ? notes : []).filter((note) =>
-    String(note?.claim_id || "").trim() === String(claim.claim_id || "").trim() &&
-    (!roundStart || noteTime(note) > roundStart)
-  );
+  const roundStartMs = Date.parse(roundStart);
+  if (!roundStart || !Number.isFinite(roundStartMs)) return false;
+
+  const currentNotes = (Array.isArray(notes) ? notes : []).filter((note) => {
+    if (String(note?.claim_id || "").trim() !== String(claim.claim_id || "").trim()) {
+      return false;
+    }
+    const decisionTimeMs = Date.parse(noteTime(note));
+    return Number.isFinite(decisionTimeMs) && decisionTimeMs > roundStartMs;
+  });
   const latestByRole = new Map<string, any>();
   for (const role of required) {
     const candidates = currentNotes.filter((note) =>
