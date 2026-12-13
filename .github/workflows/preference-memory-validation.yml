@@ -26,6 +26,9 @@ on:
       - "eslint.config.js"
       - "jsconfig.json"
       - ".github/workflows/preference-memory-validation.yml"
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
