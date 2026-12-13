@@ -326,6 +326,8 @@ export function verifiedFinalStatusFor(claim: any, notes: any[], credentials?: a
       text(latestNote.claim_record_id) !== text(claim?.id) ||
       text(latestNote.claim_snapshot_en) !== text(claim?.claim_en) ||
       text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar) ||
+      text(latestNote.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
+      text(latestNote.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar) ||
       Number(latestNote.claim_version_at_note) !== Number(claim?.version)) return null;
     currentRound.push(decision);
   }
@@ -433,6 +435,10 @@ export function hasCurrentEvidenceOutcome(
   if (Number(latest.claim_version_at_note) !== Number(claim?.version)) return false;
   if (!required.includes(text(latest.reviewer_discipline).toLowerCase())) return false;
   if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
+  if (
+    text(latest.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
+    text(latest.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar)
+  ) return false;
   if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
   if (text(latest.source_id) !== sourceId || text(snapshot.source_id) !== sourceId) return false;
   if (text(snapshot.claim_wording) !== text(claim?.claim_en) || text(snapshot.recorded_locator) !== text(claim?.source_locator)) return false;
@@ -450,6 +456,8 @@ export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: 
       text(latestNote.claim_record_id) === text(claim?.id) &&
       text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
       text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
+      text(latestNote.claim_permitted_interpretation_en_snapshot) === text(claim?.permitted_interpretation_en) &&
+      text(latestNote.claim_permitted_interpretation_ar_snapshot) === text(claim?.permitted_interpretation_ar) &&
       Number(latestNote.claim_version_at_note) === Number(claim?.version) &&
       reviewerCredentialActiveForNote(latestNote, credentials));
   });
@@ -466,6 +474,8 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[], no
     blockers.push("missing_committed_direct_evidence_review_or_active_credential");
   }
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
+  if (!text(claim?.permitted_interpretation_en)) blockers.push("missing_english_permitted_interpretation");
+  if (!text(claim?.permitted_interpretation_ar)) blockers.push("missing_arabic_permitted_interpretation");
 
   const primarySource = resolveClaimPrimaryKnowledgeSource(claim, sources || []);
   const primarySourceId = text(primarySource?.source_id);

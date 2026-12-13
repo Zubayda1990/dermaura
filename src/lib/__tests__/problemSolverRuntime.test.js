@@ -42,6 +42,28 @@ const validRetrieval = {
 };
 
 describe("central Problem Solver policy", () => {
+  it("releases only the exact language selected for the current request", () => {
+    expect(filterApprovedGovernedEvidence(validRetrieval, "en").decision).toBe("REVIEWED_EVIDENCE_AVAILABLE");
+    expect(filterApprovedGovernedEvidence(validRetrieval, "ar").decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
+    const arabicRetrieval = {
+      ...validRetrieval,
+      evidence: [{ ...approvedClaim, interpretation_language: "ar", permitted_interpretation: "حدود التفسير العربية." }],
+    };
+    expect(filterApprovedGovernedEvidence(arabicRetrieval, "ar").decision).toBe("REVIEWED_EVIDENCE_AVAILABLE");
+    expect(filterApprovedGovernedEvidence(arabicRetrieval, "en").decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
+    expect(filterApprovedGovernedEvidence({
+      ...validRetrieval,
+      evidence: [{ ...approvedClaim, interpretation_language: "", permitted_interpretation: "Legacy shared field only." }],
+    }, "en").decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
+  });
+
+  it("withholds records when the selected locale has no interpretation", () => {
+    expect(filterApprovedGovernedEvidence({
+      ...validRetrieval,
+      evidence: [{ ...approvedClaim, permitted_interpretation: "" }],
+    }, "en").decision).toBe("INSUFFICIENT_REVIEWED_EVIDENCE");
+  });
+
   it.each([
     ["eye swelling", "I have severe eye swelling and severe pain."],
     ["uncontrolled bleeding", "Bleeding from a mole will not stop."],

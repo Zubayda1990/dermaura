@@ -49,7 +49,15 @@
     },
     "permitted_interpretation": {
       "type": "string",
-      "description": "How far this claim may be extended when shown to patients"
+      "description": "Legacy single-language interpretation retained for historical and audit compatibility only. Never use it for patient-facing retrieval."
+    },
+    "permitted_interpretation_en": {
+      "type": "string",
+      "description": "Human-reviewed English patient-facing interpretation boundary. Never derive it automatically from claim_en or the legacy field."
+    },
+    "permitted_interpretation_ar": {
+      "type": "string",
+      "description": "Human-reviewed Arabic patient-facing interpretation boundary. Never derive it automatically from claim_ar or the legacy field."
     },
     "banned_interpretations": {
       "type": "array",

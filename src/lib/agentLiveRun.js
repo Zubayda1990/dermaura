@@ -100,7 +100,7 @@ export async function runLiveAgent({ userMessage, language }) {
 
     if (
       result?.agent_runtime !== "code_owned_ai_gateway" ||
-      !isCentralProblemSolverResult(result)
+      !isCentralProblemSolverResult(result, responseLanguage)
     ) {
       throw new Error("The code-owned agent returned no valid central decision.");
     }

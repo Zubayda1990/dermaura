@@ -299,6 +299,28 @@ describe("KnowledgeEntry patient-release gate", () => {
 
 
 describe("direct patient retrieval status gate", () => {
+  it("requires both human-reviewed language boundaries for a traceable claim", () => {
+    const complete = {
+      claim_id: "ZG-LOCALIZED-001",
+      status: "approved",
+      claim_en: "Stored English claim.",
+      claim_ar: "صياغة الادعاء العربي.",
+      permitted_interpretation_en: "Approved English boundary.",
+      permitted_interpretation_ar: "حدود عربية معتمدة.",
+      primary_source_id: verifiedSource.source_id,
+      source_ids: [verifiedSource.source_id],
+      source_locator: "Printed p. 12",
+      quoted_evidence: "A sufficiently long stored quote from the verified source.",
+      locator_verification_status: "verified",
+      evidence_status: "direct",
+      scope: "formulation",
+      scope_detail: "cosmetic_formulation",
+    };
+    expect(hasTraceableClaim(complete, verifiedSource)).toBe(true);
+    expect(hasTraceableClaim({ ...complete, permitted_interpretation_ar: "" }, verifiedSource)).toBe(false);
+    expect(hasTraceableClaim({ ...complete, permitted_interpretation_en: "" }, verifiedSource)).toBe(false);
+  });
+
   it("excludes conditional KnowledgeClaim records before they leave getGovernedKnowledge", () => {
     expect(isEligibleStatus("approved")).toBe(true);
     expect(isEligibleStatus("conditional")).toBe(false);

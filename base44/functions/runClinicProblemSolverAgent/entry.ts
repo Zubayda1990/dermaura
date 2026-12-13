@@ -87,7 +87,7 @@ export default async function(req: Request): Promise<Response> {
               ingredients,
             });
             const result = unwrap(invoked);
-            if (!isCentralProblemSolverResult(result)) {
+            if (!isCentralProblemSolverResult(result, request.language)) {
               throw new Error("The central decision gateway returned an invalid or incomplete result.");
             }
 
@@ -116,7 +116,7 @@ export default async function(req: Request): Promise<Response> {
 
     await agent.generate({ prompt });
 
-    if (invocationCount !== 1 || !isCentralProblemSolverResult(centralResult)) {
+    if (invocationCount !== 1 || !isCentralProblemSolverResult(centralResult, request.language)) {
       return Response.json(
         { error: "The governed decision route did not complete; no answer was released." },
         { status: 502 }

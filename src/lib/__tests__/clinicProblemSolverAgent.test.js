@@ -11,7 +11,8 @@ const approvedClaim = {
   source_title: "Verified source",
   source_locator: "Chapter 1, printed p. 4",
   claim_ar: "ادعاء علمي معتمد للاختبار",
-  permitted_interpretation: "Approved educational interpretation.",
+  permitted_interpretation: "حدود تعليمية عربية معتمدة.",
+  interpretation_language: "ar",
   source_id: "SRC-TEST-001",
   quoted_evidence: "Verbatim evidence from the test source.",
   evidence_status: "direct",
@@ -89,6 +90,11 @@ describe("code-owned clinic agent request contract", () => {
     ["hyphen detail", { ...approvedClaim, scope_detail: "clinical-background-referral-only" }],
   ])("rejects referral-only evidence using %s", (_label, claim) => {
     expect(isCentralProblemSolverResult({ ...validAnswer, evidence: [claim] })).toBe(false);
+  });
+
+  it("accepts evidence only when its locale matches the request language", () => {
+    expect(isCentralProblemSolverResult(validAnswer, "ar")).toBe(true);
+    expect(isCentralProblemSolverResult(validAnswer, "en")).toBe(false);
   });
 
   it("accepts ANSWER only with a committed audit and approved traceable evidence", () => {

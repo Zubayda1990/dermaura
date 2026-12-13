@@ -610,6 +610,8 @@ describe("canonical source identity in human review", () => {
     claim_id: "ZG-LEGACY-TITLE-001",
     claim_en: "A properly formulated moisturizer contains humectant ingredients.",
     claim_ar: "يحتوي المرطب المصاغ جيدًا على مكونات جاذبة للماء.",
+    permitted_interpretation_en: "A narrowly scoped formulation boundary.",
+    permitted_interpretation_ar: "حدود صياغة ضيقة النطاق.",
     status: "in_review",
     version: 1,
     reviewer_roles_required: ["cosmetic_scientist"],

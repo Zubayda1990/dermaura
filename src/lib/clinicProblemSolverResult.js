@@ -12,7 +12,7 @@ function hasText(value) {
   return typeof value === "string" && Boolean(value.trim());
 }
 
-function isApprovedEvidenceItem(item) {
+function isApprovedEvidenceItem(item, language) {
   if (
     !item ||
     item.status !== "approved" ||
@@ -25,7 +25,7 @@ function isApprovedEvidenceItem(item) {
   // a credentialed reviewer approval ledger and remain excluded from release.
   if (item.record_type === "knowledge_claim") {
     return Boolean(
-      (hasText(item.claim_ar) || hasText(item.claim_en)) &&
+      item.interpretation_language === language &&
       hasText(item.permitted_interpretation) &&
       hasText(item.source_id) &&
       hasText(item.quoted_evidence) &&
@@ -43,7 +43,7 @@ function isApprovedEvidenceItem(item) {
  * Client-side release check. The backend is the primary policy boundary;
  * the UI independently refuses malformed, untraceable, or unapproved answers.
  */
-export function isCentralProblemSolverResult(value) {
+export function isCentralProblemSolverResult(value, language = "en") {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   if (Object.prototype.hasOwnProperty.call(value, "product_screen")) return false;
 
@@ -72,7 +72,7 @@ export function isCentralProblemSolverResult(value) {
     value.retrieval_decision === "REVIEWED_EVIDENCE_AVAILABLE" &&
     Array.isArray(value.evidence) &&
     value.evidence.length > 0 &&
-    value.evidence.every(isApprovedEvidenceItem)
+    value.evidence.every((item) => isApprovedEvidenceItem(item, language))
   );
 }
 
@@ -119,7 +119,7 @@ export function formatClinicProblemSolverReply(result, language = "en", question
     ? "تم حجب الرد لأن نتيجة التحقق لا تحتوي على دليل معتمد وقابل للتتبع."
     : "The response was withheld because the verification result does not contain approved, traceable evidence.";
 
-  if (!isCentralProblemSolverResult(result)) return withheld;
+  if (!isCentralProblemSolverResult(result, ar ? "ar" : "en")) return withheld;
   if (result.decision !== "ANSWER") return cleanText(result.safe_reply) || withheld;
   if (result.reason_code === "SOURCE_CONFLICT_POLICY_EXPLANATION") {
     return cleanText(result.safe_reply) || withheld;

@@ -32,7 +32,7 @@ export function normalizeClinicAgentRequest(value: unknown): ClinicAgentRequest 
  * Verify the deterministic central result before the orchestration endpoint releases it.
  * This is a shape/provenance gate, not a replacement for the central evidence policy.
  */
-export function isCentralProblemSolverResult(value: unknown): boolean {
+export function isCentralProblemSolverResult(value: unknown, language?: "ar" | "en"): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const result = value as Record<string, any>;
   const decision = String(result.decision || "");
@@ -85,7 +85,8 @@ export function isCentralProblemSolverResult(value: unknown): boolean {
     if (scope === "referral_only" || scope === "referral-only" || scopeDetail.includes("referral_only") || scopeDetail.includes("referral-only")) return false;
 
     return Boolean(
-      String(item.claim_ar || item.claim_en || "").trim() &&
+      ["ar", "en"].includes(String(item.interpretation_language || "")) &&
+      (!language || item.interpretation_language === language) &&
       String(item.permitted_interpretation || "").trim() &&
       String(item.source_id || "").trim() &&
       String(item.quoted_evidence || "").trim() &&
