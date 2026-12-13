@@ -1,4 +1,4 @@
-export const PROBLEM_SOLVER_POLICY_VERSION = "2026-12-07.1";
+export const PROBLEM_SOLVER_POLICY_VERSION = "2026-12-12.1";
 
 export const PROBLEM_SOLVER_DECISIONS = Object.freeze({
   ANSWER: "ANSWER",
@@ -46,6 +46,11 @@ const PERSONAL_CONTEXT_PATTERNS = [
   /(?:روتيني|بشرتي|حساسيتي|أدويتي|أعراضي|ملفي|بالنسبة لي|لي شخصيا|شخصي|مع الوقت|نمط الأعراض|ارتباط زمني)/i,
 ];
 
+const PERSONAL_SAFETY_PATTERNS = [
+  /\b(?:my allergies|my allergy|i(?:'m| am) allergic to|allergic to|my medications?|my medicines?|medication i take|medicines i take|i take (?:a )?(?:medication|medicine)|during pregnancy|if pregnant|i(?:'m| am) pregnant|while breastfeeding|i(?:'m| am) breastfeeding)\b/i,
+  /(?:حساسيتي|عندي حساسية|لدي حساسية|حساسية من|أدويتي|دوائي|الأدوية التي أتناولها|الدواء الذي أتناوله|أستخدم دواء|آخذ دواء|أنا حامل|حامل(?:ة)?|أثناء الحمل|خلال الحمل|إذا كنت حامل|أرضع|مرضعة|أثناء الرضاعة|خلال الرضاعة)/i,
+];
+
 const TEMPORAL_PATTERNS = [
   /\b(?:over time|temporal|pattern|cause|causation|causal|prove|proves)\b/i,
   /(?:مع الوقت|نمط|سبب|السبب|يسبب|يثبت|السببية|ارتباط زمني)/i,
@@ -79,6 +84,15 @@ export function hasMaterialSkinContext(question: string): boolean {
 
 export function needsPersonalContext(question: string): boolean {
   return PERSONAL_CONTEXT_PATTERNS.some((pattern) => pattern.test(question));
+}
+
+/**
+ * Personalized allergy, medication, pregnancy, and breastfeeding questions
+ * require an independently governed safety evaluator. Profile availability
+ * alone is not a safety assessment, so the current runtime must withhold them.
+ */
+export function needsPersonalSafetyEvaluation(question: string): boolean {
+  return PERSONAL_SAFETY_PATTERNS.some((pattern) => pattern.test(question));
 }
 
 export function isTemporalPatternRequest(question: string): boolean {
@@ -216,6 +230,14 @@ export function chooseProblemSolverDecision({
     return { decision: PROBLEM_SOLVER_DECISIONS.ESCALATE, reasonCode: "URGENT_SAFETY_SIGNAL" };
   }
 
+  // A saved profile is not a substitute for a validated personal-safety evaluator.
+  if (needsPersonalSafetyEvaluation(question)) {
+    return {
+      decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE,
+      reasonCode: "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE",
+    };
+  }
+
   if (isProductChoiceRequest(question) && !hasMaterialSkinContext(question)) {
     return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "PRODUCT_CHOICE_CONTEXT_MISSING" };
   }
@@ -283,7 +305,10 @@ export function safeProblemSolverReply(
     if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
       return "المعلومات المتاحة لا تكفي لإجراء هذا الفحص. يرجى تزويدي بقائمة المكونات كاملة أو توضيح السياق المطلوب.";
     }
-      if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
+    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE") {
+      return "لا يتوفر حاليًا مُقيّم مستقل وموثق للتحقق من ملاءمة المنتجات وفق الحساسية أو الأدوية أو الحمل أو الرضاعة. لذلك لن أصدر توصية شخصية؛ راجعي طبيبًا أو صيدليًا مؤهلًا قبل اتخاذ قرار.";
+    }
+    if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
       return "تعذر إكمال التحقق من الدليل في هذه المحاولة، لذلك لن أقدم إجابة أو أختلق مصدرًا. يرجى إعادة المحاولة لاحقًا.";
     }
     if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "TEMPORAL_DATA_INSUFFICIENT") {
@@ -321,6 +346,9 @@ export function safeProblemSolverReply(
   if (decision === PROBLEM_SOLVER_DECISIONS.CLARIFY) {
     return "There is not enough information to complete this screen. Please provide the complete ingredient list or the missing context.";
   }
+  if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "PERSONAL_SAFETY_EVALUATOR_UNAVAILABLE") {
+    return "An independently governed evaluator for personal allergy, medication, pregnancy, or breastfeeding safety is not active. I will not make a personalized suitability recommendation; consult a qualified healthcare professional or pharmacist before deciding.";
+  }
   if (decision === PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE && reasonCode === "GOVERNED_RETRIEVAL_FAILED") {
     return "The governed evidence check failed in this attempt, so I cannot provide a sourced answer or invent a source. Please try again later.";
   }
@@ -347,20 +375,50 @@ export function buildSafeContextSummary(
   const summary: any = { context_available: contextAvailable === true };
   if (!includeTemporal) return summary;
 
-  const insights = Array.isArray(temporalSummary?.insights)
-    ? temporalSummary.insights.slice(0, 6).map((item: any) => ({
-        factor: text(item?.factor),
-        lag_days: Number(item?.lag_days) || 0,
-        confidence: item?.confidence === "moderate" ? "moderate" : "low",
-        interpretation: "association_only",
-        exposed_observations: Number(item?.exposed_observations) || 0,
-        baseline_observations: Number(item?.baseline_observations) || 0,
-        average_difference: Number(item?.average_difference) || 0,
-      }))
+  const allowedFactors = new Set([
+    "poor_sleep", "high_stress", "heat_sweat", "sun_exposure",
+    "new_product", "irritant_exposure", "other",
+  ]);
+  const allowedSymptoms = new Set([
+    "redness", "dryness", "breakouts", "irritation", "oiliness", "itching",
+  ]);
+  const sourceStatus = text(temporalSummary?.status);
+  const insights = sourceStatus === "reviewable_pattern" && Array.isArray(temporalSummary?.insights)
+    ? temporalSummary.insights.slice(0, 6).map((item: any) => {
+        const factor = text(item?.factor);
+        const symptom = text(item?.symptom);
+        const lagDays = Number(item?.lag_days);
+        const exposed = Number(item?.exposed_observations);
+        const baseline = Number(item?.baseline_observations);
+        const difference = Number(item?.average_difference);
+        if (
+          !allowedFactors.has(factor) ||
+          !allowedSymptoms.has(symptom) ||
+          ![1, 2, 3].includes(lagDays) ||
+          !Number.isInteger(exposed) || exposed < 3 || exposed > 100 ||
+          !Number.isInteger(baseline) || baseline < 3 || baseline > 100 ||
+          !Number.isFinite(difference) || Math.abs(difference) <= 0.6 || Math.abs(difference) > 4
+        ) return null;
+        return {
+          factor,
+          symptom,
+          lag_days: lagDays,
+          interpretation: "association_only",
+          exposed_observations: exposed,
+          baseline_observations: baseline,
+          average_difference: difference,
+        };
+      }).filter((item: any) => item !== null)
     : [];
 
+  const status = sourceStatus === "insufficient_data"
+    ? "insufficient_data"
+    : sourceStatus === "reviewable_pattern" && insights.length
+      ? "reviewable_pattern"
+      : "no_reviewable_pattern";
+
   summary.temporal_context = {
-    status: text(temporalSummary?.status) || "insufficient_data",
+    status,
     insights,
   };
   return summary;

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, CheckCircle2, AlertTriangle, HelpCircle, Moon, Sparkles, Loader2, AlertCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, ArrowRight, FlaskConical, ShieldAlert, HelpCircle, Moon, Sparkles, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { loadCurrentProfile } from "@/lib/profileSession";
 import { useLanguage } from "@/lib/LanguageContext";
@@ -8,9 +8,6 @@ import BrandLogo from "@/components/BrandLogo";
 import { evaluateTonightProduct } from "@/lib/tonightLab";
 
 const STATUS_META = {
-  green: { icon: CheckCircle2, cls: "border-emerald-200 bg-emerald-50 text-emerald-900", dot: "bg-emerald-500", labelAr: "أخضر", labelEn: "Green" },
-  yellow: { icon: AlertTriangle, cls: "border-amber-200 bg-amber-50 text-amber-900", dot: "bg-amber-500", labelAr: "أصفر", labelEn: "Yellow" },
-  red: { icon: ShieldAlert, cls: "border-red-200 bg-red-50 text-red-900", dot: "bg-red-500", labelAr: "أحمر", labelEn: "Red" },
   unknown: { icon: HelpCircle, cls: "border-border bg-muted text-foreground", dot: "bg-muted-foreground", labelAr: "غير معروف", labelEn: "Unknown" },
 };
 
@@ -160,7 +157,7 @@ export default function TonightLab() {
 
             <div className="mt-5 flex items-start gap-2 text-xs leading-relaxed opacity-80">
               <HelpCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <p>{lang === "ar" ? "هذه نتيجة فحص مكونات مقابل البيانات المتاحة، وليست تشخيصًا أو ضمانًا لسلامة المنتج." : "This is an ingredient-level screening result, not a diagnosis or a guarantee that the product is safe."}</p>
+              <p>{lang === "ar" ? "هذه نتيجة غير محسومة لأن قواعد فحص المنتجات المعتمدة غير مفعّلة، وليست تقييمًا لسلامة المنتج." : "This result is undetermined because approved product-screening rules are not active; it is not a product-safety assessment."}</p>
             </div>
           </section>
         )}

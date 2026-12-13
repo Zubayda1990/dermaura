@@ -151,9 +151,10 @@ export default async function(req: Request): Promise<Response> {
         knowledge_entries_without_credentialed_review_ledger_excluded: true,
       },
     });
-  } catch (error: any) {
+  } catch {
+    // Keep SDK and retrieval internals out of the patient-facing error response.
     return Response.json(
-      { error: error?.message || "Governed knowledge retrieval failed" },
+      { error: "Governed knowledge retrieval failed." },
       { status: 500 }
     );
   }

@@ -193,7 +193,6 @@ export default function CausalityDetective() {
                           <span className="rounded-full bg-muted px-2.5 py-1">{item.lagHours}h lag</span>
                           <span className="rounded-full bg-muted px-2.5 py-1">{item.exposedCount} exposed</span>
                           <span className="rounded-full bg-muted px-2.5 py-1">{item.baselineCount} baseline</span>
-                          <span className="rounded-full bg-muted px-2.5 py-1">{item.confidence} confidence</span>
                         </div>
                       </div>
                     </div>

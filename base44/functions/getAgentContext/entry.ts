@@ -1,4 +1,5 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.52";
+import { analyzeTemporal } from "../../shared/temporalAnalysis.ts";
 
 function text(value: unknown): string { return typeof value === "string" ? value.trim() : ""; }
 function arr(value: unknown): string[] { return Array.isArray(value) ? value.map(text).filter(Boolean) : []; }
@@ -17,41 +18,6 @@ function summarizeRoutine(routine: any) {
   }
   return [...new Set(items)].slice(0, 20);
 }
-function analyzeTemporal(factors: any[], symptoms: any[]) {
-  if (factors.length < 3 || symptoms.length < 6) return { status: "insufficient_data", insights: [] };
-  const byFactor = new Map<string, any[]>();
-  for (const factor of factors) {
-    const key = text(factor?.factor) || "other";
-    if (!byFactor.has(key)) byFactor.set(key, []);
-    byFactor.get(key)!.push(factor);
-  }
-  const insights: any[] = [];
-  for (const [factor, observations] of byFactor.entries()) {
-    for (const lag of [1, 2, 3]) {
-      const exposed: number[] = [];
-      const exposedDates = new Set<string>();
-      for (const observation of observations) {
-        const base = new Date(text(observation?.logged_date) + "T00:00:00Z").getTime();
-        if (!Number.isFinite(base)) continue;
-        const target = new Date(base + lag * 86400000).toISOString().slice(0, 10);
-        for (const match of symptoms.filter((s) => text(s?.logged_date) === target)) exposed.push(Number(match?.severity) || 0);
-        exposedDates.add(target);
-      }
-      const baseline = symptoms.filter((s) => !exposedDates.has(text(s?.logged_date))).map((s) => Number(s?.severity) || 0);
-      if (exposed.length < 2 || baseline.length < 2) continue;
-      const avg = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
-      const difference = avg(exposed) - avg(baseline);
-      if (Math.abs(difference) < 0.6) continue;
-      insights.push({
-        factor, lag_days: lag, exposed_observations: exposed.length, baseline_observations: baseline.length,
-        average_difference: Number(difference.toFixed(2)),
-        confidence: exposed.length >= 4 && baseline.length >= 4 ? "moderate" : "low",
-        interpretation: "association_only",
-      });
-    }
-  }
-  return { status: insights.length ? "reviewable_pattern" : "no_reviewable_pattern", insights: insights.slice(0, 6) };
-}
 export default async function(req: Request): Promise<Response> {
   try {
     if (req.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405 });
@@ -64,9 +30,11 @@ export default async function(req: Request): Promise<Response> {
       base44.asServiceRole.entities.SkinFactorLog.filter({ created_by_id: user.id }, "-logged_date", 100),
       base44.asServiceRole.entities.SymptomLog.filter({ created_by_id: user.id }, "-logged_date", 100),
     ]);
-    const profile = Array.isArray(profiles) ? profiles[0] : (profiles?.items || [])[0];
-    const factors = Array.isArray(factorsResult) ? factorsResult : (factorsResult?.items || []);
-    const symptoms = Array.isArray(symptomsResult) ? symptomsResult : (symptomsResult?.items || []);
+    // Base44 SDK filter() is typed to return arrays; do not branch into an
+    // impossible { items: [...] } envelope that Deno narrows to never.
+    const profile = profiles[0];
+    const factors = factorsResult;
+    const symptoms = symptomsResult;
     if (!profile) return Response.json({ authenticated: true, context_available: false, reason: "No saved skin profile is available." });
     const medicalHistory = arr(profile.medical_history);
     return Response.json({
@@ -88,7 +56,8 @@ export default async function(req: Request): Promise<Response> {
         do_not_use_as: ["diagnosis", "proof_of_causality", "prescription_authority"],
       },
     });
-  } catch (error: any) {
-    return Response.json({ error: error?.message || "Agent context retrieval failed" }, { status: 500 });
+  } catch {
+    // Do not expose SDK, entity, or service-role error details to callers.
+    return Response.json({ error: "Agent context retrieval failed." }, { status: 500 });
   }
 }

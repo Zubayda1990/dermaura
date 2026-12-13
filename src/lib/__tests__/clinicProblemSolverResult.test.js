@@ -18,7 +18,7 @@ const approvedClaim = {
 const answer = {
   decision: "ANSWER",
   trace_id: "trace-client-test",
-  policy_version: "2026-12-07.1",
+  policy_version: "2026-12-12.1",
   audit_committed: true,
   retrieval_decision: "REVIEWED_EVIDENCE_AVAILABLE",
   evidence: [approvedClaim],
