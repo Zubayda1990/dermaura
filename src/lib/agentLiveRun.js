@@ -79,10 +79,23 @@ export async function runLiveAgent({ userMessage, language }) {
   }
 
   try {
-    const response = await base44.functions.invoke("runClinicProblemSolverAgent", {
-      question,
-      language: responseLanguage,
-    });
+    let timeoutId;
+    let response;
+    try {
+      response = await Promise.race([
+        base44.functions.invoke("runClinicProblemSolverAgent", {
+          question,
+          language: responseLanguage,
+        }),
+        new Promise((_, reject) => {
+          timeoutId = setTimeout(() => {
+            reject(new Error(`The code-owned agent request timed out after ${LIVE_RUN_TIMEOUT_MS} ms.`));
+          }, LIVE_RUN_TIMEOUT_MS);
+        }),
+      ]);
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
+    }
     const result = unwrapFunctionResult(response);
 
     if (
