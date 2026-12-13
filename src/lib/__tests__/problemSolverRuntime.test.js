@@ -33,6 +33,7 @@ const approvedClaim = {
   locator_verification_status: "verified",
   claim_en: "A permitted claim.",
   permitted_interpretation: "A narrow interpretation.",
+  interpretation_language: "en",
 };
 
 const validRetrieval = {
