@@ -19,6 +19,8 @@ import {
   formatDecisionNote,
   formatReopenNote,
   text,
+  validateBilingualInterpretationRequest,
+  validateBilingualInterpretationClaim,
   nextClaimVersion,
   verifiedFinalStatusFor,
   evidencePreparationOutcome,
@@ -378,41 +380,15 @@ async function reopenClaim(base44: any, user: any, body: any) {
 
 
 async function setPermittedInterpretations(base44: any, user: any, body: any) {
-  if (text(user?.role) !== "admin") {
-    return responseError("Administrator access is required to update the claim's language-specific interpretation boundary.", 403, "ADMIN_REQUIRED");
-  }
+  const request = validateBilingualInterpretationRequest(user, body);
+  if (!request.ok) return responseError(request.message, request.status, request.code);
 
-  const claimRecordId = text(body.claimRecordId);
-  const english = text(body.permittedInterpretationEn);
-  const arabic = text(body.permittedInterpretationAr);
-  const reason = text(body.reason);
-  if (!claimRecordId || english.length < 5 || arabic.length < 5 || english.length > 2000 || arabic.length > 2000 || reason.length < 10) {
-    return responseError(
-      "A claim, English and Arabic permitted interpretations, and a reason of at least 10 characters are required. Each interpretation must contain 5–2000 characters.",
-      422,
-      "PERMITTED_INTERPRETATION_FIELDS_REQUIRED"
-    );
-  }
+  const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(request.claimRecordId);
+  const target = validateBilingualInterpretationClaim(claim, request.expectedVersion);
+  if (!target.ok) return responseError(target.message, target.status, target.code);
 
-  const claim = await base44.asServiceRole.entities.KnowledgeClaim.get(claimRecordId);
-  if (!claim?.id) return responseError("Claim not found.", 404, "CLAIM_NOT_FOUND");
-  const expectedVersion = Number(body.expectedVersion);
-  if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(claim.version)) {
-    return responseError(
-      "The claim changed after this review panel was loaded. Reload it before updating the bilingual interpretation.",
-      409,
-      "CLAIM_VERSION_STALE"
-    );
-  }
-  const previousStatus = text(claim.status) || "draft";
-  if (["approved", "conditional", "retired"].includes(previousStatus)) {
-    return responseError(
-      "Reopen the claim through the protected review workflow before changing its permitted interpretation.",
-      409,
-      "CLAIM_REOPEN_REQUIRED"
-    );
-  }
-
+  const { english, arabic, reason } = request;
+  const { previousStatus } = target;
   const currentEnglish = text(claim.permitted_interpretation_en);
   const currentArabic = text(claim.permitted_interpretation_ar);
   if (currentEnglish === english && currentArabic === arabic) {
