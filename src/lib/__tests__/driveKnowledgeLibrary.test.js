@@ -27,6 +27,17 @@ describe("Google Drive knowledge-library inventory boundary", () => {
     expect(syncRoute).not.toContain("KnowledgeClaim.update");
   });
 
+  it("uses the current Base44 paginated entity SDK contract", () => {
+    expect(syncRoute).toContain('filter({ drive_file_id: { $in: ids } }, { limit: ids.length })');
+    expect(libraryPage).toContain('list({ sort: "-last_seen_at", limit: 500 })');
+    expect(libraryPage).toContain("response?.items");
+  });
+
+  it("refuses to report an incomplete all-drives search as a complete inventory", () => {
+    expect(syncRoute).toContain("payload?.incompleteSearch === true");
+    expect(syncRoute).toContain("if (page.incompleteSearch)");
+  });
+
   it("persists server-side pagination state for resumable inventory", () => {
     expect(syncRoute).toContain("next_page_token");
     expect(syncRoute).toContain('action !== "start" && action !== "continue"');
