@@ -40,6 +40,78 @@ export function formatReopenNote(at: string, reason: string): string {
 export function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
+/** Validate the authenticated administrator's bilingual interpretation request. */
+export function validateBilingualInterpretationRequest(user: any, body: any) {
+  if (text(user?.role) !== "admin") {
+    return {
+      ok: false as const,
+      status: 403,
+      code: "ADMIN_REQUIRED",
+      message: "Administrator access is required to update the claim's language-specific interpretation boundary.",
+    };
+  }
+
+  const claimRecordId = text(body?.claimRecordId);
+  const english = text(body?.permittedInterpretationEn);
+  const arabic = text(body?.permittedInterpretationAr);
+  const reason = text(body?.reason);
+  if (
+    !claimRecordId ||
+    english.length < 5 ||
+    arabic.length < 5 ||
+    english.length > 2000 ||
+    arabic.length > 2000 ||
+    reason.length < 10 ||
+    reason.length > 1000
+  ) {
+    return {
+      ok: false as const,
+      status: 422,
+      code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED",
+      message: "A claim, English and Arabic permitted interpretations, and a reason of 10–1000 characters are required. Each interpretation must contain 5–2000 characters.",
+    };
+  }
+
+  return {
+    ok: true as const,
+    claimRecordId,
+    english,
+    arabic,
+    reason,
+    expectedVersion: Number(body?.expectedVersion),
+  };
+}
+
+/** Fail closed when the claim is missing, stale, or already final. */
+export function validateBilingualInterpretationClaim(claim: any, expectedVersion: number) {
+  if (!claim?.id) {
+    return {
+      ok: false as const,
+      status: 404,
+      code: "CLAIM_NOT_FOUND",
+      message: "Claim not found.",
+    };
+  }
+  if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(claim.version)) {
+    return {
+      ok: false as const,
+      status: 409,
+      code: "CLAIM_VERSION_STALE",
+      message: "The claim changed after this review panel was loaded. Reload it before updating the bilingual interpretation.",
+    };
+  }
+  const previousStatus = text(claim.status) || "draft";
+  if (["approved", "conditional", "retired"].includes(previousStatus)) {
+    return {
+      ok: false as const,
+      status: 409,
+      code: "CLAIM_REOPEN_REQUIRED",
+      message: "Reopen the claim through the protected review workflow before changing its permitted interpretation.",
+    };
+  }
+  return { ok: true as const, previousStatus };
+}
+
 
 /**
  * Claim versions identify the scientific/evidence snapshot reviewed by humans.
