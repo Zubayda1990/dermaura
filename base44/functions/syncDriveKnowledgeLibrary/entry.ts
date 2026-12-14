@@ -56,6 +56,7 @@ async function getDrivePage(accessToken: string, pageToken = "") {
   return {
     files: Array.isArray(payload?.files) ? payload.files : [],
     nextPageToken: text(payload?.nextPageToken),
+    incompleteSearch: payload?.incompleteSearch === true,
   };
 }
 
@@ -128,6 +129,11 @@ export default async function(req: Request): Promise<Response> {
     }
 
     const page = await getDrivePage(accessToken, text(syncRecord.next_page_token));
+    if (page.incompleteSearch) {
+      throw new Error(
+        "Google Drive returned incomplete search results for the all-drives inventory. The run is marked failed rather than reported as complete."
+      );
+    }
     const now = new Date().toISOString();
     const driveFiles = page.files
       .filter((file: any) => text(file?.id) && text(file?.name) && text(file?.mimeType))
@@ -143,7 +149,7 @@ export default async function(req: Request): Promise<Response> {
 
     const ids = [...new Set(driveFiles.map((file: any) => file.drive_file_id))];
     const existingRecords = ids.length
-      ? items(await documentEntity.filter({ drive_file_id: { $in: ids } }, null, ids.length, 0))
+      ? items(await documentEntity.filter({ drive_file_id: { $in: ids } }, { limit: ids.length }))
       : [];
     const existingByDriveId = new Map(
       existingRecords.map((record: any) => [text(record.drive_file_id), record])
