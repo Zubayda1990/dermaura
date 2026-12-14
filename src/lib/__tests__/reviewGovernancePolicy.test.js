@@ -11,6 +11,7 @@ import {
   formatReopenNote,
   validateBilingualInterpretationRequest,
   validateBilingualInterpretationClaim,
+  bilingualInterpretationWriteGuard,
   nextClaimVersion,
   pendingReviewerRoles,
   pendingVerifiedRoles,
@@ -84,6 +85,19 @@ describe("bilingual permitted interpretation update validation", () => {
   it("allows an in-review claim at the expected version", () => {
     expect(validateBilingualInterpretationClaim(claim, 4)).toEqual({
       ok: true, previousStatus: "in_review",
+    });
+  });
+
+  it("builds a compare-and-set guard from claim id, version, and current status", () => {
+    expect(bilingualInterpretationWriteGuard(claim, 4)).toEqual({
+      id: "claim-1",
+      version: 4,
+      status: "in_review",
+    });
+    expect(bilingualInterpretationWriteGuard({ ...claim, status: "" }, 4)).toEqual({
+      id: "claim-1",
+      version: 4,
+      status: "draft",
     });
   });
 });
