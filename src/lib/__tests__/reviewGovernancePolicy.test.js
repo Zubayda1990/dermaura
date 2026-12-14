@@ -9,6 +9,8 @@ import {
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
+  validateBilingualInterpretationRequest,
+  validateBilingualInterpretationClaim,
   nextClaimVersion,
   pendingReviewerRoles,
   pendingVerifiedRoles,
@@ -17,6 +19,74 @@ import {
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
 } from "../../../base44/functions/record-review-action/policy.ts";
+
+describe("bilingual permitted interpretation update validation", () => {
+  const admin = { id: "admin-1", role: "admin" };
+  const ordinaryUser = { id: "reviewer-1", role: "user" };
+  const request = {
+    claimRecordId: "claim-1",
+    expectedVersion: 4,
+    permittedInterpretationEn: "Narrow English boundary.",
+    permittedInterpretationAr: "حدود عربية محددة النطاق.",
+    reason: "Align both interpretations with the reviewed source.",
+  };
+  const claim = { id: "claim-1", version: 4, status: "in_review" };
+
+  it("requires an administrator before accepting an update request", () => {
+    expect(validateBilingualInterpretationRequest(ordinaryUser, request)).toMatchObject({
+      ok: false, status: 403, code: "ADMIN_REQUIRED",
+    });
+  });
+
+  it("requires both language texts, a claim id, and a bounded reason", () => {
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, permittedInterpretationAr: "",
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, reason: "short",
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, permittedInterpretationEn: "x".repeat(2001),
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, reason: "r".repeat(1001),
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+  });
+
+  it("accepts a valid bilingual request with trimmed texts", () => {
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request,
+      permittedInterpretationEn: "  Narrow English boundary.  ",
+    })).toEqual({
+      ok: true,
+      claimRecordId: "claim-1",
+      expectedVersion: 4,
+      english: "Narrow English boundary.",
+      arabic: "حدود عربية محددة النطاق.",
+      reason: request.reason,
+    });
+  });
+
+  it("rejects missing, stale, and final claims", () => {
+    expect(validateBilingualInterpretationClaim(null, 4)).toMatchObject({
+      ok: false, status: 404, code: "CLAIM_NOT_FOUND",
+    });
+    expect(validateBilingualInterpretationClaim(claim, 3)).toMatchObject({
+      ok: false, status: 409, code: "CLAIM_VERSION_STALE",
+    });
+    for (const status of ["approved", "conditional", "retired"]) {
+      expect(validateBilingualInterpretationClaim({ ...claim, status }, 4)).toMatchObject({
+        ok: false, status: 409, code: "CLAIM_REOPEN_REQUIRED",
+      });
+    }
+  });
+
+  it("allows an in-review claim at the expected version", () => {
+    expect(validateBilingualInterpretationClaim(claim, 4)).toEqual({
+      ok: true, previousStatus: "in_review",
+    });
+  });
+});
 
 describe("claim version semantics", () => {
   it("preserves the reviewed snapshot across status-only transitions and advances on reopen", () => {
