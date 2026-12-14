@@ -21,6 +21,7 @@ import {
   text,
   validateBilingualInterpretationRequest,
   validateBilingualInterpretationClaim,
+  bilingualInterpretationWriteGuard,
   nextClaimVersion,
   verifiedFinalStatusFor,
   evidencePreparationOutcome,
@@ -396,53 +397,77 @@ async function setPermittedInterpretations(base44: any, user: any, body: any) {
   }
 
   const at = new Date().toISOString();
-  const note = await base44.asServiceRole.entities.ReviewNote.create({
-    claim_id: claim.claim_id,
-    claim_record_id: claim.id,
-    claim_version_at_note: Number(claim.version) || 1,
-    claim_status_at_note: previousStatus,
-    claim_snapshot_en: text(claim.claim_en),
-    claim_snapshot_ar: text(claim.claim_ar),
-    claim_permitted_interpretation_en_snapshot: currentEnglish,
-    claim_permitted_interpretation_ar_snapshot: currentArabic,
-    proposed_permitted_interpretation_en: english,
-    proposed_permitted_interpretation_ar: arabic,
-    note_scope: "wording",
-    verdict: "abstain",
-    note_text: `PERMITTED INTERPRETATION UPDATE — new human review round required\n${reason}`,
-    evidence_locator_checked: text(claim.source_locator),
-    source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
-    reviewer_discipline: "governance",
-    reviewer_user_id: user.id,
-    reviewer_qualification_ref: "",
-    reviewer_qualification_verified: false,
-    reviewer_credential_id: "",
-    decision_committed: false,
-    audit_log_committed: false,
-    workflow_event_committed: false,
-    stop_gate: false,
-  });
+  const claimUpdate = {
+    permitted_interpretation_en: english,
+    permitted_interpretation_ar: arabic,
+    status: "in_review",
+    review_round_started_at: at,
+    version: nextClaimVersion(claim, "new_review_round"),
+    review_history: [
+      ...(Array.isArray(claim.review_history) ? claim.review_history : []),
+      historyLine(at, previousStatus, "in_review", text(user.full_name) || text(user.email), `updated bilingual permitted interpretation; new review round: ${reason}`),
+    ],
+  };
 
-  let updated: any;
+  // Compare-and-set the claim version and status in one database operation.
+  // A second administrator working from the same snapshot will update zero rows.
+  let writeResult: any;
   try {
-    updated = await base44.asServiceRole.entities.KnowledgeClaim.update(claim.id, {
-      permitted_interpretation_en: english,
-      permitted_interpretation_ar: arabic,
-      status: "in_review",
-      review_round_started_at: at,
-      version: nextClaimVersion(claim, "new_review_round"),
-      review_history: [
-        ...(Array.isArray(claim.review_history) ? claim.review_history : []),
-        historyLine(at, previousStatus, "in_review", text(user.full_name) || text(user.email), `updated bilingual permitted interpretation; new review round: ${reason}`),
-      ],
-    });
+    writeResult = await base44.asServiceRole.entities.KnowledgeClaim.updateMany(
+      bilingualInterpretationWriteGuard(claim, request.expectedVersion),
+      { $set: claimUpdate },
+    );
   } catch (error: any) {
     return responseError(
-      "The wording proposal was recorded, but the claim was not updated. The note remains uncommitted and cannot count toward approval.",
+      "The claim update could not be committed. Reload the claim and retry.",
       500,
       "PERMITTED_INTERPRETATION_UPDATE_FAILED",
-      { partialWrite: true, reviewNoteId: note.id, detail: text(error?.message) }
+      { detail: text(error?.message) },
     );
+  }
+
+  if (Number(writeResult?.updated) !== 1) {
+    return responseError(
+      "The claim changed after this review panel was loaded. Reload it before updating the bilingual interpretation.",
+      409,
+      "CLAIM_VERSION_STALE",
+      { updated: Number(writeResult?.updated) || 0 },
+    );
+  }
+
+  const updated = { ...claim, ...claimUpdate };
+  let note: any = null;
+  let auditWarnings: string[] = [];
+
+  try {
+    note = await base44.asServiceRole.entities.ReviewNote.create({
+      claim_id: claim.claim_id,
+      claim_record_id: claim.id,
+      claim_version_at_note: Number(claim.version) || 1,
+      claim_status_at_note: previousStatus,
+      claim_snapshot_en: text(claim.claim_en),
+      claim_snapshot_ar: text(claim.claim_ar),
+      claim_permitted_interpretation_en_snapshot: currentEnglish,
+      claim_permitted_interpretation_ar_snapshot: currentArabic,
+      proposed_permitted_interpretation_en: english,
+      proposed_permitted_interpretation_ar: arabic,
+      note_scope: "wording",
+      verdict: "abstain",
+      note_text: `PERMITTED INTERPRETATION UPDATE — new human review round required\n${reason}`,
+      evidence_locator_checked: text(claim.source_locator),
+      source_id: text(claim.primary_source_id) || (Array.isArray(claim.source_ids) ? text(claim.source_ids[0]) : ""),
+      reviewer_discipline: "governance",
+      reviewer_user_id: user.id,
+      reviewer_qualification_ref: "",
+      reviewer_qualification_verified: false,
+      reviewer_credential_id: "",
+      decision_committed: false,
+      audit_log_committed: false,
+      workflow_event_committed: false,
+      stop_gate: false,
+    });
+  } catch (error: any) {
+    auditWarnings.push(`ReviewNote was not saved: ${text(error?.message)}`);
   }
 
   try {
@@ -455,15 +480,21 @@ async function setPermittedInterpretations(base44: any, user: any, body: any) {
       decided_at: at,
       rationale: `Bilingual permitted interpretation updated by an administrator; a new qualified review round is required. ${reason}`,
     });
-    await base44.asServiceRole.entities.ReviewNote.update(note.id, { workflow_event_committed: true });
+    if (note?.id) {
+      await base44.asServiceRole.entities.ReviewNote.update(note.id, { workflow_event_committed: true });
+    }
   } catch (error: any) {
+    auditWarnings.push(`ReviewLog/workflow audit commit was incomplete: ${text(error?.message)}`);
+  }
+
+  if (auditWarnings.length) {
     return Response.json({
       success: true,
       claim: updated,
-      workflowNoteId: note.id,
-      warning: "The claim is in review with a new snapshot version and review-round boundary, but the workflow audit commit is incomplete. Inspect the audit records before proceeding.",
+      workflowNoteId: note?.id || null,
+      warning: "The claim was moved to a new review round, but its audit trail is incomplete. Inspect the review history and audit records before any further decision.",
+      auditWarnings,
       partialWrite: true,
-      detail: text(error?.message),
     }, { status: 207 });
   }
 
