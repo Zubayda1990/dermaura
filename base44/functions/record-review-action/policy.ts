@@ -82,6 +82,15 @@ export function validateBilingualInterpretationRequest(user: any, body: any) {
   };
 }
 
+/** Exact compare-and-set filter for the bilingual claim update. */
+export function bilingualInterpretationWriteGuard(claim: any, expectedVersion: number) {
+  return {
+    id: text(claim?.id),
+    version: expectedVersion,
+    status: text(claim?.status) || "draft",
+  };
+}
+
 /** Fail closed when the claim is missing, stale, or already final. */
 export function validateBilingualInterpretationClaim(claim: any, expectedVersion: number) {
   if (!claim?.id) {
