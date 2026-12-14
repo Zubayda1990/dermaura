@@ -29,6 +29,11 @@ function unwrap(response) {
   return response?.data && typeof response.data === "object" ? response.data : response;
 }
 
+function records(response) {
+  if (Array.isArray(response)) return response;
+  return Array.isArray(response?.items) ? response.items : [];
+}
+
 function Metric({ label, value, detail = null }) {
   return (
     <div className={panelClass}>
@@ -70,12 +75,14 @@ export default function KnowledgeLibrary() {
   const refresh = useCallback(async () => {
     setLoadError("");
     try {
-      const [documentList, syncList] = await Promise.all([
-        base44.entities.DriveKnowledgeDocument.list("-last_seen_at", 500),
-        base44.entities.DriveKnowledgeSync.list("-created_date", 1),
+      const [documentPage, syncPage] = await Promise.all([
+        base44.entities.DriveKnowledgeDocument.list({ sort: "-last_seen_at", limit: 500 }),
+        base44.entities.DriveKnowledgeSync.list({ sort: "-created_date", limit: 1 }),
       ]);
-      setDocuments(Array.isArray(documentList) ? documentList : []);
-      setSync(Array.isArray(syncList) && syncList.length ? syncList[0] : null);
+      const documentRows = records(documentPage);
+      const syncRows = records(syncPage);
+      setDocuments(documentRows);
+      setSync(syncRows[0] || null);
     } catch (error) {
       setLoadError(
         isAr
