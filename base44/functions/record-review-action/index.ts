@@ -275,6 +275,10 @@ async function saveGenericNote(base44: any, user: any, body: any) {
     claim_snapshot_ar: text(claim.claim_ar),
     claim_permitted_interpretation_en_snapshot: text(claim.permitted_interpretation_en),
     claim_permitted_interpretation_ar_snapshot: text(claim.permitted_interpretation_ar),
+    claim_limitations_snapshot: Array.isArray(claim.limitations)
+      ? claim.limitations.map((item: any) => text(item)).filter(Boolean)
+      : [],
+    claim_applies_only_when_snapshot: text(claim.applies_only_when),
     note_scope: scope,
     verdict,
     reviewer_discipline: discipline,
@@ -317,6 +321,10 @@ async function reopenClaim(base44: any, user: any, body: any) {
     claim_snapshot_ar: text(claim.claim_ar),
     claim_permitted_interpretation_en_snapshot: text(claim.permitted_interpretation_en),
     claim_permitted_interpretation_ar_snapshot: text(claim.permitted_interpretation_ar),
+    claim_limitations_snapshot: Array.isArray(claim.limitations)
+      ? claim.limitations.map((item: any) => text(item)).filter(Boolean)
+      : [],
+    claim_applies_only_when_snapshot: text(claim.applies_only_when),
     note_scope: "governance",
     verdict: "abstain",
     note_text: formatReopenNote(at, reason),
@@ -449,6 +457,10 @@ async function setPermittedInterpretations(base44: any, user: any, body: any) {
       claim_snapshot_ar: text(claim.claim_ar),
       claim_permitted_interpretation_en_snapshot: currentEnglish,
       claim_permitted_interpretation_ar_snapshot: currentArabic,
+      claim_limitations_snapshot: Array.isArray(claim.limitations)
+        ? claim.limitations.map((item: any) => text(item)).filter(Boolean)
+        : [],
+      claim_applies_only_when_snapshot: text(claim.applies_only_when),
       proposed_permitted_interpretation_en: english,
       proposed_permitted_interpretation_ar: arabic,
       note_scope: "wording",
@@ -803,6 +815,10 @@ async function recordDecision(base44: any, user: any, body: any) {
     claim_snapshot_ar: text(claim.claim_ar),
     claim_permitted_interpretation_en_snapshot: text(claim.permitted_interpretation_en),
     claim_permitted_interpretation_ar_snapshot: text(claim.permitted_interpretation_ar),
+    claim_limitations_snapshot: Array.isArray(claim.limitations)
+      ? claim.limitations.map((item: any) => text(item)).filter(Boolean)
+      : [],
+    claim_applies_only_when_snapshot: text(claim.applies_only_when),
     note_scope: evidencePreparation ? "source" : "governance",
     evidence_preparation_id: text(evidencePreparation?.id),
     evidence_outcome: evidenceOutcome || undefined,
