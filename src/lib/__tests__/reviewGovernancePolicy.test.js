@@ -9,6 +9,9 @@ import {
   credentialMatchesReviewer,
   formatDecisionNote,
   formatReopenNote,
+  validateBilingualInterpretationRequest,
+  validateBilingualInterpretationClaim,
+  bilingualInterpretationWriteGuard,
   nextClaimVersion,
   pendingReviewerRoles,
   pendingVerifiedRoles,
@@ -17,6 +20,87 @@ import {
   verifiedFinalStatusFor,
   verifiedReviewerDisciplines,
 } from "../../../base44/functions/record-review-action/policy.ts";
+
+describe("bilingual permitted interpretation update validation", () => {
+  const admin = { id: "admin-1", role: "admin" };
+  const ordinaryUser = { id: "reviewer-1", role: "user" };
+  const request = {
+    claimRecordId: "claim-1",
+    expectedVersion: 4,
+    permittedInterpretationEn: "Narrow English boundary.",
+    permittedInterpretationAr: "حدود عربية محددة النطاق.",
+    reason: "Align both interpretations with the reviewed source.",
+  };
+  const claim = { id: "claim-1", version: 4, status: "in_review" };
+
+  it("requires an administrator before accepting an update request", () => {
+    expect(validateBilingualInterpretationRequest(ordinaryUser, request)).toMatchObject({
+      ok: false, status: 403, code: "ADMIN_REQUIRED",
+    });
+  });
+
+  it("requires both language texts, a claim id, and a bounded reason", () => {
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, permittedInterpretationAr: "",
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, reason: "short",
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, permittedInterpretationEn: "x".repeat(2001),
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request, reason: "r".repeat(1001),
+    })).toMatchObject({ ok: false, status: 422, code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED" });
+  });
+
+  it("accepts a valid bilingual request with trimmed texts", () => {
+    expect(validateBilingualInterpretationRequest(admin, {
+      ...request,
+      permittedInterpretationEn: "  Narrow English boundary.  ",
+    })).toEqual({
+      ok: true,
+      claimRecordId: "claim-1",
+      expectedVersion: 4,
+      english: "Narrow English boundary.",
+      arabic: "حدود عربية محددة النطاق.",
+      reason: request.reason,
+    });
+  });
+
+  it("rejects missing, stale, and final claims", () => {
+    expect(validateBilingualInterpretationClaim(null, 4)).toMatchObject({
+      ok: false, status: 404, code: "CLAIM_NOT_FOUND",
+    });
+    expect(validateBilingualInterpretationClaim(claim, 3)).toMatchObject({
+      ok: false, status: 409, code: "CLAIM_VERSION_STALE",
+    });
+    for (const status of ["approved", "conditional", "retired"]) {
+      expect(validateBilingualInterpretationClaim({ ...claim, status }, 4)).toMatchObject({
+        ok: false, status: 409, code: "CLAIM_REOPEN_REQUIRED",
+      });
+    }
+  });
+
+  it("allows an in-review claim at the expected version", () => {
+    expect(validateBilingualInterpretationClaim(claim, 4)).toEqual({
+      ok: true, previousStatus: "in_review",
+    });
+  });
+
+  it("builds a compare-and-set guard from claim id, version, and current status", () => {
+    expect(bilingualInterpretationWriteGuard(claim, 4)).toEqual({
+      id: "claim-1",
+      version: 4,
+      status: "in_review",
+    });
+    expect(bilingualInterpretationWriteGuard({ ...claim, status: "" }, 4)).toEqual({
+      id: "claim-1",
+      version: 4,
+      status: "draft",
+    });
+  });
+});
 
 describe("claim version semantics", () => {
   it("preserves the reviewed snapshot across status-only transitions and advances on reopen", () => {
@@ -62,6 +146,8 @@ const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
   claim_record_id: "claim-record-test",
   claim_snapshot_en: "Test claim wording.",
   claim_snapshot_ar: "صياغة الاختبار.",
+  claim_limitations_snapshot: [],
+  claim_applies_only_when_snapshot: "",
   claim_version_at_note: 1,
   reviewer_discipline: discipline,
   reviewer_user_id: `user-${discipline}`,
@@ -85,6 +171,8 @@ const multiRoleClaim = {
   reviewer_role_required: "dermatologist",
   scope: "formulation",
   scope_detail: "cosmetic_formulation",
+  limitations: [],
+  applies_only_when: "",
   locator_verification_status: "verified",
   quoted_evidence: "Verbatim source quote",
 };
@@ -246,6 +334,31 @@ describe("server-side multidisciplinary approval policy", () => {
       dermatologist,
       verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z"),
     ])).toBe("approved");
+  });
+
+  it("invalidates all required decisions when patient-visible limitations or applicability change", () => {
+    const claim = {
+      ...multiRoleClaim,
+      limitations: ["Limited to the studied formulation."],
+      applies_only_when: "When used in the described formulation.",
+    };
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z", {
+        claim_limitations_snapshot: [...claim.limitations],
+        claim_applies_only_when_snapshot: claim.applies_only_when,
+      }),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z", {
+        claim_limitations_snapshot: [...claim.limitations],
+        claim_applies_only_when_snapshot: claim.applies_only_when,
+      }),
+    ];
+    expect(verifiedFinalStatusFor(claim, notes)).toBe("approved");
+    expect(verifiedFinalStatusFor({
+      ...claim, limitations: ["Changed limitation."],
+    }, notes)).toBeNull();
+    expect(verifiedFinalStatusFor({
+      ...claim, applies_only_when: "Changed applicability condition.",
+    }, notes)).toBeNull();
   });
 
   it("does not count a reviewer decision until its audit log is committed", () => {
@@ -464,6 +577,8 @@ describe("credential-bound evidence preparation", () => {
     status: "in_review", version: 3,
     reviewer_roles_required: ["cosmetic_scientist"], reviewer_role_required: "cosmetic_scientist",
     scope: "formulation", scope_detail: "cosmetic_formulation",
+    limitations: ["Limited to the studied formulation."],
+    applies_only_when: "When used within the described formulation.",
     primary_source_id: "SRC-TEST", source_ids: ["SRC-TEST"],
     source_locator: "Printed p. 118", locator_verification_status: "verified",
     evidence_status: "not_assessed",
@@ -482,6 +597,8 @@ describe("credential-bound evidence preparation", () => {
     claim_id: claim.claim_id, claim_record_id: claim.id, claim_version_at_note: claim.version,
     reviewer_discipline: "cosmetic_scientist",
     claim_snapshot_en: claim.claim_en, claim_snapshot_ar: claim.claim_ar,
+    claim_limitations_snapshot: [...claim.limitations],
+    claim_applies_only_when_snapshot: claim.applies_only_when,
     source_id: "SRC-TEST", evidence_preparation_id: prep.id,
     evidence_outcome: "direct", evidence_outcome_committed: true,
     evidence_quote_snapshot: claim.quoted_evidence,
@@ -526,6 +643,12 @@ describe("credential-bound evidence preparation", () => {
     const credentials = [activeCredential];
     expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", credentials)).toBe(true);
     expect(hasVerifiedFinalApproval(approved, [note()], credentials)).toBe(true);
+    expect(hasCurrentEvidenceOutcome({
+      ...approved, limitations: ["A changed limitation."],
+    }, [note()], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome({
+      ...approved, applies_only_when: "A changed applicability condition.",
+    }, [note()], "direct", credentials)).toBe(false);
     expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome_committed: false })], "direct", credentials)).toBe(false);
     expect(hasCurrentEvidenceOutcome(approved, [note({ audit_log_committed: false })], "direct", credentials)).toBe(false);
     expect(hasCurrentEvidenceOutcome(approved, [note({ reviewer_qualification_verified: false })], "direct", credentials)).toBe(false);
@@ -610,6 +733,8 @@ describe("canonical source identity in human review", () => {
     claim_id: "ZG-LEGACY-TITLE-001",
     claim_en: "A properly formulated moisturizer contains humectant ingredients.",
     claim_ar: "يحتوي المرطب المصاغ جيدًا على مكونات جاذبة للماء.",
+    permitted_interpretation_en: "A narrowly scoped formulation boundary.",
+    permitted_interpretation_ar: "حدود صياغة ضيقة النطاق.",
     status: "in_review",
     version: 1,
     reviewer_roles_required: ["cosmetic_scientist"],

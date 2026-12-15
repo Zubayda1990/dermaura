@@ -21,6 +21,8 @@ const validClaim = {
   claim_id: "ZG-TEST-CLAIM",
   claim_en: "A traceable educational claim.",
   claim_ar: "ادعاء تعليمي قابل للتتبع.",
+  permitted_interpretation_en: "A narrowly scoped approved educational boundary.",
+  permitted_interpretation_ar: "حدود تعليمية معتمدة ومحددة النطاق.",
   version: 4,
   review_round_started_at: "2026-11-25T00:00:00.000Z",
   reviewer_role_required: "cosmetic_scientist",
@@ -109,6 +111,8 @@ describe("governed knowledge eligibility", () => {
       claim_record_id: validClaim.id,
       claim_snapshot_en: validClaim.claim_en,
       claim_snapshot_ar: validClaim.claim_ar,
+      claim_permitted_interpretation_en_snapshot: validClaim.permitted_interpretation_en,
+      claim_permitted_interpretation_ar_snapshot: validClaim.permitted_interpretation_ar,
       claim_version_at_note: validClaim.version,
       reviewer_discipline: "cosmetic_scientist",
       reviewer_user_id: "reviewer-1",
@@ -160,6 +164,8 @@ describe("governed knowledge eligibility", () => {
     expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome_committed: false }], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, reviewer_qualification_verified: false }], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, claim_snapshot_en: "Old wording" }], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, claim_permitted_interpretation_en_snapshot: "Old English boundary" }], credentials)).toBe(false);
+    expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, claim_permitted_interpretation_ar_snapshot: "حدود عربية قديمة" }], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [{ ...note, evidence_outcome: "partial" }], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval({ ...validClaim, version: 5 }, [note], credentials)).toBe(false);
     expect(hasCurrentVerifiedApproval(validClaim, [note], [{ ...credential, verification_status: "revoked" }])).toBe(false);
@@ -170,6 +176,8 @@ describe("governed knowledge eligibility", () => {
     const baseNote = {
       claim_id: validClaim.claim_id, claim_record_id: validClaim.id,
       claim_snapshot_en: validClaim.claim_en, claim_snapshot_ar: validClaim.claim_ar,
+      claim_permitted_interpretation_en_snapshot: validClaim.permitted_interpretation_en,
+      claim_permitted_interpretation_ar_snapshot: validClaim.permitted_interpretation_ar,
       claim_version_at_note: validClaim.version, reviewer_discipline: "cosmetic_scientist",
       reviewer_user_id: "reviewer-1", reviewer_credential_id: "credential-1", reviewer_qualification_ref: "LIC-REF-1",
       reviewer_qualification_verified: true, decision_committed: true, audit_log_committed: true,
@@ -193,6 +201,8 @@ describe("governed knowledge eligibility", () => {
     const make = (discipline, at, userId) => ({
       claim_id: claim.claim_id, claim_record_id: claim.id,
       claim_snapshot_en: claim.claim_en, claim_snapshot_ar: claim.claim_ar,
+      claim_permitted_interpretation_en_snapshot: claim.permitted_interpretation_en,
+      claim_permitted_interpretation_ar_snapshot: claim.permitted_interpretation_ar,
       claim_version_at_note: claim.version, reviewer_discipline: discipline,
       reviewer_user_id: userId, reviewer_credential_id: "credential-" + discipline,
       reviewer_qualification_ref: "LIC-" + discipline,

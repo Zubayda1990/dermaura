@@ -1,4 +1,4 @@
-import { analyzeTemporal } from "../../base44/shared/temporalAnalysis.ts";
+import { analyzeTemporal } from "../../base44/shared/temporalAnalysis";
 
 export const FACTORS = [
   { id: "poor_sleep", ar: "نوم غير كافٍ", en: "Poor sleep" },

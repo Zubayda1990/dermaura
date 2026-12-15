@@ -23,6 +23,31 @@
       "description": "Verbatim copy of the English claim text at note time, so the note stays readable even if the claim is later amended."
     },
     "claim_snapshot_ar": { "type": "string", "description": "Verbatim Arabic claim snapshot at decision time." },
+    "claim_permitted_interpretation_en_snapshot": {
+      "type": "string",
+      "description": "Exact English permitted-interpretation snapshot inspected at note or decision time. A mismatch invalidates the note."
+    },
+    "claim_permitted_interpretation_ar_snapshot": {
+      "type": "string",
+      "description": "Exact Arabic permitted-interpretation snapshot inspected at note or decision time. A mismatch invalidates the note."
+    },
+    "claim_limitations_snapshot": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Exact ordered snapshot of patient-visible claim limitations inspected at note or decision time. A mismatch invalidates the note."
+    },
+    "claim_applies_only_when_snapshot": {
+      "type": "string",
+      "description": "Exact snapshot of the patient-visible applicability condition inspected at note or decision time. A mismatch invalidates the note."
+    },
+    "proposed_permitted_interpretation_en": {
+      "type": "string",
+      "description": "Proposed English interpretation boundary recorded for a new review round; proposal only."
+    },
+    "proposed_permitted_interpretation_ar": {
+      "type": "string",
+      "description": "Proposed Arabic interpretation boundary recorded for a new review round; proposal only."
+    },
     "evidence_preparation_id": { "type": "string", "description": "Exact EvidencePreparation record inspected by this reviewer." },
     "evidence_outcome": { "type": "string", "enum": ["direct", "partial", "not_found"], "description": "Credential-bound claim-level evidence outcome." },
     "evidence_preparation_snapshot": { "type": "object", "additionalProperties": true, "description": "Snapshot of the preparation, source and locator inspected at decision time." },

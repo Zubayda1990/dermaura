@@ -41,6 +41,95 @@ export function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+function sameStringArraySnapshot(snapshot: unknown, current: unknown): boolean {
+  const normalize = (value: unknown) => Array.isArray(value)
+    ? value.map((item) => text(item)).filter(Boolean)
+    : [];
+  return JSON.stringify(normalize(snapshot)) === JSON.stringify(normalize(current));
+}
+
+/** Validate the authenticated administrator's bilingual interpretation request. */
+export function validateBilingualInterpretationRequest(user: any, body: any) {
+  if (text(user?.role) !== "admin") {
+    return {
+      ok: false as const,
+      status: 403,
+      code: "ADMIN_REQUIRED",
+      message: "Administrator access is required to update the claim's language-specific interpretation boundary.",
+    };
+  }
+
+  const claimRecordId = text(body?.claimRecordId);
+  const english = text(body?.permittedInterpretationEn);
+  const arabic = text(body?.permittedInterpretationAr);
+  const reason = text(body?.reason);
+  if (
+    !claimRecordId ||
+    english.length < 5 ||
+    arabic.length < 5 ||
+    english.length > 2000 ||
+    arabic.length > 2000 ||
+    reason.length < 10 ||
+    reason.length > 1000
+  ) {
+    return {
+      ok: false as const,
+      status: 422,
+      code: "PERMITTED_INTERPRETATION_FIELDS_REQUIRED",
+      message: "A claim, English and Arabic permitted interpretations, and a reason of 10–1000 characters are required. Each interpretation must contain 5–2000 characters.",
+    };
+  }
+
+  return {
+    ok: true as const,
+    claimRecordId,
+    english,
+    arabic,
+    reason,
+    expectedVersion: Number(body?.expectedVersion),
+  };
+}
+
+/** Exact compare-and-set filter for the bilingual claim update. */
+export function bilingualInterpretationWriteGuard(claim: any, expectedVersion: number) {
+  return {
+    id: text(claim?.id),
+    version: expectedVersion,
+    status: text(claim?.status) || "draft",
+  };
+}
+
+/** Fail closed when the claim is missing, stale, or already final. */
+export function validateBilingualInterpretationClaim(claim: any, expectedVersion: number) {
+  if (!claim?.id) {
+    return {
+      ok: false as const,
+      status: 404,
+      code: "CLAIM_NOT_FOUND",
+      message: "Claim not found.",
+    };
+  }
+  if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(claim.version)) {
+    return {
+      ok: false as const,
+      status: 409,
+      code: "CLAIM_VERSION_STALE",
+      message: "The claim changed after this review panel was loaded. Reload it before updating the bilingual interpretation.",
+    };
+  }
+  const previousStatus = text(claim.status) || "draft";
+  if (["approved", "conditional", "retired"].includes(previousStatus)) {
+    return {
+      ok: false as const,
+      status: 409,
+      code: "CLAIM_REOPEN_REQUIRED",
+      message: "Reopen the claim through the protected review workflow before changing its permitted interpretation.",
+    };
+  }
+  return { ok: true as const, previousStatus };
+}
+
+
 /**
  * Claim versions identify the scientific/evidence snapshot reviewed by humans.
  * Status-only transitions must preserve that snapshot; reopening starts a new round.
@@ -326,6 +415,10 @@ export function verifiedFinalStatusFor(claim: any, notes: any[], credentials?: a
       text(latestNote.claim_record_id) !== text(claim?.id) ||
       text(latestNote.claim_snapshot_en) !== text(claim?.claim_en) ||
       text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar) ||
+      text(latestNote.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
+      text(latestNote.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar) ||
+      !sameStringArraySnapshot(latestNote.claim_limitations_snapshot, claim?.limitations) ||
+      text(latestNote.claim_applies_only_when_snapshot) !== text(claim?.applies_only_when) ||
       Number(latestNote.claim_version_at_note) !== Number(claim?.version)) return null;
     currentRound.push(decision);
   }
@@ -433,6 +526,12 @@ export function hasCurrentEvidenceOutcome(
   if (Number(latest.claim_version_at_note) !== Number(claim?.version)) return false;
   if (!required.includes(text(latest.reviewer_discipline).toLowerCase())) return false;
   if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
+  if (
+    text(latest.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
+    text(latest.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar) ||
+    !sameStringArraySnapshot(latest.claim_limitations_snapshot, claim?.limitations) ||
+    text(latest.claim_applies_only_when_snapshot) !== text(claim?.applies_only_when)
+  ) return false;
   if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
   if (text(latest.source_id) !== sourceId || text(snapshot.source_id) !== sourceId) return false;
   if (text(snapshot.claim_wording) !== text(claim?.claim_en) || text(snapshot.recorded_locator) !== text(claim?.source_locator)) return false;
@@ -450,6 +549,10 @@ export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: 
       text(latestNote.claim_record_id) === text(claim?.id) &&
       text(latestNote.claim_snapshot_en) === text(claim?.claim_en) &&
       text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
+      text(latestNote.claim_permitted_interpretation_en_snapshot) === text(claim?.permitted_interpretation_en) &&
+      text(latestNote.claim_permitted_interpretation_ar_snapshot) === text(claim?.permitted_interpretation_ar) &&
+      sameStringArraySnapshot(latestNote.claim_limitations_snapshot, claim?.limitations) &&
+      text(latestNote.claim_applies_only_when_snapshot) === text(claim?.applies_only_when) &&
       Number(latestNote.claim_version_at_note) === Number(claim?.version) &&
       reviewerCredentialActiveForNote(latestNote, credentials));
   });
@@ -466,6 +569,8 @@ export function approvalBlockers(claim: any, sources: any[], roles: string[], no
     blockers.push("missing_committed_direct_evidence_review_or_active_credential");
   }
   if (!text(claim?.claim_ar)) blockers.push("missing_arabic_wording");
+  if (!text(claim?.permitted_interpretation_en)) blockers.push("missing_english_permitted_interpretation");
+  if (!text(claim?.permitted_interpretation_ar)) blockers.push("missing_arabic_permitted_interpretation");
 
   const primarySource = resolveClaimPrimaryKnowledgeSource(claim, sources || []);
   const primarySourceId = text(primarySource?.source_id);

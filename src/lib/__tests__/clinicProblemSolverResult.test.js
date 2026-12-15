@@ -9,6 +9,7 @@ const approvedClaim = {
   source_locator: "Chapter 1, printed p. 4",
   claim_ar: "ادعاء علمي تجريبي",
   permitted_interpretation: "A narrow permitted interpretation.",
+  interpretation_language: "en",
   source_id: "SRC-CLIENT-TEST-001",
   quoted_evidence: "Verbatim source passage.",
   evidence_status: "direct",
