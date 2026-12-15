@@ -57,6 +57,13 @@ export function permittedInterpretationForLanguage(claim: any, language: unknown
   return "";
 }
 
+function sameStringArraySnapshot(snapshot: unknown, current: unknown): boolean {
+  const normalize = (value: unknown) => Array.isArray(value)
+    ? value.map((item) => String(item ?? "").trim()).filter(Boolean)
+    : [];
+  return JSON.stringify(normalize(snapshot)) === JSON.stringify(normalize(current));
+}
+
 export function hasTraceableClaim(claim: any, source: any): boolean {
   const sourceIds = Array.isArray(claim?.source_ids) ? claim.source_ids.filter(Boolean) : [];
   const sourceId = String(claim?.primary_source_id || sourceIds[0] || "").trim();
@@ -107,6 +114,8 @@ function currentDecision(note: any, claim: any, credentials: any[]): string {
     String(note?.claim_snapshot_ar || "").trim() !== String(claim?.claim_ar || "").trim() ||
     String(note?.claim_permitted_interpretation_en_snapshot || "").trim() !== String(claim?.permitted_interpretation_en || "").trim() ||
     String(note?.claim_permitted_interpretation_ar_snapshot || "").trim() !== String(claim?.permitted_interpretation_ar || "").trim() ||
+    !sameStringArraySnapshot(note?.claim_limitations_snapshot, claim?.limitations) ||
+    String(note?.claim_applies_only_when_snapshot || "").trim() !== String(claim?.applies_only_when || "").trim() ||
     Number(note?.claim_version_at_note) !== Number(claim?.version) ||
     !activeCredentialForNote(note, credentials)
   ) return "";
@@ -180,6 +189,8 @@ export function hasCurrentVerifiedApproval(
     String(note?.claim_snapshot_ar || "").trim() === String(claim.claim_ar || "").trim() &&
     String(note?.claim_permitted_interpretation_en_snapshot || "").trim() === String(claim.permitted_interpretation_en || "").trim() &&
     String(note?.claim_permitted_interpretation_ar_snapshot || "").trim() === String(claim.permitted_interpretation_ar || "").trim() &&
+    sameStringArraySnapshot(note?.claim_limitations_snapshot, claim?.limitations) &&
+    String(note?.claim_applies_only_when_snapshot || "").trim() === String(claim?.applies_only_when || "").trim() &&
     Number(note?.claim_version_at_note) === Number(claim.version) &&
     String(note?.evidence_quote_snapshot || "").trim() === String(claim.quoted_evidence || "").trim() &&
     String(note?.source_id || "").trim() === primarySourceId
