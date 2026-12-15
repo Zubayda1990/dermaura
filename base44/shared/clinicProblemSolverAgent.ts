@@ -22,9 +22,12 @@ export function normalizeClinicAgentRequest(value: unknown): ClinicAgentRequest 
   const question = typeof body.question === "string" ? body.question.trim() : "";
   if (!question || question.length > 2500) return null;
 
+  const language = String(body.language || "").trim().toLowerCase();
+  if (language !== "ar" && language !== "en") return null;
+
   return {
     question,
-    language: String(body.language || "").trim().toLowerCase() === "ar" ? "ar" : "en",
+    language,
   };
 }
 
