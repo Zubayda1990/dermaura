@@ -1,0 +1,99 @@
+{
+  "name": "DriveKnowledgeSync",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "running",
+        "completed",
+        "failed"
+      ],
+      "default": "running"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "all_accessible_drive_files"
+      ],
+      "default": "all_accessible_drive_files"
+    },
+    "next_page_token": {
+      "type": "string",
+      "description": "Google Drive pagination cursor. Stored server-side and never exposed as a credential."
+    },
+    "page_size": {
+      "type": "integer",
+      "default": 100
+    },
+    "pages_processed": {
+      "type": "integer",
+      "default": 0
+    },
+    "files_seen": {
+      "type": "integer",
+      "default": 0
+    },
+    "new_files": {
+      "type": "integer",
+      "default": 0
+    },
+    "changed_files": {
+      "type": "integer",
+      "default": 0
+    },
+    "unchanged_files": {
+      "type": "integer",
+      "default": 0
+    },
+    "unsupported_files": {
+      "type": "integer",
+      "default": 0
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "last_page_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "started_by_user_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "started_at",
+    "started_by_user_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
