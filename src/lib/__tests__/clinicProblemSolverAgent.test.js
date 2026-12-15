@@ -33,7 +33,7 @@ const validAnswer = {
 };
 
 describe("code-owned clinic agent request contract", () => {
-  it("preserves the trimmed original question and restricts language", () => {
+  it("preserves the trimmed question and rejects unsupported or missing locales", () => {
     expect(normalizeClinicAgentRequest({
       question: "  ما الفرق بين المرطب والواقي؟  ",
       language: "ar",
@@ -43,11 +43,18 @@ describe("code-owned clinic agent request contract", () => {
     });
     expect(normalizeClinicAgentRequest({
       question: "What is a moisturizer?",
-      language: "fr",
+      language: "en",
     })).toEqual({
       question: "What is a moisturizer?",
       language: "en",
     });
+    expect(normalizeClinicAgentRequest({
+      question: "What is a moisturizer?",
+      language: "fr",
+    })).toBeNull();
+    expect(normalizeClinicAgentRequest({
+      question: "What is a moisturizer?",
+    })).toBeNull();
   });
 
   it.each([
