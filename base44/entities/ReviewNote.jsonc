@@ -31,6 +31,15 @@
       "type": "string",
       "description": "Exact Arabic permitted-interpretation snapshot inspected at note or decision time. A mismatch invalidates the note."
     },
+    "claim_limitations_snapshot": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Exact ordered snapshot of patient-visible claim limitations inspected at note or decision time. A mismatch invalidates the note."
+    },
+    "claim_applies_only_when_snapshot": {
+      "type": "string",
+      "description": "Exact snapshot of the patient-visible applicability condition inspected at note or decision time. A mismatch invalidates the note."
+    },
     "proposed_permitted_interpretation_en": {
       "type": "string",
       "description": "Proposed English interpretation boundary recorded for a new review round; proposal only."
