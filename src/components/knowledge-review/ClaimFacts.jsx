@@ -26,9 +26,19 @@ export default function ClaimFacts({ claim, row, sources, isAr }) {
       />
       <Row label={isAr ? "القيود" : "Limitations"} value={(claim.limitations || []).join(" · ") || (isAr ? "لا قيود مسجّلة" : "None recorded")} />
       <Row
-        label={isAr ? "التفسير المسموح" : "Permitted interpretation"}
-        value={claim.permitted_interpretation || (isAr ? "غير مسجّل" : "Not recorded")}
+        label={isAr ? "التفسير المعتمد — إنجليزي" : "Approved permitted interpretation — English"}
+        value={claim.permitted_interpretation_en || (isAr ? "غير مسجّل" : "Not recorded")}
       />
+      <Row
+        label={isAr ? "التفسير المعتمد — عربي" : "Approved permitted interpretation — Arabic"}
+        value={claim.permitted_interpretation_ar || (isAr ? "غير مسجّل" : "Not recorded")}
+      />
+      {claim.permitted_interpretation && (
+        <Row
+          label={isAr ? "التفسير القديم (للتاريخ فقط)" : "Legacy interpretation (historical only)"}
+          value={claim.permitted_interpretation}
+        />
+      )}
       <Row
         label={isAr ? "صياغات ممنوعة" : "Banned interpretations"}
         value={(claim.banned_interpretations || []).join(" · ") || (isAr ? "غير مسجّلة" : "Not recorded")}

@@ -5,6 +5,7 @@ import {
   hasTraceableEntry,
   hasCurrentVerifiedEntryApproval,
   isEligibleStatus,
+  permittedInterpretationForLanguage,
   retrievalDecision,
   rankGovernedKnowledge,
   resolveVerifiedClaimSource,
@@ -39,7 +40,10 @@ export default async function(req: Request): Promise<Response> {
     // reads; raw knowledge entities remain admin-only under RLS.
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
-    const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
+    const lang = text(body?.language).toLowerCase();
+    if (lang !== "ar" && lang !== "en") {
+      return Response.json({ error: "A supported language ('ar' or 'en') is required." }, { status: 400 });
+    }
 
     const [entryResult, claimResult, sourceResult, noteResult, credentialResult] = await Promise.all([
       base44.asServiceRole.entities.KnowledgeEntry.list("-created_date", 500),
@@ -86,6 +90,7 @@ export default async function(req: Request): Promise<Response> {
       .filter(({ claim, source }: any) =>
         isEligibleStatus(claim?.status) &&
         hasTraceableClaim(claim, source) &&
+        Boolean(permittedInterpretationForLanguage(claim, lang)) &&
         hasCurrentVerifiedApproval(
           claim,
           reviewNotes,
@@ -101,9 +106,11 @@ export default async function(req: Request): Promise<Response> {
         record_type: "knowledge_claim",
         record_id: text(claim.claim_id),
         status: claim.status,
-        claim_en: text(claim.claim_en),
-        claim_ar: text(claim.claim_ar),
-        permitted_interpretation: text(claim.permitted_interpretation),
+        // Only the requested, human-reviewed locale is returned to patient-facing code.
+        // Broad claim wording stays in a private search-only field and is stripped below.
+        permitted_interpretation: permittedInterpretationForLanguage(claim, lang),
+        interpretation_language: lang,
+        retrieval_search_text: [text(claim.claim_en), text(claim.claim_ar)].filter(Boolean).join(" "),
         banned_interpretations: Array.isArray(claim.banned_interpretations) ? claim.banned_interpretations : [],
         limitations: Array.isArray(claim.limitations) ? claim.limitations : [],
         applies_only_when: text(claim.applies_only_when),
@@ -131,7 +138,11 @@ export default async function(req: Request): Promise<Response> {
     // Retrieval is deliberately lexical and conservative. Queries without
     // meaningful Arabic/English terms return no evidence; they never receive
     // the full corpus as a fallback.
-    const filtered = rankGovernedKnowledge(all, query);
+    const filtered = rankGovernedKnowledge(all, query).map((record: any) => {
+      if (record?.record_type !== "knowledge_claim") return record;
+      const { retrieval_search_text: _searchOnly, ...patientRecord } = record;
+      return patientRecord;
+    });
 
     return Response.json({
       decision: retrievalDecision(filtered.length),
@@ -149,6 +160,7 @@ export default async function(req: Request): Promise<Response> {
         referral_only_excluded_from_ordinary_claim_retrieval: true,
         records_without_required_provenance_excluded: true,
         knowledge_entries_without_credentialed_review_ledger_excluded: true,
+        language_specific_permitted_interpretations_required: true,
       },
     });
   } catch {

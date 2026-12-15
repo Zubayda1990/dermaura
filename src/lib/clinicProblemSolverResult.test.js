@@ -21,8 +21,8 @@ const claim = {
   source_id: "SRC-001",
   source_title: "Verified source",
   source_locator: "Chapter 1, printed p. 4",
-  claim_en: "A permitted test claim.",
   permitted_interpretation: "A narrow and approved test interpretation.",
+  interpretation_language: "en",
   quoted_evidence: "A verbatim evidence quotation from the verified source.",
   evidence_status: "direct",
   locator_verification_status: "verified",
@@ -74,8 +74,8 @@ describe("central Problem Solver client release gate", () => {
       source_id: "SRC-001",
       source_title: "Verified source",
       source_locator: "Chapter 2, printed p. 12",
-      claim_en: "Stored claim wording",
       permitted_interpretation: "Narrow permitted interpretation",
+      interpretation_language: "en",
       quoted_evidence: "Verbatim stored passage",
       evidence_status: "direct",
       locator_verification_status: "verified",
@@ -103,6 +103,7 @@ describe("central Problem Solver client release gate", () => {
       source_locator: "Chapter 2, printed p. 12",
       claim_en: "Broader claim wording",
       permitted_interpretation: "Narrow permitted interpretation",
+      interpretation_language: "en",
       quoted_evidence: "Verbatim stored passage",
       evidence_status: "direct",
       locator_verification_status: "verified",
@@ -110,6 +111,22 @@ describe("central Problem Solver client release gate", () => {
     const result = formatClinicProblemSolverReply({ ...answer, evidence: [claim] }, "en");
     expect(result).toContain("Narrow permitted interpretation");
     expect(result).not.toContain("Broader claim wording");
+  });
+
+  it("uses only the requested language and withholds when its interpretation is absent", () => {
+    const arabicClaim = {
+      ...claim,
+      permitted_interpretation: "حدود تفسير عربية معتمدة.",
+      interpretation_language: "ar",
+    };
+    const arabicResult = { ...answer, evidence: [arabicClaim] };
+    expect(formatClinicProblemSolverReply(arabicResult, "ar")).toContain("حدود تفسير عربية معتمدة.");
+    expect(formatClinicProblemSolverReply(arabicResult, "en")).toContain("response was withheld");
+    expect(formatClinicProblemSolverReply(answer, "ar")).toContain("تم حجب الرد");
+    expect(formatClinicProblemSolverReply({
+      ...answer,
+      evidence: [{ ...claim, permitted_interpretation: "" }],
+    }, "en")).toContain("response was withheld");
   });
 
   it("returns deterministic safe replies for non-answer decisions", () => {

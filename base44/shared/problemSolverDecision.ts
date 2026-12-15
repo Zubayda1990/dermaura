@@ -161,7 +161,7 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function isTraceableApprovedRecord(record: any): boolean {
+function isTraceableApprovedRecord(record: any, language: "ar" | "en"): boolean {
   if (
     !record ||
     record.status !== "approved" ||
@@ -174,7 +174,7 @@ function isTraceableApprovedRecord(record: any): boolean {
   // Only current, formally reviewed KnowledgeClaim records may reach patients.
   if (record.record_type === "knowledge_claim") {
     return Boolean(
-      (text(record.claim_ar) || text(record.claim_en)) &&
+      record.interpretation_language === language &&
       text(record.permitted_interpretation) &&
       text(record.source_id) &&
       text(record.quoted_evidence) &&
@@ -192,7 +192,7 @@ function isTraceableApprovedRecord(record: any): boolean {
  * records are blocked until a trusted, record-specific applicability evaluator
  * exists. The backend retrieval function remains the primary governance gate.
  */
-export function filterApprovedGovernedEvidence(retrieval: any): any {
+export function filterApprovedGovernedEvidence(retrieval: any, language: "ar" | "en" = "en"): any {
   if (
     !retrieval ||
     retrieval.decision !== "REVIEWED_EVIDENCE_AVAILABLE" ||
@@ -205,7 +205,7 @@ export function filterApprovedGovernedEvidence(retrieval: any): any {
     };
   }
 
-  const evidence = retrieval.evidence.filter(isTraceableApprovedRecord);
+  const evidence = retrieval.evidence.filter((record: any) => isTraceableApprovedRecord(record, language));
   return {
     decision: evidence.length ? "REVIEWED_EVIDENCE_AVAILABLE" : "INSUFFICIENT_REVIEWED_EVIDENCE",
     counts: { ...(retrieval.counts || {}), returned: evidence.length },
@@ -219,12 +219,14 @@ export function chooseProblemSolverDecision({
   retrieval = null,
   productScreen = null,
   temporalStatus = "",
+  language = "en",
 }: {
   question: string;
   contextAvailable?: boolean;
   retrieval?: any;
   productScreen?: any;
   temporalStatus?: string;
+  language?: "ar" | "en";
 }): { decision: string; reasonCode: string } {
   if (hasUrgentSafetySignal(question)) {
     return { decision: PROBLEM_SOLVER_DECISIONS.ESCALATE, reasonCode: "URGENT_SAFETY_SIGNAL" };
@@ -262,7 +264,7 @@ export function chooseProblemSolverDecision({
     return { decision: PROBLEM_SOLVER_DECISIONS.CLARIFY, reasonCode: "TEMPORAL_DATA_INSUFFICIENT" };
   }
 
-  const governed = filterApprovedGovernedEvidence(retrieval);
+  const governed = filterApprovedGovernedEvidence(retrieval, language);
   if (governed.decision !== "REVIEWED_EVIDENCE_AVAILABLE") {
     return { decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE, reasonCode: "NO_ELIGIBLE_APPROVED_EVIDENCE" };
   }

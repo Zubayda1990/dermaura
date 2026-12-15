@@ -84,9 +84,17 @@ export default function AuditDetail({ row, isAr, onOverride, onPropose, onOpenRe
           </Field>
         </div>
 
+        <div className={`${boxClass} mt-3`}>
+          <p className={labelClass}>{isAr ? "التفسير المعتمد — إنجليزي" : "Approved permitted interpretation — English"}</p>
+          <p dir="ltr" className="mt-1 text-xs text-muted-foreground leading-relaxed">{claim.permitted_interpretation_en || "—"}</p>
+        </div>
+        <div className={`${boxClass} mt-3`}>
+          <p className={labelClass}>{isAr ? "التفسير المعتمد — عربي" : "Approved permitted interpretation — Arabic"}</p>
+          <p dir="rtl" className="mt-1 text-xs text-muted-foreground leading-relaxed">{claim.permitted_interpretation_ar || "—"}</p>
+        </div>
         {claim.permitted_interpretation && (
           <div className={`${boxClass} mt-3`}>
-            <p className={labelClass}>{isAr ? "التفسير المسموح" : "Permitted interpretation"}</p>
+            <p className={labelClass}>{isAr ? "التفسير القديم (للتاريخ فقط)" : "Legacy interpretation (historical only)"}</p>
             <p className="mt-1 text-xs text-muted-foreground leading-relaxed">{claim.permitted_interpretation}</p>
           </div>
         )}

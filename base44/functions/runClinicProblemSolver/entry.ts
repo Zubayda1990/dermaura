@@ -98,7 +98,10 @@ export default async function(req: Request): Promise<Response> {
 
     const body = await req.json().catch(() => ({}));
     const question = text(body?.question);
-    const language = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
+    const language = text(body?.language).toLowerCase();
+    if (language !== "ar" && language !== "en") {
+      return Response.json({ error: "A supported language ('ar' or 'en') is required." }, { status: 400 });
+    }
     const productScreenRequested = isProductScreenRequest(question);
     if (!question || question.length > 2500) {
       return Response.json({ error: "A question between 1 and 2500 characters is required." }, { status: 400 });
@@ -352,7 +355,7 @@ export default async function(req: Request): Promise<Response> {
       if (retrieval?.error || !retrieval || typeof retrieval !== "object") {
         throw new Error("Governed retrieval returned an invalid result.");
       }
-      const governed = filterApprovedGovernedEvidence(retrieval);
+      const governed = filterApprovedGovernedEvidence(retrieval, language);
       retrievalDecision = governed.decision;
       retrieval = governed;
       addTrace(
@@ -377,6 +380,7 @@ export default async function(req: Request): Promise<Response> {
       ? { decision: PROBLEM_SOLVER_DECISIONS.INSUFFICIENT_EVIDENCE, reasonCode: "GOVERNED_RETRIEVAL_FAILED" }
       : chooseProblemSolverDecision({
           question,
+          language,
           contextAvailable,
           retrieval,
           temporalStatus,
