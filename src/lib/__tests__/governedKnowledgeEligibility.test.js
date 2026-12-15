@@ -122,6 +122,10 @@ describe("patient retrieval requires consented independently verified reviewers"
     status: "approved",
     claim_en: "A scoped test claim.",
     claim_ar: "ادعاء اختباري محدد النطاق.",
+    permitted_interpretation_en: "A narrow approved English boundary.",
+    permitted_interpretation_ar: "حدود عربية معتمدة ومحددة.",
+    limitations: ["Limited to the studied formulation."],
+    applies_only_when: "When used within the described formulation scope.",
     version: 1,
     review_round_started_at: "2026-12-01T00:00:00.000Z",
     reviewer_roles_required: ["cosmetic_scientist"],
@@ -156,6 +160,10 @@ describe("patient retrieval requires consented independently verified reviewers"
     claim_record_id: claim.id,
     claim_snapshot_en: claim.claim_en,
     claim_snapshot_ar: claim.claim_ar,
+    claim_permitted_interpretation_en_snapshot: claim.permitted_interpretation_en,
+    claim_permitted_interpretation_ar_snapshot: claim.permitted_interpretation_ar,
+    claim_limitations_snapshot: [...claim.limitations],
+    claim_applies_only_when_snapshot: claim.applies_only_when,
     claim_version_at_note: claim.version,
     reviewer_discipline: "cosmetic_scientist",
     reviewer_user_id: credential.reviewer_user_id,
@@ -186,6 +194,22 @@ describe("patient retrieval requires consented independently verified reviewers"
 
   it("accepts a current self-submitted credential verified by a different administrator", () => {
     expect(hasCurrentVerifiedApproval(claim, [note], [credential])).toBe(true);
+  });
+
+  it("invalidates reviewer decisions when patient-visible limitations or applicability change", () => {
+    expect(hasCurrentVerifiedApproval({
+      ...claim,
+      limitations: ["A changed limitation."],
+    }, [note], [credential])).toBe(false);
+    expect(hasCurrentVerifiedApproval({
+      ...claim,
+      applies_only_when: "A changed applicability condition.",
+    }, [note], [credential])).toBe(false);
+    expect(hasCurrentVerifiedApproval({
+      ...claim,
+      limitations: ["A changed limitation."],
+      applies_only_when: "A changed applicability condition.",
+    }, [note], [credential])).toBe(false);
   });
 
   it("fails closed when the claim has no current review-round boundary", () => {
