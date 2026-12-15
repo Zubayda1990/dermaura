@@ -146,6 +146,8 @@ const verifiedNote = (discipline, decisionKey, at, overrides = {}) => ({
   claim_record_id: "claim-record-test",
   claim_snapshot_en: "Test claim wording.",
   claim_snapshot_ar: "صياغة الاختبار.",
+  claim_limitations_snapshot: [],
+  claim_applies_only_when_snapshot: "",
   claim_version_at_note: 1,
   reviewer_discipline: discipline,
   reviewer_user_id: `user-${discipline}`,
@@ -169,6 +171,8 @@ const multiRoleClaim = {
   reviewer_role_required: "dermatologist",
   scope: "formulation",
   scope_detail: "cosmetic_formulation",
+  limitations: [],
+  applies_only_when: "",
   locator_verification_status: "verified",
   quoted_evidence: "Verbatim source quote",
 };
@@ -330,6 +334,31 @@ describe("server-side multidisciplinary approval policy", () => {
       dermatologist,
       verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z"),
     ])).toBe("approved");
+  });
+
+  it("invalidates all required decisions when patient-visible limitations or applicability change", () => {
+    const claim = {
+      ...multiRoleClaim,
+      limitations: ["Limited to the studied formulation."],
+      applies_only_when: "When used in the described formulation.",
+    };
+    const notes = [
+      verifiedNote("dermatologist", "approve", "2026-11-19T11:00:00.000Z", {
+        claim_limitations_snapshot: [...claim.limitations],
+        claim_applies_only_when_snapshot: claim.applies_only_when,
+      }),
+      verifiedNote("cosmetic_scientist", "approve", "2026-11-19T12:00:00.000Z", {
+        claim_limitations_snapshot: [...claim.limitations],
+        claim_applies_only_when_snapshot: claim.applies_only_when,
+      }),
+    ];
+    expect(verifiedFinalStatusFor(claim, notes)).toBe("approved");
+    expect(verifiedFinalStatusFor({
+      ...claim, limitations: ["Changed limitation."],
+    }, notes)).toBeNull();
+    expect(verifiedFinalStatusFor({
+      ...claim, applies_only_when: "Changed applicability condition.",
+    }, notes)).toBeNull();
   });
 
   it("does not count a reviewer decision until its audit log is committed", () => {
@@ -548,6 +577,8 @@ describe("credential-bound evidence preparation", () => {
     status: "in_review", version: 3,
     reviewer_roles_required: ["cosmetic_scientist"], reviewer_role_required: "cosmetic_scientist",
     scope: "formulation", scope_detail: "cosmetic_formulation",
+    limitations: ["Limited to the studied formulation."],
+    applies_only_when: "When used within the described formulation.",
     primary_source_id: "SRC-TEST", source_ids: ["SRC-TEST"],
     source_locator: "Printed p. 118", locator_verification_status: "verified",
     evidence_status: "not_assessed",
@@ -566,6 +597,8 @@ describe("credential-bound evidence preparation", () => {
     claim_id: claim.claim_id, claim_record_id: claim.id, claim_version_at_note: claim.version,
     reviewer_discipline: "cosmetic_scientist",
     claim_snapshot_en: claim.claim_en, claim_snapshot_ar: claim.claim_ar,
+    claim_limitations_snapshot: [...claim.limitations],
+    claim_applies_only_when_snapshot: claim.applies_only_when,
     source_id: "SRC-TEST", evidence_preparation_id: prep.id,
     evidence_outcome: "direct", evidence_outcome_committed: true,
     evidence_quote_snapshot: claim.quoted_evidence,
@@ -610,6 +643,12 @@ describe("credential-bound evidence preparation", () => {
     const credentials = [activeCredential];
     expect(hasCurrentEvidenceOutcome(approved, [note()], "direct", credentials)).toBe(true);
     expect(hasVerifiedFinalApproval(approved, [note()], credentials)).toBe(true);
+    expect(hasCurrentEvidenceOutcome({
+      ...approved, limitations: ["A changed limitation."],
+    }, [note()], "direct", credentials)).toBe(false);
+    expect(hasCurrentEvidenceOutcome({
+      ...approved, applies_only_when: "A changed applicability condition.",
+    }, [note()], "direct", credentials)).toBe(false);
     expect(hasCurrentEvidenceOutcome(approved, [note({ evidence_outcome_committed: false })], "direct", credentials)).toBe(false);
     expect(hasCurrentEvidenceOutcome(approved, [note({ audit_log_committed: false })], "direct", credentials)).toBe(false);
     expect(hasCurrentEvidenceOutcome(approved, [note({ reviewer_qualification_verified: false })], "direct", credentials)).toBe(false);
