@@ -40,6 +40,14 @@ export function formatReopenNote(at: string, reason: string): string {
 export function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
+
+function sameStringArraySnapshot(snapshot: unknown, current: unknown): boolean {
+  const normalize = (value: unknown) => Array.isArray(value)
+    ? value.map((item) => text(item)).filter(Boolean)
+    : [];
+  return JSON.stringify(normalize(snapshot)) === JSON.stringify(normalize(current));
+}
+
 /** Validate the authenticated administrator's bilingual interpretation request. */
 export function validateBilingualInterpretationRequest(user: any, body: any) {
   if (text(user?.role) !== "admin") {
@@ -409,6 +417,8 @@ export function verifiedFinalStatusFor(claim: any, notes: any[], credentials?: a
       text(latestNote.claim_snapshot_ar) !== text(claim?.claim_ar) ||
       text(latestNote.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
       text(latestNote.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar) ||
+      !sameStringArraySnapshot(latestNote.claim_limitations_snapshot, claim?.limitations) ||
+      text(latestNote.claim_applies_only_when_snapshot) !== text(claim?.applies_only_when) ||
       Number(latestNote.claim_version_at_note) !== Number(claim?.version)) return null;
     currentRound.push(decision);
   }
@@ -518,7 +528,9 @@ export function hasCurrentEvidenceOutcome(
   if (text(latest.claim_snapshot_en) !== text(claim?.claim_en) || text(latest.claim_snapshot_ar) !== text(claim?.claim_ar)) return false;
   if (
     text(latest.claim_permitted_interpretation_en_snapshot) !== text(claim?.permitted_interpretation_en) ||
-    text(latest.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar)
+    text(latest.claim_permitted_interpretation_ar_snapshot) !== text(claim?.permitted_interpretation_ar) ||
+    !sameStringArraySnapshot(latest.claim_limitations_snapshot, claim?.limitations) ||
+    text(latest.claim_applies_only_when_snapshot) !== text(claim?.applies_only_when)
   ) return false;
   if (text(latest.evidence_quote_snapshot) !== text(claim?.quoted_evidence)) return false;
   if (text(latest.source_id) !== sourceId || text(snapshot.source_id) !== sourceId) return false;
@@ -539,6 +551,8 @@ export function hasVerifiedFinalApproval(claim: any, notes: any[], credentials: 
       text(latestNote.claim_snapshot_ar) === text(claim?.claim_ar) &&
       text(latestNote.claim_permitted_interpretation_en_snapshot) === text(claim?.permitted_interpretation_en) &&
       text(latestNote.claim_permitted_interpretation_ar_snapshot) === text(claim?.permitted_interpretation_ar) &&
+      sameStringArraySnapshot(latestNote.claim_limitations_snapshot, claim?.limitations) &&
+      text(latestNote.claim_applies_only_when_snapshot) === text(claim?.applies_only_when) &&
       Number(latestNote.claim_version_at_note) === Number(claim?.version) &&
       reviewerCredentialActiveForNote(latestNote, credentials));
   });
