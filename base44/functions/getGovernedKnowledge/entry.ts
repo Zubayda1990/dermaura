@@ -40,7 +40,10 @@ export default async function(req: Request): Promise<Response> {
     // reads; raw knowledge entities remain admin-only under RLS.
     const body = await req.json().catch(() => ({}));
     const query = text(body?.query);
-    const lang = text(body?.language).toLowerCase() === "ar" ? "ar" : "en";
+    const lang = text(body?.language).toLowerCase();
+    if (lang !== "ar" && lang !== "en") {
+      return Response.json({ error: "A supported language ('ar' or 'en') is required." }, { status: 400 });
+    }
 
     const [entryResult, claimResult, sourceResult, noteResult, credentialResult] = await Promise.all([
       base44.asServiceRole.entities.KnowledgeEntry.list("-created_date", 500),
